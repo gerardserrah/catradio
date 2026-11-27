@@ -1508,7 +1508,15 @@
       requestAnimationFrame(() => updateStationPillToCurrent());
     }
 
-    const STREAM_DELAY_SECONDS = 32; // Compensació exacta del retard del flux HLS DVR (ajustat per quadrar exacte amb l'hora en punt)
+    // Sincronització atòmica amb el PROGRAM-DATE-TIME del servidor de CatRàdio
+    let liveStreamLatencySeconds = 6; // Latència dinàmica calculada contínuament des del PROGRAM-DATE-TIME
+    let lastManifestPdtMs = null;
+    let lastManifestTotalDuration = 7200;
+    const STREAM_DELAY_SECONDS = 6; // Fallback de compatibilitat
+    function getLiveEmissionMs() {
+      return Date.now() - (liveStreamLatencySeconds * 1000);
+    }
+
     const LIVE_EDGE_CUSHION_SECONDS = 24; // Coixí de seguretat (4 segments HLS de 6s) per evitar micro-talls al directe
     let currentStation = "catradio";
     let lastStationSwitchTimestamp = Date.now();
@@ -2186,6 +2194,138 @@
       return Math.max(range.start, Math.min(range.end - 2, rawTarget));
     }
 
+    async function syncStreamPdtMetadata(streamUrl) {
+      if (!streamUrl) return;
+      try {
+        let targetUrl = streamUrl;
+        if (targetUrl.endsWith("master.m3u8")) {
+          targetUrl = targetUrl.replace("master.m3u8", "bitrate_1.m3u8");
+        }
+        const res = await fetch(targetUrl, { cache: "no-store" });
+        if (!res.ok) return;
+        const text = await res.text();
+        const pdtMatch = text.match(/#EXT-X-PROGRAM-DATE-TIME:([^\r\n]+)/);
+        if (pdtMatch) {
+          const parsed = Date.parse(pdtMatch[1]);
+          if (!isNaN(parsed)) {
+            lastManifestPdtMs = parsed;
+            let totalDur = 0;
+            const infMatches = [...text.matchAll(/#EXTINF:([0-9.]+)/g)];
+            for (const m of infMatches) {
+              totalDur += parseFloat(m[1]);
+            }
+            if (totalDur > 0) {
+              lastManifestTotalDuration = totalDur;
+              const liveEdgeMs = parsed + (totalDur * 1000);
+              const measuredLag = (Date.now() - liveEdgeMs) / 1000;
+              if (measuredLag >= 0 && measuredLag < 120) {
+                liveStreamLatencySeconds = measuredLag;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    function getExactAudioTimeForDate(targetDateMs) {
+      const range = getSeekableRange();
+      if (!range) return null;
+      const safeLiveEnd = getSafeLiveTarget(range);
+
+      // 1. A través de fragments parsejats per Hls.js amb PROGRAM-DATE-TIME
+      if (hlsInstance && hlsInstance.levels) {
+        const details = hlsInstance.levels[hlsInstance.currentLevel]?.details;
+        const frags = details?.fragments;
+        if (Array.isArray(frags) && frags.length > 0) {
+          for (let i = 0; i < frags.length; i++) {
+            const f = frags[i];
+            if (f.programDateTime) {
+              const fStartMs = f.programDateTime;
+              const fEndMs = fStartMs + (f.duration * 1000);
+              if (targetDateMs >= fStartMs && targetDateMs < fEndMs) {
+                const fracSec = (targetDateMs - fStartMs) / 1000;
+                return Math.max(range.start, Math.min(safeLiveEnd, f.start + fracSec));
+              }
+            }
+          }
+          const first = frags[0];
+          const last = frags[frags.length - 1];
+          if (first?.programDateTime && targetDateMs < first.programDateTime) {
+            return range.start;
+          }
+          if (last?.programDateTime && targetDateMs >= (last.programDateTime + last.duration * 1000)) {
+            return safeLiveEnd;
+          }
+        }
+      }
+
+      // 2. A Safari natiu d'iOS mitjançant audio.getStartDate()
+      if (typeof audio.getStartDate === "function") {
+        try {
+          const startDate = audio.getStartDate();
+          if (startDate && !isNaN(startDate.getTime())) {
+            const targetSec = (targetDateMs - startDate.getTime()) / 1000;
+            return Math.max(range.start, Math.min(safeLiveEnd, targetSec));
+          }
+        } catch (e) {}
+      }
+
+      // 3. Fallback precís basat en PROGRAM-DATE-TIME del manifest HLS
+      if (lastManifestPdtMs && lastManifestTotalDuration) {
+        const liveEdgePdtMs = lastManifestPdtMs + (lastManifestTotalDuration * 1000);
+        const diffFromLiveMs = liveEdgePdtMs - targetDateMs;
+        const diffSec = diffFromLiveMs / 1000;
+        return Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - diffSec));
+      }
+
+      // 4. Fallback per latència dinàmica mesurada
+      const liveEmissionMs = getLiveEmissionMs();
+      const lagSec = Math.max(0, Math.round((liveEmissionMs - targetDateMs) / 1000));
+      return Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - lagSec));
+    }
+
+    function getCurrentEmissionDateMs() {
+      // 1. A través de fragments de Hls.js
+      if (hlsInstance && hlsInstance.levels) {
+        const details = hlsInstance.levels[hlsInstance.currentLevel]?.details;
+        const frags = details?.fragments;
+        if (Array.isArray(frags) && frags.length > 0) {
+          const cur = audio.currentTime;
+          for (let i = 0; i < frags.length; i++) {
+            const f = frags[i];
+            if (f.programDateTime && cur >= f.start && cur < (f.start + f.duration)) {
+              const offsetSec = cur - f.start;
+              return f.programDateTime + (offsetSec * 1000);
+            }
+          }
+        }
+      }
+
+      // 2. A Safari natiu d'iOS via audio.getStartDate()
+      if (typeof audio.getStartDate === "function") {
+        try {
+          const startDate = audio.getStartDate();
+          if (startDate && !isNaN(startDate.getTime())) {
+            return startDate.getTime() + (audio.currentTime * 1000);
+          }
+        } catch (e) {}
+      }
+
+      // 3. Fallback via PROGRAM-DATE-TIME del manifest
+      if (lastManifestPdtMs && lastManifestTotalDuration) {
+        const range = getSeekableRange();
+        if (range) {
+          const safeLiveEnd = getSafeLiveTarget(range);
+          const lagFromEdgeSec = Math.max(0, safeLiveEnd - audio.currentTime);
+          const liveEdgePdtMs = lastManifestPdtMs + (lastManifestTotalDuration * 1000);
+          return liveEdgePdtMs - (lagFromEdgeSec * 1000);
+        }
+      }
+
+      // 4. Fallback per latència
+      return getLiveEmissionMs() - (currentLagSeconds * 1000);
+    }
+
     function computeLastHourTarget(liveEmissionMs) {
       const d = new Date(liveEmissionMs);
       if (currentStation === "catinfo") {
@@ -2337,7 +2477,7 @@
       if (!isTimeshiftSupported()) return;
 
       const range = getSeekableRange();
-      const liveEmissionMs = Date.now() - (STREAM_DELAY_SECONDS * 1000);
+      const liveEmissionMs = getLiveEmissionMs();
 
       if (pausedAtEmissionMs !== null && !isPlaying) {
         const maxSpan = getDvrWindowSeconds(range);
@@ -2368,7 +2508,7 @@
 
       const emissionTimestamp = (pausedAtEmissionMs !== null && !isPlaying)
         ? pausedAtEmissionMs
-        : (liveEmissionMs - (lagSeconds * 1000));
+        : (currentLagSeconds <= 2 ? liveEmissionMs : getCurrentEmissionDateMs());
       const emissionDate = new Date(emissionTimestamp);
       updateListeningClockDisplay(emissionDate);
       updateAnalogClockHands(emissionDate, clockHourHand, clockMinuteHand);
@@ -2398,7 +2538,7 @@
       const changed = isPlaying !== playing;
       if (playing && pausedAtEmissionMs !== null) {
         const range = getSeekableRange();
-        const liveEmissionMs = Date.now() - (STREAM_DELAY_SECONDS * 1000);
+        const liveEmissionMs = getLiveEmissionMs();
         const maxSpan = getDvrWindowSeconds(range);
         currentLagSeconds = Math.min(maxSpan, Math.max(0, Math.round((liveEmissionMs - pausedAtEmissionMs) / 1000)));
         pausedAtEmissionMs = null;
@@ -2465,6 +2605,7 @@
 
       const streamUrl = baseUrl;
       activeStreamUrl = baseUrl;
+      syncStreamPdtMetadata(streamUrl);
 
       const isAutoplayBlockedError = (err) => {
         if (!err) return false;
@@ -2489,6 +2630,24 @@
         });
         hlsInstance.loadSource(streamUrl);
         hlsInstance.attachMedia(audio);
+
+        hlsInstance.on(Hls.Events.LEVEL_UPDATED, (event, data) => {
+          if (data?.details?.fragments?.length > 0) {
+            const frags = data.details.fragments;
+            const lastFrag = frags[frags.length - 1];
+            if (lastFrag && lastFrag.programDateTime) {
+              const liveEdgeMs = lastFrag.programDateTime + (lastFrag.duration * 1000);
+              const measuredLag = (Date.now() - liveEdgeMs) / 1000;
+              if (measuredLag >= 0 && measuredLag < 120) {
+                liveStreamLatencySeconds = measuredLag;
+              }
+            }
+            if (frags[0]?.programDateTime) {
+              lastManifestPdtMs = frags[0].programDateTime;
+              lastManifestTotalDuration = data.details.totalduration || 7200;
+            }
+          }
+        });
 
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, async () => {
           try {
@@ -2568,7 +2727,7 @@
 
     function pausePlayback() {
       if (isPlaying && pausedAtEmissionMs === null) {
-        pausedAtEmissionMs = Date.now() - ((STREAM_DELAY_SECONDS + currentLagSeconds) * 1000);
+        pausedAtEmissionMs = Date.now() - ((liveStreamLatencySeconds + currentLagSeconds) * 1000);
       }
       if (audio.currentTime > 0) {
         pausedAudioCurrentTime = audio.currentTime;
@@ -2616,7 +2775,7 @@
         const range = getSeekableRange();
         if (range) {
           const safeLiveEnd = getSafeLiveTarget(range);
-          const liveEmissionMs = Date.now() - (STREAM_DELAY_SECONDS * 1000);
+          const liveEmissionMs = getLiveEmissionMs();
           currentLagSeconds = Math.max(0, currentLagSeconds - offset);
           if (pausedAtEmissionMs !== null) {
             pausedAtEmissionMs = Math.min(liveEmissionMs, pausedAtEmissionMs + offset * 1000);
@@ -2668,7 +2827,7 @@
     });
     audio.addEventListener("pause", () => {
       if (pausedAtEmissionMs === null) {
-        pausedAtEmissionMs = Date.now() - ((STREAM_DELAY_SECONDS + currentLagSeconds) * 1000);
+        pausedAtEmissionMs = Date.now() - ((liveStreamLatencySeconds + currentLagSeconds) * 1000);
       }
       if (audio.currentTime > 0) {
         pausedAudioCurrentTime = audio.currentTime;
@@ -2758,7 +2917,7 @@
       const range = getSeekableRange();
       if (!range) return;
       const safeLiveEnd = getSafeLiveTarget(range);
-      const liveEmissionMs = Date.now() - (STREAM_DELAY_SECONDS * 1000);
+      const liveEmissionMs = getLiveEmissionMs();
       currentLagSeconds = Math.max(0, currentLagSeconds - 10);
       if (pausedAtEmissionMs !== null) {
         pausedAtEmissionMs = Math.min(liveEmissionMs, pausedAtEmissionMs + 10000);
@@ -2768,7 +2927,7 @@
       updateDvrClockUI();
     });
 
-    // Saltar a l'última hora en punt (o inici d'última roda a 3CatInfo)
+    // Saltar a l'última hora en punt (o inici d'última roda a 3CatInfo) amb sincronització atòmica PROGRAM-DATE-TIME
     hourJumpBtn.addEventListener("click", () => {
       if (!isTimeshiftSupported()) return;
       initialLiveCushionApplied = true;
@@ -2776,13 +2935,19 @@
       if (!range) return;
       const safeLiveEnd = getSafeLiveTarget(range);
       const maxSpan = getDvrWindowSeconds(range);
-      const liveEmissionMs = Date.now() - (STREAM_DELAY_SECONDS * 1000);
+      const liveEmissionMs = getLiveEmissionMs();
       const lastHourDate = computeLastHourTarget(liveEmissionMs);
-      const secondsSinceLastHour = Math.max(0, Math.round((liveEmissionMs - lastHourDate.getTime()) / 1000));
-      currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour);
+
+      const exactTargetSec = getExactAudioTimeForDate(lastHourDate.getTime());
+      if (exactTargetSec !== null) {
+        audio.currentTime = exactTargetSec;
+        currentLagSeconds = Math.max(0, safeLiveEnd - exactTargetSec);
+      } else {
+        const secondsSinceLastHour = Math.max(0, Math.round((liveEmissionMs - lastHourDate.getTime()) / 1000));
+        currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour);
+        audio.currentTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
+      }
       pausedAtEmissionMs = null;
-      const targetAudioTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
-      audio.currentTime = targetAudioTime;
       if (!isPlaying) {
         startPlayback(false);
       }
@@ -2847,7 +3012,7 @@
       const pct = rawPct / 100;
       const lagSeconds = Math.max(0, Math.round((1 - pct) * scrubWindowSeconds));
       const range = getSeekableRange();
-      const liveEmissionMs = Date.now() - (STREAM_DELAY_SECONDS * 1000);
+      const liveEmissionMs = getLiveEmissionMs();
       const emissionTimestamp = liveEmissionMs - (lagSeconds * 1000);
       const emissionDate = new Date(emissionTimestamp);
       updateListeningClockDisplay(emissionDate);
