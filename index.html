@@ -604,6 +604,9 @@
     }
 
     .artwork {
+      position: absolute;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
       aspect-ratio: 1 / 1 !important;
@@ -611,24 +614,54 @@
       object-position: center;
       display: block;
       opacity: 0;
-      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: blur(0px);
+      transform: scale(1);
+      will-change: opacity, filter, transform;
+      transition:
+        opacity 3.0s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 3.0s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 3.0s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
     }
 
     .artwork.is-loaded {
       opacity: 1;
+      filter: blur(0px);
+    }
+
+    .artwork-prev {
+      z-index: 1;
+    }
+
+    .artwork.artwork-current {
+      z-index: 2;
+    }
+
+    .artwork.is-blur-exiting {
+      opacity: 0 !important;
+      filter: blur(24px) !important;
+      transform: scale(0.96) !important;
+    }
+
+    .artwork.is-blur-entering {
+      opacity: 0 !important;
+      filter: blur(24px) !important;
+      transform: scale(1.04) !important;
     }
 
     .artwork.is-logo-fallback {
-      width: 58%;
-      height: 58%;
-      object-fit: contain;
+      width: 58% !important;
+      height: 58% !important;
+      top: 21% !important;
+      left: 21% !important;
+      object-fit: contain !important;
       filter: brightness(0) invert(1) opacity(0.35);
       opacity: 0;
-      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .artwork.is-logo-fallback.is-loaded {
       opacity: 0.35;
+      filter: blur(0px);
     }
 
     .program-meta-box {
@@ -650,6 +683,7 @@
       margin: 0 0 4px 0;
       letter-spacing: -0.01em;
       line-height: 1.25;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .program-host {
@@ -659,6 +693,7 @@
       color: #d1d5db;
       margin: 0;
       line-height: 1.35;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .program-context {
@@ -1348,7 +1383,8 @@
     <!-- Zona central: Caràtula i títol del programa -->
     <div class="center-stage">
       <div class="artwork-wrapper is-shrunk" id="artworkWrapper">
-        <img id="artwork" class="artwork" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="Programa" />
+        <img id="artworkPrev" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
+        <img id="artwork" class="artwork artwork-current" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="Programa" />
       </div>
       <div class="program-meta-box">
         <h1 class="program-title" id="programTitle">Catalunya Ràdio</h1>
@@ -1514,6 +1550,7 @@
         appShell?.classList.remove("has-next-pill");
       }
     }
+    const artworkPrev = document.getElementById("artworkPrev");
     const artwork = document.getElementById("artwork");
     const territorialRow = document.getElementById("territorialRow");
     const territorialSelect = document.getElementById("territorialSelect");
@@ -1942,6 +1979,91 @@
       }
     }
 
+    let artworkTransitionTimer = null;
+
+    function applyArtworkCrossfade(newSrc, isFallbackLogo) {
+      if (!artwork) return;
+      const prevSrc = artwork.src;
+      const hadVisiblePrev = artwork.classList.contains("is-loaded") && prevSrc && !prevSrc.startsWith("data:");
+
+      if (artworkPrev && hadVisiblePrev && prevSrc !== newSrc) {
+        if (artworkTransitionTimer) {
+          clearTimeout(artworkTransitionTimer);
+          artworkTransitionTimer = null;
+        }
+
+        // 1. Preparem artworkPrev amb la imatge que marxa
+        artworkPrev.src = prevSrc;
+        artworkPrev.className = artwork.className;
+        artworkPrev.classList.remove("is-blur-exiting");
+        artworkPrev.classList.add("artwork-prev");
+        artworkPrev.style.display = "block";
+        artworkPrev.style.transition = "none";
+        artworkPrev.style.opacity = artwork.classList.contains("is-logo-fallback") ? "0.35" : "1";
+        artworkPrev.style.filter = "blur(0px)";
+        artworkPrev.style.transform = "scale(1)";
+
+        // 2. Preparem artwork amb la imatge nova (desenfocada i transparent)
+        artwork.src = newSrc;
+        if (isFallbackLogo) {
+          artwork.classList.add("is-logo-fallback");
+        } else {
+          artwork.classList.remove("is-logo-fallback");
+        }
+        artwork.classList.remove("is-loaded");
+        artwork.classList.add("is-blur-entering");
+        artwork.style.transition = "none";
+        artwork.style.opacity = "0";
+        artwork.style.filter = "blur(22px)";
+        artwork.style.transform = "scale(1.04)";
+
+        // Forcem un cicle de renderitzat
+        void artwork.offsetWidth;
+        void artworkPrev.offsetWidth;
+
+        // 3. Animació de 3 segons de desenfocament suau i fosa creuada
+        const animCss = "opacity 3.0s cubic-bezier(0.22, 1, 0.36, 1), filter 3.0s cubic-bezier(0.22, 1, 0.36, 1), transform 3.0s cubic-bezier(0.22, 1, 0.36, 1)";
+        artworkPrev.style.transition = animCss;
+        artwork.style.transition = animCss;
+
+        artworkPrev.classList.add("is-blur-exiting");
+        artworkPrev.style.opacity = "0";
+        artworkPrev.style.filter = "blur(22px)";
+        artworkPrev.style.transform = "scale(0.96)";
+
+        artwork.classList.remove("is-blur-entering");
+        artwork.classList.add("is-loaded");
+        artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
+        artwork.style.filter = "blur(0px)";
+        artwork.style.transform = "scale(1)";
+
+        artworkTransitionTimer = setTimeout(() => {
+          if (artworkPrev) {
+            artworkPrev.style.display = "none";
+            artworkPrev.classList.remove("is-blur-exiting");
+            artworkPrev.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
+          }
+          artworkTransitionTimer = null;
+        }, 3100);
+      } else {
+        // Primera càrrega o mateixa imatge
+        artwork.src = newSrc;
+        if (isFallbackLogo) {
+          artwork.classList.add("is-logo-fallback");
+        } else {
+          artwork.classList.remove("is-logo-fallback");
+        }
+        artwork.style.transition = "opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1), filter 1.5s cubic-bezier(0.22, 1, 0.36, 1)";
+        artwork.classList.add("is-loaded");
+        artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
+        artwork.style.filter = "blur(0px)";
+        artwork.style.transform = "scale(1)";
+        if (artworkPrev) {
+          artworkPrev.style.display = "none";
+        }
+      }
+    }
+
     function setArtworkSafe(url, fallbackLogo) {
       const targetKey = url ? `img:${url}` : `logo:${fallbackLogo}`;
       if (targetKey === currentArtworkTarget) return;
@@ -1959,9 +2081,7 @@
           if (token !== artworkLoadToken) return;
           artwork.onerror = null;
           artwork.onload = null;
-          artwork.src = fallbackLogo;
-          artwork.classList.add("is-logo-fallback");
-          artwork.classList.add("is-loaded");
+          applyArtworkCrossfade(fallbackLogo, true);
         };
         preloader.onerror = () => {
           if (token !== artworkLoadToken) return;
@@ -1976,9 +2096,7 @@
         if (token !== artworkLoadToken) return;
         artwork.onerror = null;
         artwork.onload = null;
-        artwork.src = url;
-        artwork.classList.remove("is-logo-fallback");
-        artwork.classList.add("is-loaded");
+        applyArtworkCrossfade(url, false);
       };
       preloader.onerror = () => {
         if (token !== artworkLoadToken) return;
@@ -1992,9 +2110,7 @@
           if (token !== artworkLoadToken) return;
           artwork.onerror = null;
           artwork.onload = null;
-          artwork.src = fallbackLogo;
-          artwork.classList.add("is-logo-fallback");
-          artwork.classList.add("is-loaded");
+          applyArtworkCrossfade(fallbackLogo, true);
         };
         fallbackPreloader.onerror = () => {
           if (token !== artworkLoadToken) return;
@@ -2164,7 +2280,12 @@
           const nextSlot = liveChannelData.schedule[idx + 1];
           const slotEndMs = slot.endMs || (nextSlot ? nextSlot.startMs : null);
           const remainingMs = slotEndMs ? (slotEndMs - emissionTimestampMs) : null;
-          const isWithin5Min = remainingMs !== null && remainingMs > 0 && remainingMs <= FIVE_MIN_MS;
+
+          // Si som a menys d'1.8s del canvi d'hora (senyals horaris o salt a l'hora en punt),
+          // passem directament al programa següent per activar la transició desenfocada de 3 segons
+          // i evitar que la imatge del programa anterior aparegui durant menys d'un segon.
+          const effectiveSlot = (nextSlot && remainingMs !== null && remainingMs <= 1800) ? nextSlot : slot;
+          const isWithin5Min = remainingMs !== null && remainingMs > 1800 && remainingMs <= FIVE_MIN_MS;
 
           const nextHourStr = nextSlot
             ? new Date(nextSlot.startMs).toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" })
@@ -2176,12 +2297,12 @@
 
           const isSameAsLive =
             !isHistorical ||
-            (slot.title && liveChannelData.title && slot.title.trim().toLowerCase() === liveChannelData.title.trim().toLowerCase());
+            (effectiveSlot.title && liveChannelData.title && effectiveSlot.title.trim().toLowerCase() === liveChannelData.title.trim().toLowerCase());
 
           chosen = {
-            title: isSongPresent ? formatSongText(songForEmission.title) : (isSameAsLive ? (liveChannelData.programTitle || liveChannelData.title || slot.title) : slot.title),
-            host: isSongPresent ? formatSongText(songForEmission.artist || currentProgramName) : ((isSameAsLive ? (liveChannelData.host || slot.host) : (slot.host || "")) || defaultSubtitle),
-            artwork: isSongPresent ? (songForEmission.artwork || slot.artwork || liveChannelData.artwork) : (isSameAsLive ? (liveChannelData.artwork || slot.artwork) : (slot.artwork || liveChannelData.artwork)),
+            title: isSongPresent ? formatSongText(songForEmission.title) : (isSameAsLive ? (liveChannelData.programTitle || liveChannelData.title || effectiveSlot.title) : effectiveSlot.title),
+            host: isSongPresent ? formatSongText(songForEmission.artist || currentProgramName) : ((isSameAsLive ? (liveChannelData.host || effectiveSlot.host) : (effectiveSlot.host || "")) || defaultSubtitle),
+            artwork: isSongPresent ? (songForEmission.artwork || effectiveSlot.artwork || liveChannelData.artwork) : (isSameAsLive ? (liveChannelData.artwork || effectiveSlot.artwork) : (effectiveSlot.artwork || liveChannelData.artwork)),
             next: isWithin5Min ? candidateNext : "",
             programContext: isSongPresent ? currentProgramName : ""
           };
