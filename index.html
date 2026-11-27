@@ -2375,8 +2375,6 @@
       }
 
       // Només mostrem "A continuació" quan s'està reproduint activament, no s'està fent scrub ni arrossegant el selector d'emissores
-      const isSwitchingStation = (Date.now() - lastStationSwitchTimestamp) < 2500;
-      const transitionDurationSec = isSwitchingStation ? 0.75 : 1.5;
       const isStationDragging = Boolean(stationDragState);
       const visibleNext = (isPlaying && !isScrubbing && !isStationDragging && !isSwitchingStation) ? chosen.next : "";
 
