@@ -2482,6 +2482,15 @@
       if (pausedAtEmissionMs !== null && !isPlaying) {
         const maxSpan = getDvrWindowSeconds(range);
         currentLagSeconds = Math.min(maxSpan, Math.max(0, Math.round((liveEmissionMs - pausedAtEmissionMs) / 1000)));
+      } else if (isPlaying && range && !isScrubbing) {
+        const safeLiveEnd = getSafeLiveTarget(range);
+        const actualLag = Math.max(0, safeLiveEnd - audio.currentTime);
+        // Sincronització continua: si estem en Timeshift, el rellotge avança exacte amb l'àudio que s'està reproduint
+        if (actualLag <= 2.5 && currentLagSeconds <= 2.5) {
+          currentLagSeconds = 0;
+        } else if (currentLagSeconds > 1.5) {
+          currentLagSeconds = actualLag;
+        }
       }
 
       const lagSeconds = Math.max(0, Math.round(currentLagSeconds));
@@ -2508,7 +2517,7 @@
 
       const emissionTimestamp = (pausedAtEmissionMs !== null && !isPlaying)
         ? pausedAtEmissionMs
-        : (liveEmissionMs - (lagSeconds * 1000));
+        : (currentLagSeconds === 0 ? liveEmissionMs : (liveEmissionMs - (currentLagSeconds * 1000)));
       const emissionDate = new Date(emissionTimestamp);
       updateListeningClockDisplay(emissionDate);
       updateAnalogClockHands(emissionDate, clockHourHand, clockMinuteHand);
@@ -2938,14 +2947,19 @@
       const liveEmissionMs = getLiveEmissionMs();
       const lastHourDate = computeLastHourTarget(liveEmissionMs);
 
-      const secondsSinceLastHour = Math.max(0, Math.round((liveEmissionMs - lastHourDate.getTime()) / 1000));
-      currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour);
+      // Desplaçament de calibració: 0.9s per agafar nítidament l'arrencada de l'últim "piiip" dels senyals horaris
+      const secondsSinceLastHour = Math.max(0, (liveEmissionMs - lastHourDate.getTime()) / 1000);
+      const PIP_ALIGNMENT_OFFSET = 0.9;
+      currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour + PIP_ALIGNMENT_OFFSET);
       pausedAtEmissionMs = null;
       audio.currentTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
       if (!isPlaying) {
         startPlayback(false);
       }
       triggerSeekAnimation("back");
+      // Sincronitza immediatament el rellotge amb l'hora en punt exacta de l'inici del butlletí
+      updateListeningClockDisplay(lastHourDate);
+      updateAnalogClockHands(lastHourDate, clockHourHand, clockMinuteHand);
       updateDvrClockUI();
 
       // Animació de volta completa a la fletxa del botó d'hora
