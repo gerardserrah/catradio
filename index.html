@@ -1509,15 +1509,15 @@
     }
 
     // Sincronització atòmica amb el PROGRAM-DATE-TIME del servidor de CatRàdio
-    let liveStreamLatencySeconds = 6; // Latència dinàmica calculada contínuament des del PROGRAM-DATE-TIME
+    const LIVE_EDGE_CUSHION_SECONDS = 24; // Coixí de seguretat (4 segments HLS de 6s) per evitar micro-talls al directe
+    let liveStreamLatencySeconds = 5.5; // Latència dinàmica del servidor HLS mesurada passivament
     let lastManifestPdtMs = null;
     let lastManifestTotalDuration = 7200;
-    const STREAM_DELAY_SECONDS = 6; // Fallback de compatibilitat
     function getLiveEmissionMs() {
-      return Date.now() - (liveStreamLatencySeconds * 1000);
+      // Retard efectiu real a l'orella de l'oient: latència de servidor (~5.5s) + coixí de seguretat (24s)
+      const effectiveDelay = liveStreamLatencySeconds + LIVE_EDGE_CUSHION_SECONDS;
+      return Date.now() - (effectiveDelay * 1000);
     }
-
-    const LIVE_EDGE_CUSHION_SECONDS = 24; // Coixí de seguretat (4 segments HLS de 6s) per evitar micro-talls al directe
     let currentStation = "catradio";
     let lastStationSwitchTimestamp = Date.now();
     const isIOSDevice = (() => {
@@ -2508,7 +2508,7 @@
 
       const emissionTimestamp = (pausedAtEmissionMs !== null && !isPlaying)
         ? pausedAtEmissionMs
-        : (currentLagSeconds <= 2 ? liveEmissionMs : getCurrentEmissionDateMs());
+        : (liveEmissionMs - (lagSeconds * 1000));
       const emissionDate = new Date(emissionTimestamp);
       updateListeningClockDisplay(emissionDate);
       updateAnalogClockHands(emissionDate, clockHourHand, clockMinuteHand);
@@ -2938,16 +2938,10 @@
       const liveEmissionMs = getLiveEmissionMs();
       const lastHourDate = computeLastHourTarget(liveEmissionMs);
 
-      const exactTargetSec = getExactAudioTimeForDate(lastHourDate.getTime());
-      if (exactTargetSec !== null) {
-        audio.currentTime = exactTargetSec;
-        currentLagSeconds = Math.max(0, safeLiveEnd - exactTargetSec);
-      } else {
-        const secondsSinceLastHour = Math.max(0, Math.round((liveEmissionMs - lastHourDate.getTime()) / 1000));
-        currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour);
-        audio.currentTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
-      }
+      const secondsSinceLastHour = Math.max(0, Math.round((liveEmissionMs - lastHourDate.getTime()) / 1000));
+      currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour);
       pausedAtEmissionMs = null;
+      audio.currentTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
       if (!isPlaying) {
         startPlayback(false);
       }
