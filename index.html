@@ -286,13 +286,21 @@
       }
 
       .next-pill {
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translate(-50%, 4px) scale(0.96);
         font-size: clamp(11.5px, min(2.3vh, 1.15vw), 15px) !important;
+        margin-top: 4px !important;
+        padding: clamp(3px, 0.6vh, 7px) clamp(10px, 1.5vw, 20px) !important;
+        height: auto !important;
+        max-height: none !important;
+        white-space: nowrap !important;
       }
 
       .next-pill.is-visible {
-        margin-top: clamp(6px, 1.3vh, 14px) !important;
-        max-height: 32px !important;
-        padding: clamp(3px, 0.6vh, 7px) clamp(10px, 1.5vw, 20px) !important;
+        transform: translate(-50%, 0) scale(1) !important;
+        opacity: 1 !important;
       }
 
       .timeshift-box {
@@ -589,15 +597,6 @@
         box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Quan apareix "A continuació", redueix lleugerament la caràtula per no alterar proporcions ni prémer controls */
-    .center-stage.has-next-pill .artwork-wrapper,
-    .app-shell.has-next-pill .artwork-wrapper,
-    .center-stage:has(.next-pill.is-visible) .artwork-wrapper,
-    .app-shell:has(.next-pill.is-visible) .artwork-wrapper {
-      width: min(278px, 70vw, 31vh);
-      height: min(278px, 70vw, 31vh);
-    }
-
     .artwork-wrapper.is-shrunk {
       transform: scale(0.88);
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
@@ -665,6 +664,7 @@
     }
 
     .program-meta-box {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -683,7 +683,10 @@
       margin: 0 0 4px 0;
       letter-spacing: -0.01em;
       line-height: 1.25;
-      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, filter;
+      transition:
+        opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .program-host {
@@ -693,7 +696,10 @@
       color: #d1d5db;
       margin: 0;
       line-height: 1.35;
-      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity, filter;
+      transition:
+        opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .program-context {
@@ -723,17 +729,19 @@
     }
 
     .next-pill {
-      position: relative;
-      z-index: 2;
-      margin-top: 0px;
-      max-height: 0px;
-      height: 0px;
-      padding: 0px 10px;
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translate(-50%, 4px) scale(0.96);
+      z-index: 5;
+      margin-top: 4px;
+      padding: 3px 12px;
+      height: 24px;
       font-size: 11.5px;
       line-height: 1.2;
       color: #9ca3af;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 999px;
       max-width: 90%;
       white-space: nowrap;
@@ -743,27 +751,16 @@
       align-items: center;
       justify-content: center;
       opacity: 0;
-      transform: translateY(4px) scale(0.96);
       pointer-events: none;
       box-sizing: border-box;
       transition:
-        max-height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        margin-top 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.3s ease;
+        opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .next-pill.is-visible {
-      margin-top: 8px;
-      max-height: 28px;
-      height: 28px;
-      padding: 3px 12px;
-      border-color: rgba(255, 255, 255, 0.22);
       opacity: 1;
-      transform: translateY(0) scale(1);
+      transform: translate(-50%, 0) scale(1);
       pointer-events: auto;
     }
 
@@ -1541,13 +1538,9 @@
       if (visible && text) {
         nextPill.textContent = text;
         nextPill.classList.add("is-visible");
-        centerStage?.classList.add("has-next-pill");
-        appShell?.classList.add("has-next-pill");
       } else {
         nextPill.classList.remove("is-visible");
         nextPill.textContent = "";
-        centerStage?.classList.remove("has-next-pill");
-        appShell?.classList.remove("has-next-pill");
       }
     }
     const artworkPrev = document.getElementById("artworkPrev");
@@ -1980,9 +1973,30 @@
     }
 
     let artworkTransitionTimer = null;
+    let textTransitionTimer = null;
+    let isAppReady = false;
 
     function applyArtworkCrossfade(newSrc, isFallbackLogo) {
       if (!artwork) return;
+
+      if (!isAppReady) {
+        artwork.src = newSrc;
+        if (isFallbackLogo) {
+          artwork.classList.add("is-logo-fallback");
+        } else {
+          artwork.classList.remove("is-logo-fallback");
+        }
+        artwork.style.transition = "none";
+        artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
+        artwork.style.filter = "none";
+        artwork.style.transform = "none";
+        artwork.classList.add("is-loaded");
+        if (artworkPrev) {
+          artworkPrev.style.display = "none";
+        }
+        return;
+      }
+
       const prevSrc = artwork.src;
       const hadVisiblePrev = artwork.classList.contains("is-loaded") && prevSrc && !prevSrc.startsWith("data:");
 
@@ -2021,8 +2035,8 @@
         void artwork.offsetWidth;
         void artworkPrev.offsetWidth;
 
-        // 3. Animació de 3 segons de desenfocament suau i fosa creuada
-        const animCss = "opacity 3.0s cubic-bezier(0.22, 1, 0.36, 1), filter 3.0s cubic-bezier(0.22, 1, 0.36, 1), transform 3.0s cubic-bezier(0.22, 1, 0.36, 1)";
+        // 3. Animació d'1.5 segons de desenfocament suau i fosa creuada
+        const animCss = "opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1), filter 1.5s cubic-bezier(0.22, 1, 0.36, 1), transform 1.5s cubic-bezier(0.22, 1, 0.36, 1)";
         artworkPrev.style.transition = animCss;
         artwork.style.transition = animCss;
 
@@ -2044,7 +2058,7 @@
             artworkPrev.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
           }
           artworkTransitionTimer = null;
-        }, 3100);
+        }, 1550);
       } else {
         // Primera càrrega o mateixa imatge
         artwork.src = newSrc;
@@ -2053,7 +2067,7 @@
         } else {
           artwork.classList.remove("is-logo-fallback");
         }
-        artwork.style.transition = "opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1), filter 1.5s cubic-bezier(0.22, 1, 0.36, 1)";
+        artwork.style.transition = "opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1)";
         artwork.classList.add("is-loaded");
         artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
         artwork.style.filter = "blur(0px)";
@@ -2062,6 +2076,49 @@
           artworkPrev.style.display = "none";
         }
       }
+    }
+
+    function applyTextCrossfade(newTitle, newHost) {
+      if (!isAppReady) {
+        programTitle.textContent = newTitle;
+        programHost.textContent = newHost;
+        programTitle.style.opacity = "1";
+        programTitle.style.filter = "none";
+        programHost.style.opacity = "1";
+        programHost.style.filter = "none";
+        return;
+      }
+
+      if (programTitle.textContent === newTitle && programHost.textContent === newHost) return;
+
+      if (textTransitionTimer) {
+        clearTimeout(textTransitionTimer);
+        textTransitionTimer = null;
+      }
+
+      // Fase 1 (0 a 0.75s): Desenfocament i fosa de sortida del text anterior
+      const textAnimCss = "opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), filter 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+      programTitle.style.transition = textAnimCss;
+      programHost.style.transition = textAnimCss;
+      programTitle.style.opacity = "0";
+      programTitle.style.filter = "blur(10px)";
+      programHost.style.opacity = "0";
+      programHost.style.filter = "blur(8px)";
+
+      // Fase 2 (0.75s a 1.5s): Canvi de text i enfocament suau
+      textTransitionTimer = setTimeout(() => {
+        programTitle.textContent = newTitle;
+        programHost.textContent = newHost;
+
+        programTitle.style.transition = textAnimCss;
+        programHost.style.transition = textAnimCss;
+        programTitle.style.opacity = "1";
+        programTitle.style.filter = "blur(0px)";
+        programHost.style.opacity = "1";
+        programHost.style.filter = "blur(0px)";
+
+        textTransitionTimer = null;
+      }, 750);
     }
 
     function setArtworkSafe(url, fallbackLogo) {
@@ -2187,14 +2244,14 @@
         const fallbackKey = `${currentStation}|fallback|${defaultSubtitle}`;
         if (fallbackKey !== lastRenderedProgramKey) {
           lastRenderedProgramKey = fallbackKey;
-          programTitle.textContent = st.name;
-          programHost.textContent = defaultSubtitle;
+          applyTextCrossfade(st.name, defaultSubtitle);
           if (programContext) {
             programContext.textContent = "";
             programContext.classList.remove("is-visible");
           }
           setNextPillVisible(false);
           setArtworkSafe(null, st.logo);
+          if (!isAppReady) isAppReady = true;
           syncMediaSession(st.name, defaultSubtitle);
         }
         return;
@@ -2323,8 +2380,7 @@
       if (renderKey === lastRenderedProgramKey) return;
       lastRenderedProgramKey = renderKey;
 
-      programTitle.textContent = chosen.title;
-      programHost.textContent = chosen.host;
+      applyTextCrossfade(chosen.title, chosen.host);
 
       if (programContext) {
         if (visibleProgramContext) {
@@ -2342,6 +2398,7 @@
         setNextPillVisible(false);
       }
       setArtworkSafe(chosen.artwork, st.logo);
+      if (!isAppReady) isAppReady = true;
       syncMediaSession(chosen.title, chosen.host || st.name, chosen.artwork);
     }
 
