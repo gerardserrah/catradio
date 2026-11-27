@@ -1976,7 +1976,7 @@
     let textTransitionTimer = null;
     let isAppReady = false;
 
-    function applyArtworkCrossfade(newSrc, isFallbackLogo) {
+    function applyArtworkCrossfade(newSrc, isFallbackLogo, durationSec = 1.5) {
       if (!artwork) return;
 
       if (!isAppReady) {
@@ -2035,8 +2035,9 @@
         void artwork.offsetWidth;
         void artworkPrev.offsetWidth;
 
-        // 3. Animació d'1.5 segons de desenfocament suau i fosa creuada
-        const animCss = "opacity 1.5s cubic-bezier(0.22, 1, 0.36, 1), filter 1.5s cubic-bezier(0.22, 1, 0.36, 1), transform 1.5s cubic-bezier(0.22, 1, 0.36, 1)";
+        // 3. Animació de desenfocament suau i fosa creuada (1.5s canvi de programa, 0.75s canvi d'emissora)
+        const dur = typeof durationSec === "number" ? durationSec : 1.5;
+        const animCss = `opacity ${dur}s cubic-bezier(0.22, 1, 0.36, 1), filter ${dur}s cubic-bezier(0.22, 1, 0.36, 1), transform ${dur}s cubic-bezier(0.22, 1, 0.36, 1)`;
         artworkPrev.style.transition = animCss;
         artwork.style.transition = animCss;
 
@@ -2058,7 +2059,7 @@
             artworkPrev.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
           }
           artworkTransitionTimer = null;
-        }, 1550);
+        }, Math.round(dur * 1000 + 50));
       } else {
         // Primera càrrega o mateixa imatge
         artwork.src = newSrc;
@@ -2067,7 +2068,7 @@
         } else {
           artwork.classList.remove("is-logo-fallback");
         }
-        artwork.style.transition = "opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1)";
+        artwork.style.transition = `opacity ${Math.min(0.6, durationSec)}s cubic-bezier(0.22, 1, 0.36, 1)`;
         artwork.classList.add("is-loaded");
         artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
         artwork.style.filter = "blur(0px)";
@@ -2078,7 +2079,7 @@
       }
     }
 
-    function applyTextCrossfade(newTitle, newHost) {
+    function applyTextCrossfade(newTitle, newHost, durationSec = 1.5) {
       if (!isAppReady) {
         programTitle.textContent = newTitle;
         programHost.textContent = newHost;
@@ -2096,8 +2097,11 @@
         textTransitionTimer = null;
       }
 
-      // Fase 1 (0 a 0.75s): Desenfocament i fosa de sortida del text anterior
-      const textAnimCss = "opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), filter 0.75s cubic-bezier(0.22, 1, 0.36, 1)";
+      const dur = typeof durationSec === "number" ? durationSec : 1.5;
+      const halfDur = dur / 2;
+      const textAnimCss = `opacity ${halfDur.toFixed(3)}s cubic-bezier(0.22, 1, 0.36, 1), filter ${halfDur.toFixed(3)}s cubic-bezier(0.22, 1, 0.36, 1)`;
+
+      // Fase 1 (primera meitat): Desenfocament i fosa de sortida del text anterior
       programTitle.style.transition = textAnimCss;
       programHost.style.transition = textAnimCss;
       programTitle.style.opacity = "0";
@@ -2105,7 +2109,7 @@
       programHost.style.opacity = "0";
       programHost.style.filter = "blur(8px)";
 
-      // Fase 2 (0.75s a 1.5s): Canvi de text i enfocament suau
+      // Fase 2 (segona meitat): Canvi de text i enfocament suau
       textTransitionTimer = setTimeout(() => {
         programTitle.textContent = newTitle;
         programHost.textContent = newHost;
@@ -2118,10 +2122,10 @@
         programHost.style.filter = "blur(0px)";
 
         textTransitionTimer = null;
-      }, 750);
+      }, Math.round(halfDur * 1000));
     }
 
-    function setArtworkSafe(url, fallbackLogo) {
+    function setArtworkSafe(url, fallbackLogo, durationSec = 1.5) {
       const targetKey = url ? `img:${url}` : `logo:${fallbackLogo}`;
       if (targetKey === currentArtworkTarget) return;
       currentArtworkTarget = targetKey;
@@ -2138,7 +2142,7 @@
           if (token !== artworkLoadToken) return;
           artwork.onerror = null;
           artwork.onload = null;
-          applyArtworkCrossfade(fallbackLogo, true);
+          applyArtworkCrossfade(fallbackLogo, true, durationSec);
         };
         preloader.onerror = () => {
           if (token !== artworkLoadToken) return;
@@ -2153,7 +2157,7 @@
         if (token !== artworkLoadToken) return;
         artwork.onerror = null;
         artwork.onload = null;
-        applyArtworkCrossfade(url, false);
+        applyArtworkCrossfade(url, false, durationSec);
       };
       preloader.onerror = () => {
         if (token !== artworkLoadToken) return;
@@ -2167,7 +2171,7 @@
           if (token !== artworkLoadToken) return;
           artwork.onerror = null;
           artwork.onload = null;
-          applyArtworkCrossfade(fallbackLogo, true);
+          applyArtworkCrossfade(fallbackLogo, true, durationSec);
         };
         fallbackPreloader.onerror = () => {
           if (token !== artworkLoadToken) return;
@@ -2229,7 +2233,8 @@
         programContext.classList.remove("is-visible");
       }
       setNextPillVisible(false);
-      setArtworkSafe(null, st.logo);
+      const isSwitchingStationFallback = (Date.now() - lastStationSwitchTimestamp) < 2500;
+      setArtworkSafe(null, st.logo, isSwitchingStationFallback ? 0.75 : 1.5);
       syncMediaSession(st.name, defaultSubtitle);
     }
 
@@ -2240,17 +2245,20 @@
         ? `Connexió territorial: ${terrName}`
         : "Emissió en directe";
 
+      const isSwitchingStation = (Date.now() - lastStationSwitchTimestamp) < 2500;
+      const transitionDurationSec = isSwitchingStation ? 0.75 : 1.5;
+
       if (!liveChannelData) {
         const fallbackKey = `${currentStation}|fallback|${defaultSubtitle}`;
         if (fallbackKey !== lastRenderedProgramKey) {
           lastRenderedProgramKey = fallbackKey;
-          applyTextCrossfade(st.name, defaultSubtitle);
+          applyTextCrossfade(st.name, defaultSubtitle, transitionDurationSec);
           if (programContext) {
             programContext.textContent = "";
             programContext.classList.remove("is-visible");
           }
           setNextPillVisible(false);
-          setArtworkSafe(null, st.logo);
+          setArtworkSafe(null, st.logo, transitionDurationSec);
           if (!isAppReady) isAppReady = true;
           syncMediaSession(st.name, defaultSubtitle);
         }
@@ -2367,7 +2375,8 @@
       }
 
       // Només mostrem "A continuació" quan s'està reproduint activament, no s'està fent scrub ni arrossegant el selector d'emissores
-      const isSwitchingStation = (Date.now() - lastStationSwitchTimestamp) < 2000;
+      const isSwitchingStation = (Date.now() - lastStationSwitchTimestamp) < 2500;
+      const transitionDurationSec = isSwitchingStation ? 0.75 : 1.5;
       const isStationDragging = Boolean(stationDragState);
       const visibleNext = (isPlaying && !isScrubbing && !isStationDragging && !isSwitchingStation) ? chosen.next : "";
 
@@ -2380,7 +2389,7 @@
       if (renderKey === lastRenderedProgramKey) return;
       lastRenderedProgramKey = renderKey;
 
-      applyTextCrossfade(chosen.title, chosen.host);
+      applyTextCrossfade(chosen.title, chosen.host, transitionDurationSec);
 
       if (programContext) {
         if (visibleProgramContext) {
@@ -2397,7 +2406,7 @@
       } else {
         setNextPillVisible(false);
       }
-      setArtworkSafe(chosen.artwork, st.logo);
+      setArtworkSafe(chosen.artwork, st.logo, transitionDurationSec);
       if (!isAppReady) isAppReady = true;
       syncMediaSession(chosen.title, chosen.host || st.name, chosen.artwork);
     }
