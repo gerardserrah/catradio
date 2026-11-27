@@ -2496,6 +2496,7 @@
                 liveStreamLatencySeconds = measuredLag;
               }
             }
+            executePendingHourJumpIfPossible();
           }
         }
       } catch (e) {}
@@ -2772,6 +2773,9 @@
 
     function updateDvrClockUI() {
       if (!isTimeshiftSupported()) return;
+      if (pendingHourJumpTargetDateMs !== null) {
+        executePendingHourJumpIfPossible();
+      }
 
       const range = getSeekableRange();
       const liveEmissionMs = getLiveEmissionMs();
@@ -2812,9 +2816,11 @@
         hourJumpBtn.setAttribute("aria-label", labelHint);
       }
 
-      const emissionTimestamp = (pausedAtEmissionMs !== null && !isPlaying)
-        ? pausedAtEmissionMs
-        : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs());
+      const emissionTimestamp = (pendingHourJumpTargetDateMs !== null)
+        ? pendingHourJumpTargetDateMs
+        : ((pausedAtEmissionMs !== null && !isPlaying)
+          ? pausedAtEmissionMs
+          : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs()));
       const emissionDate = new Date(emissionTimestamp);
       updateListeningClockDisplay(emissionDate);
       updateAnalogClockHands(emissionDate, clockHourHand, clockMinuteHand);
@@ -2883,7 +2889,9 @@
 
       // Si ja tenim el mateix flux carregat i no és una reconnexió forçada, reprenem al punt exacte on s'havia pausat
       if (!forceReload && activeStreamUrl === baseUrl && (audio.src || hlsInstance)) {
-        pendingResumeTargetTime = pausedAudioCurrentTime;
+        if (pendingHourJumpTargetDateMs === null) {
+          pendingResumeTargetTime = pausedAudioCurrentTime;
+        }
         try {
           if (hlsInstance) {
             try { hlsInstance.startLoad(); } catch (e) {}
@@ -2892,17 +2900,20 @@
           restorePausedPositionIfNeeded();
           pausedAudioCurrentTime = null;
           setPlayingState(true);
+          executePendingHourJumpIfPossible();
           return;
         } catch (err) {}
       }
 
       setLoading(true);
-      currentLagSeconds = 0;
-      pausedAtEmissionMs = null;
-      pausedAudioCurrentTime = null;
-      pendingResumeTargetTime = null;
+      if (pendingHourJumpTargetDateMs === null) {
+        currentLagSeconds = 0;
+        pausedAtEmissionMs = null;
+        pausedAudioCurrentTime = null;
+        pendingResumeTargetTime = null;
+        initialLiveCushionApplied = false;
+      }
       peakMediaMinusWall = null;
-      initialLiveCushionApplied = false;
       streamLoadTimestamp = Date.now();
       if (hlsInstance) {
         hlsInstance.destroy();
@@ -2945,6 +2956,7 @@
         hlsInstance.on(Hls.Events.LEVEL_LOADED, (event, data) => {
           if (data?.details) {
             activeLevelDetails = data.details;
+            executePendingHourJumpIfPossible();
           }
         });
 
@@ -2967,6 +2979,7 @@
               lastManifestTotalDuration = data.details.totalduration || 7200;
             }
           }
+          executePendingHourJumpIfPossible();
         });
 
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, async () => {
@@ -3127,7 +3140,7 @@
 
     // Aplica el coixí anti-talls una única vegada durant l'arrencada inicial del canal (mai mentre l'usuari ja escolta)
     function applyInitialLiveCushionIfNeeded() {
-      if (initialLiveCushionApplied || !isTimeshiftSupported()) return;
+      if (initialLiveCushionApplied || !isTimeshiftSupported() || pendingHourJumpTargetDateMs !== null) return;
       if (Date.now() - streamLoadTimestamp > 3500) {
         initialLiveCushionApplied = true;
         return;
@@ -3149,16 +3162,19 @@
         autoplayPending = false;
         setLoading(false);
         setPlayingState(true);
+        executePendingHourJumpIfPossible();
       }).catch(() => {});
     };
 
     audio.addEventListener("loadedmetadata", () => {
       applyInitialLiveCushionIfNeeded();
       tryPendingAutoplay();
+      executePendingHourJumpIfPossible();
     });
     audio.addEventListener("canplay", () => {
       applyInitialLiveCushionIfNeeded();
       tryPendingAutoplay();
+      executePendingHourJumpIfPossible();
     });
     audio.addEventListener("play", () => {
       autoplayPending = false;
@@ -3184,6 +3200,7 @@
       statusMsg.textContent = "";
       restorePausedPositionIfNeeded();
       applyInitialLiveCushionIfNeeded();
+      executePendingHourJumpIfPossible();
       if (audioStallWatchdogTimer) {
         clearTimeout(audioStallWatchdogTimer);
         audioStallWatchdogTimer = null;
@@ -3294,37 +3311,77 @@
       updateDvrClockUI();
     });
 
+    // Variable per recordar un salt d'hora pendent si el manifest/segments encara no estan carregats a l'entrada
+    let pendingHourJumpTargetDateMs = null;
+
+    function executePendingHourJumpIfPossible() {
+      if (pendingHourJumpTargetDateMs === null || !isTimeshiftSupported()) return false;
+      const targetTimeMs = pendingHourJumpTargetDateMs;
+      const range = getSeekableRange();
+      const details = getActiveHlsDetails();
+      const frags = details?.fragments;
+      const hasDvrFragments = Array.isArray(frags) && frags.length > 5;
+      const hasDvrRange = range && (range.end - range.start > 60);
+
+      // Si encara no tenim fragments ni manifest amb rang DVR ampli, esperem que acabin d'arribar
+      if (!hasDvrFragments && !hasDvrRange && !lastManifestPdtMs) {
+        if (hlsInstance) {
+          try { hlsInstance.startLoad(); } catch (e) {}
+        }
+        return false;
+      }
+
+      const exactTargetSec = getExactAudioTimeForDate(targetTimeMs);
+      if (exactTargetSec !== null) {
+        pendingHourJumpTargetDateMs = null;
+        initialLiveCushionApplied = true;
+        const safeLiveEnd = getSafeLiveTarget(range) || exactTargetSec;
+        try {
+          audio.currentTime = exactTargetSec;
+        } catch (e) {}
+        currentLagSeconds = Math.max(0, safeLiveEnd - exactTargetSec);
+        setLoading(false);
+        updateDvrClockUI();
+        return true;
+      }
+
+      // Si tenim un rang DVR ampli (més de 60s) però no hem trobat el fragment PDT exacte:
+      if (hasDvrRange) {
+        const liveEmissionMs = getLiveEmissionMs();
+        const maxSpan = getDvrWindowSeconds(range);
+        const secondsSinceLastHour = Math.max(0, (liveEmissionMs - targetTimeMs) / 1000);
+        if (secondsSinceLastHour <= maxSpan) {
+          pendingHourJumpTargetDateMs = null;
+          initialLiveCushionApplied = true;
+          currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour);
+          const safeLiveEnd = getSafeLiveTarget(range);
+          try {
+            audio.currentTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
+          } catch (e) {}
+          setLoading(false);
+          updateDvrClockUI();
+          return true;
+        }
+      }
+
+      return false;
+    }
+
     // Saltar a l'última hora en punt (o inici d'última roda a 3CatInfo) amb sincronització atòmica PROGRAM-DATE-TIME
     hourJumpBtn.addEventListener("click", () => {
       if (!isTimeshiftSupported()) return;
       initialLiveCushionApplied = true;
-      const range = getSeekableRange();
-      if (!range) return;
-      const safeLiveEnd = getSafeLiveTarget(range);
-      const maxSpan = getDvrWindowSeconds(range);
+
       const liveEmissionMs = getLiveEmissionMs();
       const lastHourDate = computeLastHourTarget(liveEmissionMs);
-
-      // Desplaçament de calibració: -150ms per agafar nítidament l'arrencada del llarg "piiip" final dels senyals horaris
       const targetTimeMs = lastHourDate.getTime() - 150;
-      const exactTargetSec = getExactAudioTimeForDate(targetTimeMs);
 
-      if (exactTargetSec !== null) {
-        audio.currentTime = exactTargetSec;
-        currentLagSeconds = Math.max(0, safeLiveEnd - exactTargetSec);
-      } else {
-        const secondsSinceLastHour = Math.max(0, (liveEmissionMs - targetTimeMs) / 1000);
-        currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour);
-        audio.currentTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
-      }
-      if (!isPlaying) {
-        startPlayback(false);
-      }
-      triggerSeekAnimation("back");
+      pendingHourJumpTargetDateMs = targetTimeMs;
+
       // Sincronitza immediatament el rellotge amb l'hora en punt exacta de l'inici del butlletí
+      triggerSeekAnimation("back");
       updateListeningClockDisplay(lastHourDate);
       updateAnalogClockHands(lastHourDate, clockHourHand, clockMinuteHand);
-      updateDvrClockUI();
 
       // Animació de volta completa a la fletxa del botó d'hora
       hourJumpBtn.classList.remove("is-spinning");
@@ -3338,6 +3395,20 @@
         void clockDisplay.offsetWidth;
         clockDisplay.classList.add("clock-hour-jump");
         setTimeout(() => clockDisplay.classList.remove("clock-hour-jump"), 600);
+      }
+
+      // Si no s'està reproduint, arrenquem la reproducció (desbloqueig del gest a mòbils)
+      if (!isPlaying) {
+        startPlayback(false);
+      }
+
+      // Intentem aplicar el salt d'immediat si el buffer o manifest ja tenen el punt horari
+      const jumped = executePendingHourJumpIfPossible();
+      if (!jumped) {
+        setLoading(true);
+        if (hlsInstance) {
+          try { hlsInstance.startLoad(); } catch (e) {}
+        }
       }
     });
 
@@ -3458,6 +3529,7 @@
 
       if (changedStation) {
         lastStationSwitchTimestamp = Date.now();
+        pendingHourJumpTargetDateMs = null;
         setNextPillVisible(false);
         currentLagSeconds = 0;
         pausedAtEmissionMs = null;
