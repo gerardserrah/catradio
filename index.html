@@ -825,6 +825,21 @@
       padding: 0 0.5px;
     }
 
+    .clock-display.is-top-of-hour {
+      color: var(--accent-color) !important;
+      text-shadow: 0 0 10px color-mix(in srgb, var(--accent-color) 45%, transparent);
+      transition: color 0.25s ease, text-shadow 0.25s ease;
+    }
+
+    .clock-display.is-top-of-hour .clock-icon {
+      color: var(--accent-color) !important;
+      transition: color 0.25s ease;
+    }
+
+    .clock-display.is-top-of-hour .clock-sep {
+      opacity: 0.85;
+    }
+
     .clock-display.clock-active-seek {
       animation: clockSubtleFlash 0.35s ease;
     }
@@ -2665,11 +2680,29 @@
       }, 300);
     }
 
+    let topOfHourColorTimer = null;
+
     function updateListeningClockDisplay(dateObj) {
       if (!dateObj) return;
       const hStr = String(dateObj.getHours()).padStart(2, "0");
       const mStr = String(dateObj.getMinutes()).padStart(2, "0");
       const sStr = String(dateObj.getSeconds()).padStart(2, "0");
+
+      // Ressaltar amb el color corporatiu de l'emissora durant 1 segon en arribar a l'hora en punt (:00:00)
+      if (clockDisplay) {
+        if (mStr === "00" && sStr === "00") {
+          if (!clockDisplay.classList.contains("is-top-of-hour")) {
+            clockDisplay.classList.add("is-top-of-hour");
+            if (topOfHourColorTimer) clearTimeout(topOfHourColorTimer);
+            topOfHourColorTimer = setTimeout(() => {
+              clockDisplay.classList.remove("is-top-of-hour");
+              topOfHourColorTimer = null;
+            }, 1000);
+          }
+        } else if (!topOfHourColorTimer) {
+          clockDisplay.classList.remove("is-top-of-hour");
+        }
+      }
 
       if (clockHours && clockMinutes && clockSeconds) {
         const prevH = clockHours.textContent;
@@ -2900,7 +2933,11 @@
           backBufferLength: 7200,
           maxBufferLength: 600,
           liveSyncDurationCount: 4,
-          liveMaxLatencyDurationCount: Infinity
+          liveMaxLatencyDurationCount: Infinity,
+          maxBufferHole: 1.0,
+          nudgeOffset: 0.15,
+          nudgeMaxRetry: 10,
+          maxFragLookUpTolerance: 0.3
         });
         hlsInstance.loadSource(streamUrl);
         hlsInstance.attachMedia(audio);
@@ -2946,26 +2983,44 @@
         });
         hlsInstance.on(Hls.Events.ERROR, (event, data) => {
           if (data.fatal) {
-            hlsInstance.destroy();
-            hlsInstance = null;
-            activeLevelDetails = null;
-            // Si falla ManagedMediaSource (ex. en activar AirPlay o xarxa), passem al motor HLS natiu o MP3
-            audio.src = isNativeHls ? streamUrl : STREAMS[currentStation].fallbackMp3;
-            audio.play().then(() => {
-              autoplayPending = false;
-              setLoading(false);
-              setPlayingState(true);
-            }).catch((err2) => {
-              if (isAutoplayBlockedError(err2)) {
-                autoplayPending = true;
-                setLoading(false);
-                setPlayingState(false);
-                return;
-              }
-              setLoading(false);
-              setPlayingState(false);
-              statusMsg.textContent = "Error de connexió amb el directe";
-            });
+            switch (data.type) {
+              case Hls.ErrorTypes.MEDIA_ERROR:
+                console.warn("HLS fatal media error (discontinuïtat/gap), recuperant...", data.details);
+                hlsInstance.recoverMediaError();
+                break;
+              case Hls.ErrorTypes.NETWORK_ERROR:
+                console.warn("HLS fatal network error, reintentant carregar...", data.details);
+                hlsInstance.startLoad();
+                break;
+              default:
+                console.error("HLS unrecoverable fatal error, destruint i passant a fallback...", data);
+                hlsInstance.destroy();
+                hlsInstance = null;
+                activeLevelDetails = null;
+                // Si falla ManagedMediaSource (ex. en activar AirPlay o xarxa), passem al motor HLS natiu o MP3
+                audio.src = isNativeHls ? streamUrl : STREAMS[currentStation].fallbackMp3;
+                audio.play().then(() => {
+                  autoplayPending = false;
+                  setLoading(false);
+                  setPlayingState(true);
+                }).catch((err2) => {
+                  if (isAutoplayBlockedError(err2)) {
+                    autoplayPending = true;
+                    setLoading(false);
+                    setPlayingState(false);
+                    return;
+                  }
+                  setLoading(false);
+                  setPlayingState(false);
+                  statusMsg.textContent = "Error de connexió amb el directe";
+                });
+                break;
+            }
+          } else if (data.details === "bufferStalledError" || data.details === "bufferNudgeOnStall") {
+            // Empenta automàtica si s'encalla a la discontinuïtat dels senyals horaris
+            if (audio && !audio.paused && audio.readyState >= 2) {
+              try { audio.currentTime += 0.15; } catch (e) {}
+            }
           }
         });
       } else if (isNativeHls) {
@@ -3129,10 +3184,18 @@
       statusMsg.textContent = "";
       restorePausedPositionIfNeeded();
       applyInitialLiveCushionIfNeeded();
+      if (audioStallWatchdogTimer) {
+        clearTimeout(audioStallWatchdogTimer);
+        audioStallWatchdogTimer = null;
+      }
     });
     audio.addEventListener("timeupdate", () => {
       if (!initialLiveCushionApplied) {
         applyInitialLiveCushionIfNeeded();
+      }
+      if (audioStallWatchdogTimer) {
+        clearTimeout(audioStallWatchdogTimer);
+        audioStallWatchdogTimer = null;
       }
     });
 
@@ -3166,7 +3229,27 @@
         tryAutoResumeAfterInterruption();
       }
     }, 2500);
-    audio.addEventListener("waiting", () => {});
+
+    // Vigilant de congelació de reproducció (ex. discontinuïtat a 13:59:56 en començar els senyals horaris)
+    let audioStallWatchdogTimer = null;
+    const recoverFromStall = () => {
+      if (!userWantedPlaying || audio.paused) return;
+      if (audioStallWatchdogTimer) clearTimeout(audioStallWatchdogTimer);
+      audioStallWatchdogTimer = setTimeout(() => {
+        if (!userWantedPlaying || audio.paused) return;
+        console.warn("L'àudio ha quedat encallat en espera (waiting/stalled) durant més d'1s. Recuperant salt de buffer...");
+        try {
+          audio.currentTime += 0.2;
+        } catch (e) {}
+        if (hlsInstance) {
+          try { hlsInstance.startLoad(); } catch (e) {}
+        }
+        audio.play().catch(() => {});
+      }, 950);
+    };
+
+    audio.addEventListener("waiting", recoverFromStall);
+    audio.addEventListener("stalled", recoverFromStall);
 
     // Botó principal Play / Pause
     playBtn.addEventListener("click", () => {
