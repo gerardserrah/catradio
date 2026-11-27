@@ -57,23 +57,41 @@ function isLegitimateIcatSong(item, programTitle) {
     return false;
   }
 
-  // 2. A iCat, totes les cançons de repertori musical tenen artista. Si no té artista, és un arxiu intern de veu o producció
+  // 2. A iCat, totes les cançons de repertori musical tenen artista
   if (!artist) {
     return false;
   }
 
-  // 3. Patrons de nomenclatura interna de continuïtat (Galaxy / Dalet de Catalunya Ràdio)
-  const internalPrefixRegex = /^(X\/|T\/|IND\b|INDICATIU\b|SINT\b|SINTO\b|SINTONIA\b|RAF\b|RAFEGA\b|RÀFEGA\b|CARETA\b|AUTOPROMO\b|PROMO\b|PUBLICITAT\b|TALL\b|SECCIO\b|SECCIÓ\b|FX\b)/i;
-  if (internalPrefixRegex.test(title) || internalPrefixRegex.test(artist)) {
+  // 3. Si l'artista és el mateix nom del programa o una emissora de la casa (és un tall d'àudio o producció interna)
+  const normArtist = artist.toLowerCase();
+  const normTitle = title.toLowerCase();
+  const normProg = (programTitle || "").trim().toLowerCase();
+
+  if (normProg && (normArtist === normProg || normArtist.includes(normProg) || normProg.includes(normArtist))) {
+    return false;
+  }
+  if (/^(icat|catalunya r[àa]dio|catalunya informaci[óo]|catalunya m[úu]sica|3cat|ccma)$/i.test(normArtist)) {
+    return false;
+  }
+  if (normProg && (normTitle === normProg || normTitle.includes(normProg))) {
+    return false;
+  }
+  if (/^(icat|catalunya r[àa]dio|catalunya informaci[óo]|catalunya m[úu]sica)$/i.test(normTitle)) {
     return false;
   }
 
-  // 4. Si el títol és igual al nom del programa o de l'emissora
-  const normTitle = title.toLowerCase();
-  if (normTitle === "icat" || normTitle === "catalunya ràdio") return false;
-  if (programTitle && normTitle === programTitle.trim().toLowerCase()) return false;
+  // 4. Patrons de codi intern de continuïtat / Dalet (ex: "X/...", "T/...", "X / ...", "TALL: ...")
+  const internalCodePrefixRegex = /^\s*([A-Za-z0-9]{1,4}\s*[\/\-:]|\b(IND|INDICATIU|SINT|SINTO|SINTONIA|RAF|RAFEGA|RÀFEGA|CARETA|AUTOPROMO|PROMO|PUBLICITAT|PUBLI|TALL|SECCIO|SECCIÓ|FX|CLIP|AUDIO|TALL DE VEU)\b)/i;
+  if (internalCodePrefixRegex.test(title) || internalCodePrefixRegex.test(artist)) {
+    return false;
+  }
 
-  // 5. Durada d'efecte o ràfega (menys de 35 segons) si ve informada
+  // 5. Paraules clau típiques de talls interns que mai són títols de cançons comercials
+  if (/\b(canç[óo]\s*ia|canco\s*ia|tall\s+de\s+veu|indicatiu|sintonia|r[àa]fega|autopromo)\b/i.test(title)) {
+    return false;
+  }
+
+  // 6. Durada d'efecte o ràfega (menys de 35 segons) si ve informada
   if (item.durada && typeof item.durada === "string") {
     const parts = item.durada.split(":").map(Number);
     if (parts.length === 3) {
@@ -950,7 +968,7 @@ export default async function handler(req, res) {
 
     if (channels.icat && !channels.icat.song && directesNextData) {
       const fallbackSong = findSongInfo(directesNextData);
-      if (fallbackSong && fallbackSong.title) {
+      if (fallbackSong && fallbackSong.title && isLegitimateIcatSong(fallbackSong, channels.icat.programTitle)) {
         channels.icat.song = fallbackSong;
       }
     }

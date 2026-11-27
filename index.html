@@ -1535,6 +1535,26 @@
     let peakMediaMinusWall = null;
     let lastAutoplayUnlockMs = 0;
     let hlsInstance = null;
+    let activeLevelDetails = null;
+
+    function getActiveHlsDetails() {
+      if (!hlsInstance) return null;
+      if (activeLevelDetails && activeLevelDetails.fragments && activeLevelDetails.fragments.length > 0) {
+        return activeLevelDetails;
+      }
+      if (Array.isArray(hlsInstance.levels) && hlsInstance.levels.length > 0) {
+        if (hlsInstance.currentLevel >= 0 && hlsInstance.levels[hlsInstance.currentLevel]?.details) {
+          return hlsInstance.levels[hlsInstance.currentLevel].details;
+        }
+        if (hlsInstance.loadLevel >= 0 && hlsInstance.levels[hlsInstance.loadLevel]?.details) {
+          return hlsInstance.levels[hlsInstance.loadLevel].details;
+        }
+        if (hlsInstance.levels[0]?.details) {
+          return hlsInstance.levels[0].details;
+        }
+      }
+      return null;
+    }
     let isScrubbing = false;
     let lagBubbleHideTimer = null;
     let seekPulseTimer = null;
@@ -1706,23 +1726,41 @@
         return false;
       }
 
-      // 2. A iCat, totes les cançons comercials tenen artista catalogat. Si no té artista, és un tall de producció/efecte
+      // 2. A iCat, totes les cançons de repertori musical tenen artista catalogat
       if (!artist) {
         return false;
       }
 
-      // 3. Patrons de nomenclatura interna de disc i continuïtat (Galaxy / Dalet de Catalunya Ràdio)
-      const internalPrefixRegex = /^(X\/|T\/|IND\b|INDICATIU\b|SINT\b|SINTO\b|SINTONIA\b|RAF\b|RAFEGA\b|RÀFEGA\b|CARETA\b|AUTOPROMO\b|PROMO\b|PUBLICITAT\b|TALL\b|SECCIO\b|SECCIÓ\b|FX\b)/i;
-      if (internalPrefixRegex.test(title) || internalPrefixRegex.test(artist)) {
+      // 3. Si l'artista és el mateix nom del programa o una emissora de la casa (és un tall d'àudio o producció interna)
+      const normArtist = artist.toLowerCase();
+      const normTitle = title.toLowerCase();
+      const normProg = (programTitle || "").trim().toLowerCase();
+
+      if (normProg && (normArtist === normProg || normArtist.includes(normProg) || normProg.includes(normArtist))) {
+        return false;
+      }
+      if (/^(icat|catalunya r[àa]dio|catalunya informaci[óo]|catalunya m[úu]sica|3cat|ccma)$/i.test(normArtist)) {
+        return false;
+      }
+      if (normProg && (normTitle === normProg || normTitle.includes(normProg))) {
+        return false;
+      }
+      if (/^(icat|catalunya r[àa]dio|catalunya informaci[óo]|catalunya m[úu]sica)$/i.test(normTitle)) {
         return false;
       }
 
-      // 4. Si el títol és igual al nom del programa o de l'emissora
-      const normTitle = title.toLowerCase();
-      if (normTitle === "icat" || normTitle === "catalunya ràdio") return false;
-      if (programTitle && normTitle === programTitle.trim().toLowerCase()) return false;
+      // 4. Patrons de codi intern de continuïtat / Dalet (ex: "X/...", "T/...", "X / ...", "TALL: ...")
+      const internalCodePrefixRegex = /^\s*([A-Za-z0-9]{1,4}\s*[\/\-:]|\b(IND|INDICATIU|SINT|SINTO|SINTONIA|RAF|RAFEGA|RÀFEGA|CARETA|AUTOPROMO|PROMO|PUBLICITAT|PUBLI|TALL|SECCIO|SECCIÓ|FX|CLIP|AUDIO|TALL DE VEU)\b)/i;
+      if (internalCodePrefixRegex.test(title) || internalCodePrefixRegex.test(artist)) {
+        return false;
+      }
 
-      // 5. Durada d'efecte o ràfega (menys de 35 segons) si ve informada
+      // 5. Paraules clau típiques de talls interns que mai són títols de cançons comercials
+      if (/\b(canç[óo]\s*ia|canco\s*ia|tall\s+de\s+veu|indicatiu|sintonia|r[àa]fega|autopromo)\b/i.test(title)) {
+        return false;
+      }
+
+      // 6. Durada d'efecte o ràfega (menys de 35 segons) si ve informada
       if (item.durada && typeof item.durada === "string") {
         const parts = item.durada.split(":").map(Number);
         if (parts.length === 3) {
@@ -2068,10 +2106,11 @@
         }
       }
 
-      const isSongPresent = Boolean(songForEmission && songForEmission.title);
+      const isSongPresent = Boolean(songForEmission && songForEmission.title && isLegitimateIcatSong(songForEmission, currentProgramName));
 
+      const fallbackCleanTitle = liveChannelData.programTitle || liveChannelData.title;
       let chosen = {
-        title: isSongPresent ? formatSongText(songForEmission.title) : liveChannelData.title,
+        title: isSongPresent ? formatSongText(songForEmission.title) : fallbackCleanTitle,
         host: isSongPresent ? formatSongText(songForEmission.artist || currentProgramName) : (liveChannelData.host || defaultSubtitle),
         artwork: isSongPresent ? (songForEmission.artwork || liveChannelData.artwork) : liveChannelData.artwork,
         next: showLiveNext ? (liveChannelData.next || "") : "",
@@ -2105,7 +2144,7 @@
             (slot.title && liveChannelData.title && slot.title.trim().toLowerCase() === liveChannelData.title.trim().toLowerCase());
 
           chosen = {
-            title: isSongPresent ? formatSongText(songForEmission.title) : (isSameAsLive ? (liveChannelData.title || slot.title) : slot.title),
+            title: isSongPresent ? formatSongText(songForEmission.title) : (isSameAsLive ? (liveChannelData.programTitle || liveChannelData.title || slot.title) : slot.title),
             host: isSongPresent ? formatSongText(songForEmission.artist || currentProgramName) : ((isSameAsLive ? (liveChannelData.host || slot.host) : (slot.host || "")) || defaultSubtitle),
             artwork: isSongPresent ? (songForEmission.artwork || slot.artwork || liveChannelData.artwork) : (isSameAsLive ? (liveChannelData.artwork || slot.artwork) : (slot.artwork || liveChannelData.artwork)),
             next: isWithin5Min ? candidateNext : "",
@@ -2233,29 +2272,27 @@
       const safeLiveEnd = getSafeLiveTarget(range);
 
       // 1. A través de fragments parsejats per Hls.js amb PROGRAM-DATE-TIME
-      if (hlsInstance && hlsInstance.levels) {
-        const details = hlsInstance.levels[hlsInstance.currentLevel]?.details;
-        const frags = details?.fragments;
-        if (Array.isArray(frags) && frags.length > 0) {
-          for (let i = 0; i < frags.length; i++) {
-            const f = frags[i];
-            if (f.programDateTime) {
-              const fStartMs = f.programDateTime;
-              const fEndMs = fStartMs + (f.duration * 1000);
-              if (targetDateMs >= fStartMs && targetDateMs < fEndMs) {
-                const fracSec = (targetDateMs - fStartMs) / 1000;
-                return Math.max(range.start, Math.min(safeLiveEnd, f.start + fracSec));
-              }
+      const details = getActiveHlsDetails();
+      const frags = details?.fragments;
+      if (Array.isArray(frags) && frags.length > 0) {
+        for (let i = 0; i < frags.length; i++) {
+          const f = frags[i];
+          if (f.programDateTime) {
+            const fStartMs = f.programDateTime;
+            const fEndMs = fStartMs + (f.duration * 1000);
+            if (targetDateMs >= fStartMs && targetDateMs < fEndMs) {
+              const fracSec = (targetDateMs - fStartMs) / 1000;
+              return Math.max(range.start, Math.min(safeLiveEnd, f.start + fracSec));
             }
           }
-          const first = frags[0];
-          const last = frags[frags.length - 1];
-          if (first?.programDateTime && targetDateMs < first.programDateTime) {
-            return range.start;
-          }
-          if (last?.programDateTime && targetDateMs >= (last.programDateTime + last.duration * 1000)) {
-            return safeLiveEnd;
-          }
+        }
+        const first = frags[0];
+        const last = frags[frags.length - 1];
+        if (first?.programDateTime && targetDateMs < first.programDateTime) {
+          return range.start;
+        }
+        if (last?.programDateTime && targetDateMs >= (last.programDateTime + last.duration * 1000)) {
+          return safeLiveEnd;
         }
       }
 
@@ -2280,24 +2317,29 @@
 
       // 4. Fallback per latència dinàmica mesurada
       const liveEmissionMs = getLiveEmissionMs();
-      const lagSec = Math.max(0, Math.round((liveEmissionMs - targetDateMs) / 1000));
+      const lagSec = Math.max(0, (liveEmissionMs - targetDateMs) / 1000);
       return Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - lagSec));
     }
 
     function getCurrentEmissionDateMs() {
       // 1. A través de fragments de Hls.js
-      if (hlsInstance && hlsInstance.levels) {
-        const details = hlsInstance.levels[hlsInstance.currentLevel]?.details;
-        const frags = details?.fragments;
-        if (Array.isArray(frags) && frags.length > 0) {
-          const cur = audio.currentTime;
-          for (let i = 0; i < frags.length; i++) {
-            const f = frags[i];
-            if (f.programDateTime && cur >= f.start && cur < (f.start + f.duration)) {
-              const offsetSec = cur - f.start;
-              return f.programDateTime + (offsetSec * 1000);
-            }
+      const details = getActiveHlsDetails();
+      const frags = details?.fragments;
+      if (Array.isArray(frags) && frags.length > 0) {
+        const cur = audio.currentTime;
+        for (let i = 0; i < frags.length; i++) {
+          const f = frags[i];
+          if (f.programDateTime && cur >= f.start && cur < (f.start + f.duration)) {
+            const offsetSec = cur - f.start;
+            return f.programDateTime + (offsetSec * 1000);
           }
+        }
+        if (cur <= frags[0].start && frags[0].programDateTime) {
+          return frags[0].programDateTime - ((frags[0].start - cur) * 1000);
+        }
+        const last = frags[frags.length - 1];
+        if (cur >= (last.start + last.duration) && last.programDateTime) {
+          return last.programDateTime + ((cur - last.start) * 1000);
         }
       }
 
@@ -2517,7 +2559,7 @@
 
       const emissionTimestamp = (pausedAtEmissionMs !== null && !isPlaying)
         ? pausedAtEmissionMs
-        : (currentLagSeconds === 0 ? liveEmissionMs : (liveEmissionMs - (currentLagSeconds * 1000)));
+        : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs());
       const emissionDate = new Date(emissionTimestamp);
       updateListeningClockDisplay(emissionDate);
       updateAnalogClockHands(emissionDate, clockHourHand, clockMinuteHand);
@@ -2610,6 +2652,7 @@
       if (hlsInstance) {
         hlsInstance.destroy();
         hlsInstance = null;
+        activeLevelDetails = null;
       }
 
       const streamUrl = baseUrl;
@@ -2640,7 +2683,16 @@
         hlsInstance.loadSource(streamUrl);
         hlsInstance.attachMedia(audio);
 
+        hlsInstance.on(Hls.Events.LEVEL_LOADED, (event, data) => {
+          if (data?.details) {
+            activeLevelDetails = data.details;
+          }
+        });
+
         hlsInstance.on(Hls.Events.LEVEL_UPDATED, (event, data) => {
+          if (data?.details) {
+            activeLevelDetails = data.details;
+          }
           if (data?.details?.fragments?.length > 0) {
             const frags = data.details.fragments;
             const lastFrag = frags[frags.length - 1];
@@ -2674,6 +2726,7 @@
           if (data.fatal) {
             hlsInstance.destroy();
             hlsInstance = null;
+            activeLevelDetails = null;
             // Si falla ManagedMediaSource (ex. en activar AirPlay o xarxa), passem al motor HLS natiu o MP3
             audio.src = isNativeHls ? streamUrl : STREAMS[currentStation].fallbackMp3;
             audio.play().then(() => {
@@ -2947,12 +3000,18 @@
       const liveEmissionMs = getLiveEmissionMs();
       const lastHourDate = computeLastHourTarget(liveEmissionMs);
 
-      // Desplaçament de calibració: 0.9s per agafar nítidament l'arrencada de l'últim "piiip" dels senyals horaris
-      const secondsSinceLastHour = Math.max(0, (liveEmissionMs - lastHourDate.getTime()) / 1000);
-      const PIP_ALIGNMENT_OFFSET = 0.9;
-      currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour + PIP_ALIGNMENT_OFFSET);
-      pausedAtEmissionMs = null;
-      audio.currentTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
+      // Desplaçament de calibració: -250ms per agafar nítidament l'arrencada del llarg "piiip" final dels senyals horaris
+      const targetTimeMs = lastHourDate.getTime() - 250;
+      const exactTargetSec = getExactAudioTimeForDate(targetTimeMs);
+
+      if (exactTargetSec !== null) {
+        audio.currentTime = exactTargetSec;
+        currentLagSeconds = Math.max(0, safeLiveEnd - exactTargetSec);
+      } else {
+        const secondsSinceLastHour = Math.max(0, (liveEmissionMs - targetTimeMs) / 1000);
+        currentLagSeconds = Math.min(maxSpan, secondsSinceLastHour);
+        audio.currentTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
+      }
       if (!isPlaying) {
         startPlayback(false);
       }
