@@ -271,7 +271,9 @@
         border-radius: clamp(14px, 2vw, 28px) !important;
       }
 
-      .artwork {
+      .artwork,
+      .artwork-slide,
+      .artwork-carousel-track {
         border-radius: clamp(14px, 2vw, 28px) !important;
       }
 
@@ -616,6 +618,10 @@
       justify-content: center;
       transform: scale(1);
       will-change: width, height, transform, box-shadow;
+      touch-action: pan-y pinch-zoom;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
       transition:
         width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
         height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
@@ -623,9 +629,40 @@
         box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
+    .artwork-wrapper:active {
+      cursor: grabbing;
+    }
+
     .artwork-wrapper.is-shrunk {
       transform: scale(0.88);
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .artwork-carousel-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform: translate3d(calc(-100% * var(--carousel-idx, 0)), 0, 0);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+      border-radius: inherit;
+    }
+
+    .artwork-carousel-track.is-dragging {
+      transition: none !important;
+    }
+
+    .artwork-slide {
+      position: relative;
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .artwork {
@@ -647,6 +684,9 @@
         filter 3.0s cubic-bezier(0.22, 1, 0.36, 1),
         transform 3.0s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
+      border-radius: inherit;
+      user-select: none;
+      -webkit-user-select: none;
     }
 
     .artwork.is-loaded {
@@ -1473,8 +1513,28 @@
     <!-- Zona central: Caràtula i títol del programa -->
     <div class="center-stage">
       <div class="artwork-wrapper is-shrunk" id="artworkWrapper">
-        <img id="artworkPrev" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
-        <img id="artwork" class="artwork artwork-current" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="Programa" />
+        <div class="artwork-carousel-track" id="artworkTrack" style="--carousel-idx: 0;">
+          <div class="artwork-slide" data-station="catradio">
+            <img id="artworkPrev_catradio" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
+            <img id="artwork_catradio" class="artwork artwork-current is-loaded" src="/catradio_player.jpg" alt="Catalunya Ràdio" />
+          </div>
+          <div class="artwork-slide" data-station="digital">
+            <img id="artworkPrev_digital" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
+            <img id="artwork_digital" class="artwork artwork-current is-loaded" src="/catradio_player.jpg" alt="CatRàdio Exclusiu Digital" />
+          </div>
+          <div class="artwork-slide" data-station="catinfo">
+            <img id="artworkPrev_catinfo" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
+            <img id="artwork_catinfo" class="artwork artwork-current is-loaded" src="/catinfo_cover.png" alt="3CatInfo" />
+          </div>
+          <div class="artwork-slide" data-station="icat">
+            <img id="artworkPrev_icat" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
+            <img id="artwork_icat" class="artwork artwork-current is-logo-fallback is-loaded" src="/logos/icat.svg" alt="iCat" />
+          </div>
+          <div class="artwork-slide" data-station="catmusica">
+            <img id="artworkPrev_catmusica" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
+            <img id="artwork_catmusica" class="artwork artwork-current is-loaded" src="/catradio_player.jpg" alt="Catalunya Música" />
+          </div>
+        </div>
       </div>
       <div class="program-meta-box">
         <h1 class="program-title" id="programTitle">Catalunya Ràdio</h1>
@@ -1647,8 +1707,32 @@
         nextPill.textContent = "";
       }
     }
-    const artworkPrev = document.getElementById("artworkPrev");
-    const artwork = document.getElementById("artwork");
+    const artworkTrack = document.getElementById("artworkTrack");
+    const STATION_KEYS = ["catradio", "digital", "catinfo", "icat", "catmusica"];
+    const stationArtworks = {};
+    STATION_KEYS.forEach((key) => {
+      stationArtworks[key] = {
+        slide: document.querySelector(`.artwork-slide[data-station="${key}"]`),
+        current: document.getElementById(`artwork_${key}`),
+        prev: document.getElementById(`artworkPrev_${key}`),
+        currentTarget: null,
+        loadToken: 0,
+        transitionTimer: null
+      };
+    });
+    let artworkPrev = stationArtworks.catradio?.prev;
+    let artwork = stationArtworks.catradio?.current;
+
+    function setArtworkCarouselPosition(indexFloat, animated = true) {
+      if (!artworkTrack) return;
+      if (!animated) {
+        artworkTrack.classList.add("is-dragging");
+      } else {
+        artworkTrack.classList.remove("is-dragging");
+      }
+      const safeIdx = Math.max(0, Math.min(STATION_KEYS.length - 1, Number(indexFloat) || 0));
+      artworkTrack.style.setProperty("--carousel-idx", safeIdx.toFixed(3));
+    }
     const territorialRow = document.getElementById("territorialRow");
     const territorialSelect = document.getElementById("territorialSelect");
     const timeshiftBox = document.getElementById("timeshiftBox");
@@ -1772,6 +1856,9 @@
       stationSliderPill.style.setProperty("--pill-h", `${activeBtn.offsetHeight}px`);
       stationSliderPill.style.setProperty("--pill-x", `${activeBtn.offsetLeft}px`);
       stationSliderPill.style.setProperty("--pill-color", STREAMS[currentStation].accent);
+
+      const stIdx = STATION_KEYS.indexOf(currentStation);
+      setArtworkCarouselPosition(stIdx >= 0 ? stIdx : 0, true);
     }
 
     syncViewportHeight();
@@ -2151,105 +2238,120 @@
     let textTransitionTimer = null;
     let isAppReady = false;
 
-    function applyArtworkCrossfade(newSrc, isFallbackLogo, durationSec = 1.5) {
-      if (!artwork) return;
+    function applyArtworkCrossfade(targetStationOrSrc, newSrcOrFallback, isFallbackLogoOrDur, durationSecOrNull) {
+      let targetStation = currentStation;
+      let newSrc = targetStationOrSrc;
+      let isFallbackLogo = newSrcOrFallback;
+      let durationSec = isFallbackLogoOrDur;
+
+      if (typeof targetStationOrSrc === "string" && STATION_KEYS.includes(targetStationOrSrc)) {
+        targetStation = targetStationOrSrc;
+        newSrc = newSrcOrFallback;
+        isFallbackLogo = Boolean(isFallbackLogoOrDur);
+        durationSec = durationSecOrNull ?? 1.5;
+      }
+
+      const record = stationArtworks[targetStation];
+      if (!record || !record.current) return;
+      const slideCurrent = record.current;
+      const slidePrev = record.prev;
 
       if (!isAppReady) {
-        artwork.src = newSrc;
+        slideCurrent.src = newSrc;
         if (isFallbackLogo) {
-          artwork.classList.add("is-logo-fallback");
+          slideCurrent.classList.add("is-logo-fallback");
         } else {
-          artwork.classList.remove("is-logo-fallback");
+          slideCurrent.classList.remove("is-logo-fallback");
         }
-        artwork.style.transition = "none";
-        artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
-        artwork.style.filter = "none";
-        artwork.style.transform = "none";
-        artwork.classList.add("is-loaded");
-        if (artworkPrev) {
-          artworkPrev.style.display = "none";
+        slideCurrent.style.transition = "none";
+        slideCurrent.style.opacity = isFallbackLogo ? "0.35" : "1";
+        slideCurrent.style.filter = "none";
+        slideCurrent.style.transform = "none";
+        slideCurrent.classList.add("is-loaded");
+        if (slidePrev) {
+          slidePrev.style.display = "none";
         }
         return;
       }
 
-      const prevSrc = artwork.src;
-      const hadVisiblePrev = artwork.classList.contains("is-loaded") && prevSrc && !prevSrc.startsWith("data:");
+      const prevSrc = slideCurrent.src;
+      const hadVisiblePrev = slideCurrent.classList.contains("is-loaded") && prevSrc && !prevSrc.startsWith("data:");
 
-      if (artworkPrev && hadVisiblePrev && prevSrc !== newSrc) {
-        if (artworkTransitionTimer) {
-          clearTimeout(artworkTransitionTimer);
-          artworkTransitionTimer = null;
+      if (slidePrev && hadVisiblePrev && prevSrc !== newSrc) {
+        if (record.transitionTimer) {
+          clearTimeout(record.transitionTimer);
+          record.transitionTimer = null;
         }
 
-        // 1. Preparem artworkPrev amb la imatge que marxa
-        artworkPrev.src = prevSrc;
-        artworkPrev.className = artwork.className;
-        artworkPrev.classList.remove("is-blur-exiting");
-        artworkPrev.classList.add("artwork-prev");
-        artworkPrev.style.display = "block";
-        artworkPrev.style.transition = "none";
-        artworkPrev.style.opacity = artwork.classList.contains("is-logo-fallback") ? "0.35" : "1";
-        artworkPrev.style.filter = "blur(0px)";
-        artworkPrev.style.transform = "scale(1)";
+        // 1. Preparem slidePrev amb la imatge que marxa
+        slidePrev.src = prevSrc;
+        slidePrev.className = slideCurrent.className;
+        slidePrev.classList.remove("is-blur-exiting");
+        slidePrev.classList.add("artwork-prev");
+        slidePrev.style.display = "block";
+        slidePrev.style.transition = "none";
+        slidePrev.style.opacity = slideCurrent.classList.contains("is-logo-fallback") ? "0.35" : "1";
+        slidePrev.style.filter = "blur(0px)";
+        slidePrev.style.transform = "scale(1)";
 
-        // 2. Preparem artwork amb la imatge nova (desenfocada i transparent)
-        artwork.src = newSrc;
+        // 2. Preparem slideCurrent amb la imatge nova (desenfocada i transparent)
+        slideCurrent.src = newSrc;
         if (isFallbackLogo) {
-          artwork.classList.add("is-logo-fallback");
+          slideCurrent.classList.add("is-logo-fallback");
         } else {
-          artwork.classList.remove("is-logo-fallback");
+          slideCurrent.classList.remove("is-logo-fallback");
         }
-        artwork.classList.remove("is-loaded");
-        artwork.classList.add("is-blur-entering");
-        artwork.style.transition = "none";
-        artwork.style.opacity = "0";
-        artwork.style.filter = "blur(22px)";
-        artwork.style.transform = "scale(1.04)";
+        slideCurrent.classList.remove("is-loaded");
+        slideCurrent.classList.add("is-blur-entering");
+        slideCurrent.style.transition = "none";
+        slideCurrent.style.opacity = "0";
+        slideCurrent.style.filter = "blur(22px)";
+        slideCurrent.style.transform = "scale(1.04)";
 
         // Forcem un cicle de renderitzat
-        void artwork.offsetWidth;
-        void artworkPrev.offsetWidth;
+        void slideCurrent.offsetWidth;
+        void slidePrev.offsetWidth;
 
-        // 3. Animació de desenfocament suau i fosa creuada (1.5s canvi de programa, 0.75s canvi d'emissora)
+        // 3. Animació de desenfocament suau i fosa creuada
         const dur = typeof durationSec === "number" ? durationSec : 1.5;
         const animCss = `opacity ${dur}s cubic-bezier(0.22, 1, 0.36, 1), filter ${dur}s cubic-bezier(0.22, 1, 0.36, 1), transform ${dur}s cubic-bezier(0.22, 1, 0.36, 1)`;
-        artworkPrev.style.transition = animCss;
-        artwork.style.transition = animCss;
+        slidePrev.style.transition = animCss;
+        slideCurrent.style.transition = animCss;
 
-        artworkPrev.classList.add("is-blur-exiting");
-        artworkPrev.style.opacity = "0";
-        artworkPrev.style.filter = "blur(22px)";
-        artworkPrev.style.transform = "scale(0.96)";
+        slidePrev.classList.add("is-blur-exiting");
+        slidePrev.style.opacity = "0";
+        slidePrev.style.filter = "blur(22px)";
+        slidePrev.style.transform = "scale(0.96)";
 
-        artwork.classList.remove("is-blur-entering");
-        artwork.classList.add("is-loaded");
-        artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
-        artwork.style.filter = "blur(0px)";
-        artwork.style.transform = "scale(1)";
+        slideCurrent.classList.remove("is-blur-entering");
+        slideCurrent.classList.add("is-loaded");
+        slideCurrent.style.opacity = isFallbackLogo ? "0.35" : "1";
+        slideCurrent.style.filter = "blur(0px)";
+        slideCurrent.style.transform = "scale(1)";
 
-        artworkTransitionTimer = setTimeout(() => {
-          if (artworkPrev) {
-            artworkPrev.style.display = "none";
-            artworkPrev.classList.remove("is-blur-exiting");
-            artworkPrev.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
+        record.transitionTimer = setTimeout(() => {
+          if (slidePrev) {
+            slidePrev.style.display = "none";
+            slidePrev.classList.remove("is-blur-exiting");
+            slidePrev.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
           }
-          artworkTransitionTimer = null;
+          record.transitionTimer = null;
         }, Math.round(dur * 1000 + 50));
       } else {
         // Primera càrrega o mateixa imatge
-        artwork.src = newSrc;
+        slideCurrent.src = newSrc;
         if (isFallbackLogo) {
-          artwork.classList.add("is-logo-fallback");
+          slideCurrent.classList.add("is-logo-fallback");
         } else {
-          artwork.classList.remove("is-logo-fallback");
+          slideCurrent.classList.remove("is-logo-fallback");
         }
-        artwork.style.transition = `opacity ${Math.min(0.6, durationSec)}s cubic-bezier(0.22, 1, 0.36, 1)`;
-        artwork.classList.add("is-loaded");
-        artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
-        artwork.style.filter = "blur(0px)";
-        artwork.style.transform = "scale(1)";
-        if (artworkPrev) {
-          artworkPrev.style.display = "none";
+        slideCurrent.style.transition = `opacity ${Math.min(0.6, durationSec)}s cubic-bezier(0.22, 1, 0.36, 1)`;
+        slideCurrent.classList.add("is-loaded");
+        slideCurrent.style.opacity = isFallbackLogo ? "0.35" : "1";
+        slideCurrent.style.filter = "blur(0px)";
+        slideCurrent.style.transform = "scale(1)";
+        if (slidePrev) {
+          slidePrev.style.display = "none";
         }
       }
     }
@@ -2300,28 +2402,31 @@
       }, Math.round(halfDur * 1000));
     }
 
-    function setArtworkSafe(url, fallbackLogo, durationSec = 1.5) {
+    function setArtworkSafe(url, fallbackLogo, durationSec = 1.5, targetStation = currentStation) {
+      const record = stationArtworks[targetStation];
+      if (!record || !record.current) return;
+      const slideImg = record.current;
       const targetKey = url ? `img:${url}` : `logo:${fallbackLogo}`;
-      if (targetKey === currentArtworkTarget) return;
-      currentArtworkTarget = targetKey;
-      const token = ++artworkLoadToken;
+      if (targetKey === record.currentTarget) return;
+      record.currentTarget = targetKey;
+      const token = ++record.loadToken;
 
       if (!url) {
         if (!fallbackLogo) {
-          artwork.classList.remove("is-loaded");
-          artwork.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
+          slideImg.classList.remove("is-loaded");
+          slideImg.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
           return;
         }
         const preloader = new Image();
         preloader.onload = () => {
-          if (token !== artworkLoadToken) return;
-          artwork.onerror = null;
-          artwork.onload = null;
-          applyArtworkCrossfade(fallbackLogo, true, durationSec);
+          if (token !== record.loadToken) return;
+          slideImg.onerror = null;
+          slideImg.onload = null;
+          applyArtworkCrossfade(targetStation, fallbackLogo, true, durationSec);
         };
         preloader.onerror = () => {
-          if (token !== artworkLoadToken) return;
-          artwork.classList.remove("is-loaded");
+          if (token !== record.loadToken) return;
+          slideImg.classList.remove("is-loaded");
         };
         preloader.src = fallbackLogo;
         return;
@@ -2329,28 +2434,28 @@
 
       const preloader = new Image();
       preloader.onload = () => {
-        if (token !== artworkLoadToken) return;
-        artwork.onerror = null;
-        artwork.onload = null;
-        applyArtworkCrossfade(url, false, durationSec);
+        if (token !== record.loadToken) return;
+        slideImg.onerror = null;
+        slideImg.onload = null;
+        applyArtworkCrossfade(targetStation, url, false, durationSec);
       };
       preloader.onerror = () => {
-        if (token !== artworkLoadToken) return;
-        currentArtworkTarget = `logo:${fallbackLogo}`;
+        if (token !== record.loadToken) return;
+        record.currentTarget = `logo:${fallbackLogo}`;
         if (!fallbackLogo) {
-          artwork.classList.remove("is-loaded");
+          slideImg.classList.remove("is-loaded");
           return;
         }
         const fallbackPreloader = new Image();
         fallbackPreloader.onload = () => {
-          if (token !== artworkLoadToken) return;
-          artwork.onerror = null;
-          artwork.onload = null;
-          applyArtworkCrossfade(fallbackLogo, true, durationSec);
+          if (token !== record.loadToken) return;
+          slideImg.onerror = null;
+          slideImg.onload = null;
+          applyArtworkCrossfade(targetStation, fallbackLogo, true, durationSec);
         };
         fallbackPreloader.onerror = () => {
-          if (token !== artworkLoadToken) return;
-          artwork.classList.remove("is-loaded");
+          if (token !== record.loadToken) return;
+          slideImg.classList.remove("is-loaded");
         };
         fallbackPreloader.src = fallbackLogo;
       };
@@ -2377,6 +2482,18 @@
             allChannelsData = data.channels;
             if (Array.isArray(allChannelsData.icat?.songs)) {
               allChannelsData.icat.songs.forEach(recordIcatSong);
+            }
+            // Pre-carreguem i actualitzem caràtules de les altres emissores al carrusel
+            for (const stKey of STATION_KEYS) {
+              if (stKey === currentStation) continue;
+              const chInfo = allChannelsData[stKey];
+              const stCfg = STREAMS[stKey];
+              if (chInfo?.artwork) {
+                setArtworkSafe(chInfo.artwork, stCfg.logo, 0.4, stKey);
+              } else if (stCfg) {
+                const defaultCover = stKey === "catinfo" ? "/catinfo_cover.png" : (stKey === "icat" ? null : "/catradio_player.jpg");
+                setArtworkSafe(defaultCover, stCfg.logo, 0.4, stKey);
+              }
             }
           }
           const info = allChannelsData?.[currentStation];
@@ -3864,6 +3981,8 @@
     function applyStationThemeAndMetadata(newId, shouldStartAudio) {
       const changedStation = newId !== currentStation;
       currentStation = newId;
+      artwork = stationArtworks[newId]?.current || artwork;
+      artworkPrev = stationArtworks[newId]?.prev || artworkPrev;
       document.querySelectorAll(".station-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.id === newId);
       });
@@ -3913,13 +4032,45 @@
       return clientX - rect.left;
     }
 
-    function updateStationDragAtPosition(clientX, clientY) {
+    function updateStationPillAtProgress(progressIdx) {
       if (!stationsGrid || !stationSliderPill) return;
       const btns = Array.from(stationsGrid.querySelectorAll(".station-btn"));
       if (btns.length === 0) return;
 
       const btnW = btns[0].offsetWidth;
       const btnH = btns[0].offsetHeight;
+      const clampedProgress = Math.max(0, Math.min(btns.length - 1, progressIdx));
+      const segIdx = Math.min(btns.length - 2, Math.floor(clampedProgress));
+      const t = clampedProgress - segIdx;
+
+      const leftBtn = btns[segIdx];
+      const rightBtn = btns[Math.min(btns.length - 1, segIdx + 1)];
+      const pillX = leftBtn.offsetLeft + t * (rightBtn.offsetLeft - leftBtn.offsetLeft);
+      const blendedColor = lerpHexColor(
+        STREAMS[leftBtn.dataset.id].accent,
+        STREAMS[rightBtn.dataset.id].accent,
+        t
+      );
+
+      stationSliderPill.classList.add("is-dragging");
+      stationSliderPill.style.setProperty("--pill-w", `${btnW}px`);
+      stationSliderPill.style.setProperty("--pill-h", `${btnH}px`);
+      stationSliderPill.style.setProperty("--pill-x", `${pillX.toFixed(1)}px`);
+      stationSliderPill.style.setProperty("--pill-color", blendedColor);
+
+      const nearestIdx = Math.round(clampedProgress);
+      const nearestId = btns[nearestIdx]?.dataset.id;
+      if (nearestId && nearestId !== currentStation) {
+        applyStationThemeAndMetadata(nearestId, false);
+      }
+    }
+
+    function updateStationDragAtPosition(clientX, clientY) {
+      if (!stationsGrid || !stationSliderPill) return;
+      const btns = Array.from(stationsGrid.querySelectorAll(".station-btn"));
+      if (btns.length === 0) return;
+
+      const btnW = btns[0].offsetWidth;
       const minX = btns[0].offsetLeft;
       const maxX = btns[btns.length - 1].offsetLeft;
       const relX = getPointerGridRelX(clientX);
@@ -3936,24 +4087,10 @@
       const rightBtn = btns[Math.min(btns.length - 1, segIdx + 1)];
       const span = Math.max(1, rightBtn.offsetLeft - leftBtn.offsetLeft);
       const t = Math.min(1, Math.max(0, (clampedX - leftBtn.offsetLeft) / span));
-      const nearestBtn = t < 0.5 ? leftBtn : rightBtn;
-      const nearestId = nearestBtn.dataset.id;
+      const progressIdx = segIdx + t;
 
-      const blendedColor = lerpHexColor(
-        STREAMS[leftBtn.dataset.id].accent,
-        STREAMS[rightBtn.dataset.id].accent,
-        t
-      );
-
-      stationSliderPill.classList.add("is-dragging");
-      stationSliderPill.style.setProperty("--pill-w", `${btnW}px`);
-      stationSliderPill.style.setProperty("--pill-h", `${btnH}px`);
-      stationSliderPill.style.setProperty("--pill-x", `${clampedX.toFixed(1)}px`);
-      stationSliderPill.style.setProperty("--pill-color", blendedColor);
-
-      if (nearestId !== currentStation) {
-        applyStationThemeAndMetadata(nearestId, false);
-      }
+      updateStationPillAtProgress(progressIdx);
+      setArtworkCarouselPosition(progressIdx, false);
     }
 
     if (stationsGrid) {
@@ -4010,6 +4147,88 @@
 
       stationsGrid.addEventListener("pointerup", finishStationPointer);
       stationsGrid.addEventListener("pointercancel", finishStationPointer);
+    }
+
+    // Lliscament tàctil directe sobre la miniatura/caràtula sincronitzat amb el selector d'emissores
+    let artworkSwipeState = null;
+
+    if (artworkWrapper) {
+      artworkWrapper.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        const startIdx = Math.max(0, STATION_KEYS.indexOf(currentStation));
+        artworkSwipeState = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          startIdx: startIdx,
+          currentProgress: startIdx,
+          hasMoved: false,
+          startTime: Date.now()
+        };
+        try { artworkWrapper.setPointerCapture(e.pointerId); } catch (err) {}
+      });
+
+      artworkWrapper.addEventListener("pointermove", (e) => {
+        if (!artworkSwipeState || e.pointerId !== artworkSwipeState.pointerId) return;
+        const dx = e.clientX - artworkSwipeState.startX;
+        const dy = e.clientY - artworkSwipeState.startY;
+
+        if (!artworkSwipeState.hasMoved) {
+          if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
+            artworkSwipeState.hasMoved = true;
+          } else if (Math.abs(dy) > 10) {
+            artworkSwipeState = null;
+            return;
+          }
+        }
+
+        if (artworkSwipeState && artworkSwipeState.hasMoved) {
+          const wrapperW = Math.max(100, artworkWrapper.offsetWidth);
+          const deltaIdx = -dx / wrapperW;
+          const progress = Math.max(0, Math.min(STATION_KEYS.length - 1, artworkSwipeState.startIdx + deltaIdx));
+          artworkSwipeState.currentProgress = progress;
+          setArtworkCarouselPosition(progress, false);
+          updateStationPillAtProgress(progress);
+        }
+      });
+
+      const finishArtworkSwipe = (e) => {
+        if (!artworkSwipeState || (e.pointerId !== undefined && e.pointerId !== artworkSwipeState.pointerId)) return;
+        const state = artworkSwipeState;
+        artworkSwipeState = null;
+
+        if (!state.hasMoved) {
+          return;
+        }
+
+        const elapsed = Math.max(1, Date.now() - state.startTime);
+        const dx = (e.clientX || state.startX) - state.startX;
+        const velocity = dx / elapsed;
+
+        let targetIdx = Math.round(state.currentProgress);
+        if (Math.abs(velocity) > 0.45) {
+          if (velocity < 0 && targetIdx <= state.startIdx) {
+            targetIdx = Math.min(STATION_KEYS.length - 1, state.startIdx + 1);
+          } else if (velocity > 0 && targetIdx >= state.startIdx) {
+            targetIdx = Math.max(0, state.startIdx - 1);
+          }
+        }
+        targetIdx = Math.max(0, Math.min(STATION_KEYS.length - 1, targetIdx));
+        const targetStation = STATION_KEYS[targetIdx];
+
+        setArtworkCarouselPosition(targetIdx, true);
+        if (targetStation !== currentStation || targetStation !== lastCommittedStation) {
+          lastStationSwitchTimestamp = Date.now();
+          setNextPillVisible(false);
+          lastCommittedStation = targetStation;
+          applyStationThemeAndMetadata(targetStation, true);
+        } else {
+          updateStationPillToCurrent();
+        }
+      };
+
+      artworkWrapper.addEventListener("pointerup", finishArtworkSwipe);
+      artworkWrapper.addEventListener("pointercancel", finishArtworkSwipe);
     }
 
     // Selector de connexió territorial (Barcelona, Girona, Lleida, Tarragona)
