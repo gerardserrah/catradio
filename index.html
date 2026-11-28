@@ -460,6 +460,23 @@
         width: min(100%, clamp(150px, 60vh, 270px)) !important;
         height: min(100%, clamp(150px, 60vh, 270px)) !important;
         margin-bottom: 6px !important;
+        background: #121212 !important;
+        box-shadow: 0 14px 35px rgba(0, 0, 0, 0.72) !important;
+        border-radius: 14px !important;
+        overflow: hidden !important;
+      }
+
+      .artwork-carousel-track {
+        --carousel-gap: 0px !important;
+        gap: 0px !important;
+        transform: translate3d(calc(-100% * var(--carousel-idx, 0)), 0, 0) !important;
+      }
+
+      .artwork-wrapper .artwork-slide {
+        box-shadow: none !important;
+        border-radius: inherit !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
       }
 
       .program-meta-box {
@@ -793,15 +810,12 @@
       aspect-ratio: 1 / 1 !important;
       flex-shrink: 0 !important;
       margin-bottom: clamp(8px, 1.4vh, 14px);
-      border-radius: 18px;
-      background: #121212;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
-      overflow: hidden; /* Les miniatures de les altres cadenes no es veuen al costat; només apareixen en lliscar */
+      overflow: visible; /* No emmascarat sobre si mateix: cada miniatura és una targeta sencera que entra pel costat */
       display: flex;
       align-items: center;
       justify-content: center;
       transform: scale(1);
-      will-change: width, height, transform, box-shadow;
+      will-change: width, height, transform;
       touch-action: pan-y pinch-zoom;
       user-select: none;
       -webkit-user-select: none;
@@ -809,8 +823,7 @@
       transition:
         width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
         height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .artwork-wrapper:active {
@@ -819,7 +832,6 @@
 
     .artwork-wrapper.is-shrunk {
       transform: scale(0.88);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
     }
 
     .artwork-carousel-track {
@@ -827,9 +839,9 @@
       width: 100%;
       height: 100%;
       position: relative;
-      --carousel-gap: 0px;
-      gap: 0px;
-      transform: translate3d(calc(-100% * var(--carousel-idx, 0)), 0, 0);
+      --carousel-gap: clamp(16px, 4vw, 24px);
+      gap: var(--carousel-gap, 18px);
+      transform: translate3d(calc((-100% - var(--carousel-gap, 18px)) * var(--carousel-idx, 0)), 0, 0);
       transition:
         transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
         filter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
@@ -863,16 +875,34 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      border-radius: inherit;
+      border-radius: 18px;
       background: #121212;
-      box-shadow: none !important;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
       display: flex;
       align-items: center;
       justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity, box-shadow;
+      transition:
+        opacity 0.32s ease,
+        box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .artwork-slide.is-current {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Quan s'està lliscant (amb el dit o animant el canvi), totes les targetes es mostren entrant pel costat */
+    .artwork-carousel-track.is-sliding .artwork-slide,
+    .artwork-carousel-track.is-dragging .artwork-slide {
+      opacity: 1 !important;
+      pointer-events: auto !important;
     }
 
     .artwork-wrapper.is-shrunk .artwork-slide {
-      box-shadow: none !important;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
     }
 
     .artwork {
@@ -1725,7 +1755,7 @@
     <div class="center-stage">
       <div class="artwork-wrapper is-shrunk" id="artworkWrapper">
         <div class="artwork-carousel-track" id="artworkTrack" style="--carousel-idx: 0;">
-          <div class="artwork-slide" data-station="catradio">
+          <div class="artwork-slide is-current" data-station="catradio">
             <img id="artworkPrev_catradio" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
             <img id="artwork_catradio" class="artwork artwork-current is-loaded" src="/catradio_player.jpg" alt="Catalunya Ràdio" />
           </div>
@@ -1929,6 +1959,17 @@
     let artwork = stationArtworks.catradio?.current;
 
     let artworkSlideBlurTimer = null;
+    let artworkSlideSettleTimer = null;
+
+    function updateArtworkSlidesVisibility(activeIdx, isMoving = false) {
+      if (!artworkTrack) return;
+      const slides = artworkTrack.querySelectorAll(".artwork-slide");
+      slides.forEach((slide, idx) => {
+        slide.classList.toggle("is-current", idx === activeIdx);
+      });
+      artworkTrack.classList.toggle("is-sliding", isMoving);
+    }
+
     function setArtworkCarouselPosition(indexFloat, animated = true) {
       if (!artworkTrack) return;
       const safeIdx = Math.max(0, Math.min(STATION_KEYS.length - 1, Number(indexFloat) || 0));
@@ -1936,24 +1977,41 @@
 
       if (!animated) {
         artworkTrack.classList.add("is-dragging");
+        artworkTrack.classList.add("is-sliding");
         artworkTrack.classList.remove("is-sliding-blur");
         if (artworkSlideBlurTimer) {
           clearTimeout(artworkSlideBlurTimer);
           artworkSlideBlurTimer = null;
+        }
+        if (artworkSlideSettleTimer) {
+          clearTimeout(artworkSlideSettleTimer);
+          artworkSlideSettleTimer = null;
         }
         const fractional = Math.abs(safeIdx - Math.round(safeIdx));
         const dragBlur = Math.round(fractional * 2 * 14);
         artworkTrack.style.filter = dragBlur > 0.5 ? `blur(${dragBlur}px)` : "none";
       } else {
         artworkTrack.classList.remove("is-dragging");
+        artworkTrack.classList.add("is-sliding");
         artworkTrack.classList.remove("is-sliding-blur");
         void artworkTrack.offsetWidth;
         artworkTrack.classList.add("is-sliding-blur");
+
+        const targetIdx = Math.round(safeIdx);
+        updateArtworkSlidesVisibility(targetIdx, true);
+
         if (artworkSlideBlurTimer) clearTimeout(artworkSlideBlurTimer);
         artworkSlideBlurTimer = setTimeout(() => {
           artworkTrack.classList.remove("is-sliding-blur");
           artworkTrack.style.filter = "none";
           artworkSlideBlurTimer = null;
+        }, 380);
+
+        if (artworkSlideSettleTimer) clearTimeout(artworkSlideSettleTimer);
+        artworkSlideSettleTimer = setTimeout(() => {
+          artworkTrack.classList.remove("is-sliding");
+          updateArtworkSlidesVisibility(targetIdx, false);
+          artworkSlideSettleTimer = null;
         }, 380);
       }
     }
@@ -4319,7 +4377,10 @@
 
         if (artworkSwipeState && artworkSwipeState.hasMoved) {
           const wrapperW = Math.max(100, artworkWrapper.offsetWidth);
-          const deltaIdx = -dx / wrapperW;
+          const isLandscape = window.matchMedia("(orientation: landscape), (min-width: 960px) and (min-height: 520px)").matches;
+          const trackGap = isLandscape ? 0 : Math.round(Math.min(24, Math.max(16, window.innerWidth * 0.04)));
+          const stepW = wrapperW + trackGap;
+          const deltaIdx = -dx / stepW;
           const progress = Math.max(0, Math.min(STATION_KEYS.length - 1, artworkSwipeState.startIdx + deltaIdx));
           artworkSwipeState.currentProgress = progress;
           setArtworkCarouselPosition(progress, false);
