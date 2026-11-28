@@ -328,6 +328,7 @@
 
       .program-context {
         font-size: clamp(12px, min(2.5vh, 1.35vw), 17px) !important;
+        overflow: hidden !important;
       }
 
       .program-context.is-visible {
@@ -473,6 +474,16 @@
 
       .program-host {
         font-size: clamp(10.5px, 2.7vh, 12.5px) !important;
+      }
+
+      .program-context {
+        font-size: 10.5px !important;
+        overflow: hidden !important;
+      }
+
+      .program-context.is-visible {
+        margin-top: 1px !important;
+        max-height: 20px !important;
       }
 
       .top-bar {
@@ -782,12 +793,15 @@
       aspect-ratio: 1 / 1 !important;
       flex-shrink: 0 !important;
       margin-bottom: clamp(8px, 1.4vh, 14px);
-      overflow: visible; /* No emmascarat sobre si mateix en vertical */
+      border-radius: 18px;
+      background: #121212;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+      overflow: hidden; /* Les miniatures de les altres cadenes no es veuen al costat; només apareixen en lliscar */
       display: flex;
       align-items: center;
       justify-content: center;
       transform: scale(1);
-      will-change: width, height, transform;
+      will-change: width, height, transform, box-shadow;
       touch-action: pan-y pinch-zoom;
       user-select: none;
       -webkit-user-select: none;
@@ -795,7 +809,8 @@
       transition:
         width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
         height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .artwork-wrapper:active {
@@ -804,6 +819,7 @@
 
     .artwork-wrapper.is-shrunk {
       transform: scale(0.88);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
     }
 
     .artwork-carousel-track {
@@ -811,16 +827,34 @@
       width: 100%;
       height: 100%;
       position: relative;
-      --carousel-gap: clamp(14px, 3.5vw, 24px);
-      gap: var(--carousel-gap, 18px);
-      transform: translate3d(calc((-100% - var(--carousel-gap, 18px)) * var(--carousel-idx, 0)), 0, 0);
-      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
+      --carousel-gap: 0px;
+      gap: 0px;
+      transform: translate3d(calc(-100% * var(--carousel-idx, 0)), 0, 0);
+      transition:
+        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, filter;
       border-radius: inherit;
     }
 
     .artwork-carousel-track.is-dragging {
       transition: none !important;
+    }
+
+    @keyframes carouselSlideBlur {
+      0% {
+        filter: blur(0px);
+      }
+      45% {
+        filter: blur(14px);
+      }
+      100% {
+        filter: blur(0px);
+      }
+    }
+
+    .artwork-carousel-track.is-sliding-blur {
+      animation: carouselSlideBlur 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .artwork-slide {
@@ -829,18 +863,16 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      border-radius: 18px;
+      border-radius: inherit;
       background: #121212;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+      box-shadow: none !important;
       display: flex;
       align-items: center;
       justify-content: center;
-      will-change: box-shadow;
-      transition: box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .artwork-wrapper.is-shrunk .artwork-slide {
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      box-shadow: none !important;
     }
 
     .artwork {
@@ -949,25 +981,26 @@
     .program-context {
       position: relative;
       z-index: 2;
-      font-size: 13px;
+      font-size: clamp(12px, 1.5vh, 13px);
       color: #9ca3af;
       margin: 0;
       max-width: 94%;
       line-height: 1.35;
       max-height: 0;
       opacity: 0;
-      transform: translateY(3px);
+      overflow: hidden; /* Evita qualsevol salt sobtat en canviar a/des d'iCat */
+      transform: translateY(4px);
       pointer-events: none;
       transition:
-        max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.3s ease,
-        transform 0.35s ease,
-        margin 0.35s ease;
+        max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        margin 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .program-context.is-visible {
       margin-top: 4px;
-      max-height: 48px;
+      max-height: 28px;
       opacity: 0.9;
       transform: translateY(0);
     }
@@ -1743,12 +1776,6 @@
               </svg>
               <span id="hourJumpLabel">Hora en punt</span>
             </button>
-            <button class="jump-pill is-hidden" id="programJumpBtn" aria-label="Anar a l'inici del programa">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M8 5.14v13.72a1 1 0 0 0 1.55.83l10.28-6.86a1 1 0 0 0 0-1.66L9.55 4.31A1 1 0 0 0 8 5.14z"></path>
-              </svg>
-              <span id="programJumpLabel">Inici</span>
-            </button>
             <button class="live-jump-btn" id="liveJumpBtn" aria-label="Tornar al directe">
               <svg width="64" height="30" viewBox="0 0 68 34" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M28 11H13.5C8.8 11 5 14.8 5 19.5C5 24.2 8.8 28 13.5 28H16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -1901,15 +1928,34 @@
     let artworkPrev = stationArtworks.catradio?.prev;
     let artwork = stationArtworks.catradio?.current;
 
+    let artworkSlideBlurTimer = null;
     function setArtworkCarouselPosition(indexFloat, animated = true) {
       if (!artworkTrack) return;
-      if (!animated) {
-        artworkTrack.classList.add("is-dragging");
-      } else {
-        artworkTrack.classList.remove("is-dragging");
-      }
       const safeIdx = Math.max(0, Math.min(STATION_KEYS.length - 1, Number(indexFloat) || 0));
       artworkTrack.style.setProperty("--carousel-idx", safeIdx.toFixed(3));
+
+      if (!animated) {
+        artworkTrack.classList.add("is-dragging");
+        artworkTrack.classList.remove("is-sliding-blur");
+        if (artworkSlideBlurTimer) {
+          clearTimeout(artworkSlideBlurTimer);
+          artworkSlideBlurTimer = null;
+        }
+        const fractional = Math.abs(safeIdx - Math.round(safeIdx));
+        const dragBlur = Math.round(fractional * 2 * 14);
+        artworkTrack.style.filter = dragBlur > 0.5 ? `blur(${dragBlur}px)` : "none";
+      } else {
+        artworkTrack.classList.remove("is-dragging");
+        artworkTrack.classList.remove("is-sliding-blur");
+        void artworkTrack.offsetWidth;
+        artworkTrack.classList.add("is-sliding-blur");
+        if (artworkSlideBlurTimer) clearTimeout(artworkSlideBlurTimer);
+        artworkSlideBlurTimer = setTimeout(() => {
+          artworkTrack.classList.remove("is-sliding-blur");
+          artworkTrack.style.filter = "none";
+          artworkSlideBlurTimer = null;
+        }, 380);
+      }
     }
     const territorialRow = document.getElementById("territorialRow");
     const territorialSelect = document.getElementById("territorialSelect");
@@ -2437,6 +2483,7 @@
 
     let artworkTransitionTimer = null;
     let textTransitionTimer = null;
+    let programContextClearTimer = null;
     let isAppReady = false;
 
     function applyArtworkCrossfade(targetStationOrSrc, newSrcOrFallback, isFallbackLogoOrDur, durationSecOrNull) {
@@ -2884,11 +2931,21 @@
 
       if (programContext) {
         if (visibleProgramContext) {
+          if (programContextClearTimer) {
+            clearTimeout(programContextClearTimer);
+            programContextClearTimer = null;
+          }
           programContext.textContent = visibleProgramContext;
           programContext.classList.add("is-visible");
-        } else {
+        } else if (programContext.classList.contains("is-visible")) {
           programContext.classList.remove("is-visible");
-          programContext.textContent = "";
+          if (programContextClearTimer) clearTimeout(programContextClearTimer);
+          programContextClearTimer = setTimeout(() => {
+            if (!programContext.classList.contains("is-visible")) {
+              programContext.textContent = "";
+            }
+            programContextClearTimer = null;
+          }, 450);
         }
       }
 
@@ -4400,10 +4457,7 @@
 
         if (artworkSwipeState && artworkSwipeState.hasMoved) {
           const wrapperW = Math.max(100, artworkWrapper.offsetWidth);
-          const isLandscape = window.matchMedia("(orientation: landscape), (min-width: 960px) and (min-height: 520px)").matches;
-          const trackGap = isLandscape ? 0 : Math.round(Math.min(24, Math.max(14, window.innerWidth * 0.035)));
-          const stepW = wrapperW + trackGap;
-          const deltaIdx = -dx / stepW;
+          const deltaIdx = -dx / wrapperW;
           const progress = Math.max(0, Math.min(STATION_KEYS.length - 1, artworkSwipeState.startIdx + deltaIdx));
           artworkSwipeState.currentProgress = progress;
           setArtworkCarouselPosition(progress, false);
