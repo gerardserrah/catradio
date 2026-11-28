@@ -117,7 +117,7 @@
       flex-direction: column;
       justify-content: space-between;
       padding-top: max(calc(env(safe-area-inset-top, 0px) + 8px), 16px);
-      padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) + 12px), 24px);
+      padding-bottom: max(calc(env(safe-area-inset-bottom, 0px) - 18px), 10px);
       padding-left: max(env(safe-area-inset-left, 0px), 20px);
       padding-right: max(env(safe-area-inset-right, 0px), 20px);
       box-sizing: border-box;
@@ -556,9 +556,9 @@
       flex: 1 1 auto;
       min-height: 0;
       justify-content: center;
-      padding-top: 0;
-      padding-bottom: 0;
-      margin-top: clamp(-16px, -2.2vh, -6px);
+      padding-top: clamp(8px, 1.8vh, 18px);
+      padding-bottom: clamp(4px, 1vh, 8px);
+      margin: 0;
       transition:
         padding 0.45s cubic-bezier(0.25, 1, 0.5, 1),
         margin 0.45s cubic-bezier(0.25, 1, 0.5, 1),
@@ -568,14 +568,14 @@
     .artwork-wrapper {
       position: relative;
       z-index: 1;
-      width: min(255px, 68vw, 29dvh);
-      height: min(255px, 68vw, 29dvh);
+      width: min(295px, 75vw, 34dvh);
+      height: min(295px, 75vw, 34dvh);
       aspect-ratio: 1 / 1 !important;
       flex-shrink: 0 !important;
       border-radius: 14px;
       background: #121212;
       box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
-      margin-bottom: clamp(6px, 1.2vh, 10px);
+      margin-bottom: clamp(8px, 1.4vh, 12px);
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -1247,7 +1247,37 @@
     .bottom-controls {
       position: relative;
       width: 100%;
-      margin-bottom: clamp(10px, 2.2vh, 22px);
+      margin-bottom: 0;
+    }
+
+    /* Adaptació per a Safari o pantalles compactes en vertical per evitar solapaments */
+    @media (max-height: 720px) and (orientation: portrait) {
+      .artwork-wrapper {
+        width: min(225px, 66vw, 28dvh) !important;
+        height: min(225px, 66vw, 28dvh) !important;
+        margin-bottom: 6px !important;
+      }
+      .center-stage {
+        padding-top: 4px !important;
+        padding-bottom: 2px !important;
+        margin: 0 !important;
+      }
+      .program-meta-box {
+        margin-bottom: 4px !important;
+      }
+      .program-title {
+        font-size: 17px !important;
+        margin-bottom: 2px !important;
+      }
+      .program-host {
+        font-size: 12.5px !important;
+      }
+      .timeshift-box {
+        margin-bottom: 8px !important;
+      }
+      .time-labels {
+        margin-bottom: 6px !important;
+      }
     }
 
     .status-msg {
