@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0a0a0a" id="themeColorMeta" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="CatRàdio" />
   <style>
     :root, html, body {
@@ -102,7 +102,7 @@
       display: flex;
       justify-content: center;
       align-items: stretch;
-      background-image: radial-gradient(circle at 50% 35%, var(--ambient-color) 0%, #0a0a0a 68%);
+      background-image: radial-gradient(ellipse 90% 70% at 50% 26%, var(--ambient-color) 0%, #0a0a0a 72%);
       transition: --ambient-color 0.6s ease;
     }
 
@@ -511,7 +511,7 @@
 
     .top-bar {
       width: 100%;
-      margin-bottom: 8px;
+      margin-bottom: clamp(4px, 1vh, 8px);
     }
 
     /* Connexió territorial */
@@ -556,24 +556,26 @@
       flex: 1 1 auto;
       min-height: 0;
       justify-content: center;
-      padding-top: clamp(10px, 2.5vh, 24px);
-      padding-bottom: clamp(4px, 1.2vh, 10px);
+      padding-top: 0;
+      padding-bottom: 0;
+      margin-top: clamp(-16px, -2.2vh, -6px);
       transition:
         padding 0.45s cubic-bezier(0.25, 1, 0.5, 1),
+        margin 0.45s cubic-bezier(0.25, 1, 0.5, 1),
         transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
     }
 
     .artwork-wrapper {
       position: relative;
       z-index: 1;
-      width: min(305px, 76vw, 35vh);
-      height: min(305px, 76vw, 35vh);
+      width: min(255px, 68vw, 29dvh);
+      height: min(255px, 68vw, 29dvh);
       aspect-ratio: 1 / 1 !important;
       flex-shrink: 0 !important;
       border-radius: 14px;
       background: #121212;
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
-      margin-bottom: clamp(8px, 1.6vh, 14px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
+      margin-bottom: clamp(6px, 1.2vh, 10px);
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -660,17 +662,17 @@
       align-items: center;
       width: 100%;
       flex-shrink: 0;
-      min-height: 48px;
-      margin-bottom: clamp(6px, 1.4vh, 12px);
+      min-height: auto;
+      margin-bottom: clamp(4px, 1vh, 8px);
     }
 
     .program-title {
       position: relative;
       z-index: 2;
       font-family: var(--font-bold);
-      font-size: 20px;
+      font-size: clamp(16.5px, 2.2vh, 19.5px);
       font-weight: 700;
-      margin: 0 0 4px 0;
+      margin: 0 0 3px 0;
       letter-spacing: -0.01em;
       line-height: 1.25;
       will-change: opacity, filter;
@@ -682,7 +684,7 @@
     .program-host {
       position: relative;
       z-index: 2;
-      font-size: 14px;
+      font-size: clamp(12.5px, 1.6vh, 13.5px);
       color: #d1d5db;
       margin: 0;
       line-height: 1.35;
@@ -757,7 +759,7 @@
     /* Barra de Timeshift / Rellotge */
     .timeshift-box {
       width: 100%;
-      margin-bottom: clamp(10px, 2vh, 16px);
+      margin-bottom: clamp(8px, 1.6vh, 14px);
       max-height: 96px;
       opacity: 1;
       transform: translateY(0);
@@ -775,7 +777,7 @@
       align-items: center;
       font-size: 12px;
       font-variant-numeric: tabular-nums;
-      margin-bottom: clamp(12px, 1.8vh, 18px);
+      margin-bottom: clamp(8px, 1.4vh, 14px);
       color: #d1d5db;
     }
 
@@ -1245,6 +1247,7 @@
     .bottom-controls {
       position: relative;
       width: 100%;
+      margin-bottom: clamp(10px, 2.2vh, 22px);
     }
 
     .status-msg {
