@@ -2759,24 +2759,23 @@
 
     function computeActiveHourTarget(listeningMs, liveEmissionMs, earliestBufferMs) {
       const isCatInfo = currentStation === "catinfo";
-      const d = new Date(listeningMs);
       if (isCatInfo) {
+        // A 3CatInfo és informació contínua: només té sentit anar a l'inici de la darrera roda emesa (:00 o :30 del directe)
+        const d = new Date(liveEmissionMs);
         const mins = d.getMinutes();
         d.setMinutes(mins >= 30 ? 30 : 0, 0, 0);
-      } else {
-        d.setMinutes(0, 0, 0);
+        return d;
       }
+
+      const d = new Date(listeningMs);
+      d.setMinutes(0, 0, 0);
       const slotHourMs = d.getTime();
 
       // Si l'usuari ja es troba a l'hora en punt d'aquesta franja (a menys de 45s de l'inici),
-      // prémer de nou "Hora en punt" li permet saltar a la franja anterior (-1h o -30m)
+      // prémer de nou "Hora en punt" li permet saltar a la franja anterior (-1h)
       if (Math.abs(listeningMs - slotHourMs) < 45 * 1000) {
         const prevSlotDate = new Date(slotHourMs);
-        if (isCatInfo) {
-          prevSlotDate.setMinutes(prevSlotDate.getMinutes() - 30);
-        } else {
-          prevSlotDate.setHours(prevSlotDate.getHours() - 1);
-        }
+        prevSlotDate.setHours(prevSlotDate.getHours() - 1);
         if (!earliestBufferMs || prevSlotDate.getTime() >= earliestBufferMs + 15000) {
           return prevSlotDate;
         }
@@ -3023,10 +3022,12 @@
           const label = isCatInfo ? "Última roda" : "Hora en punt";
           if (hourJumpLabel) hourJumpLabel.textContent = label;
           const timeStr = targetHourDate.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
-          const isTargetingPrevHour = (liveEmissionMs - targetHourMs) > 3600 * 1000;
-          const hint = isTargetingPrevHour
-            ? `Anar a l'hora anterior (${timeStr})`
-            : `Anar a ${label.toLowerCase()} (${timeStr})`;
+          const isTargetingPrevHour = !isCatInfo && (liveEmissionMs - targetHourMs) > 3600 * 1000;
+          const hint = isCatInfo
+            ? `Anar a l'inici de l'última roda (${timeStr})`
+            : (isTargetingPrevHour
+              ? `Anar a l'hora anterior (${timeStr})`
+              : `Anar a ${label.toLowerCase()} (${timeStr})`);
           hourJumpBtn.title = hint;
           hourJumpBtn.setAttribute("aria-label", hint);
         }
