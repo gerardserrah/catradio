@@ -153,24 +153,15 @@
         grid-template-rows: auto auto;
         align-content: center;
         justify-content: center;
-        column-gap: clamp(36px, 5vw, 68px);
-        row-gap: clamp(14px, 2.5vh, 24px);
+        column-gap: clamp(28px, 4.5vw, 60px) !important;
+        row-gap: clamp(10px, 2vh, 20px) !important;
         align-items: center;
         box-sizing: border-box;
-        margin-left: auto !important;
-        margin-right: auto !important;
-        padding-top: max(env(safe-area-inset-top, 0px), 16px);
-        padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
-        padding-left: clamp(24px, 4vw, 56px);
-        padding-right: clamp(24px, 4vw, 56px);
-      }
-
-      /* A dispositius tàctils amb osca/Dynamic Island (iPhone en apaïsat) respectem l'àrea segura del cantó */
-      @media (hover: none) and (pointer: coarse) {
-        .app-shell {
-          padding-left: max(calc(env(safe-area-inset-left, 0px) + 12px), 28px);
-          padding-right: max(calc(env(safe-area-inset-right, 0px) + 12px), 28px);
-        }
+        margin: 0 auto !important;
+        padding-top: max(env(safe-area-inset-top, 0px), 16px) !important;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px) !important;
+        padding-left: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), 24px) !important;
+        padding-right: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), 24px) !important;
       }
 
       .center-stage {
@@ -181,13 +172,13 @@
         align-items: center;
         justify-content: center;
         align-self: center;
-        justify-self: end;
+        justify-self: end !important;
         text-align: center;
         margin: 0 !important;
         padding: 0 !important;
         height: auto;
-        width: 100%;
-        max-width: clamp(340px, 38vw, 480px);
+        width: min(100%, clamp(240px, min(65vh, 38vw), 460px)) !important;
+        max-width: clamp(240px, min(65vh, 38vw), 460px) !important;
       }
 
       .top-bar {
@@ -197,11 +188,11 @@
         flex-direction: column;
         justify-content: center;
         align-self: end;
-        justify-self: start;
+        justify-self: start !important;
         margin-top: 0 !important;
         margin-bottom: 0 !important;
-        width: 100%;
-        max-width: clamp(340px, 38vw, 480px);
+        width: 100% !important;
+        max-width: clamp(240px, min(65vh, 38vw), 460px) !important;
       }
 
       .bottom-controls {
@@ -211,12 +202,12 @@
         flex-direction: column;
         justify-content: center;
         align-self: start;
-        justify-self: start;
+        justify-self: start !important;
         gap: clamp(10px, 2vh, 20px);
         margin-top: 0 !important;
         margin-bottom: 0 !important;
-        width: 100%;
-        max-width: clamp(340px, 38vw, 480px);
+        width: 100% !important;
+        max-width: clamp(240px, min(65vh, 38vw), 460px) !important;
       }
 
       .stations-grid {
@@ -274,8 +265,10 @@
       }
 
       .artwork-wrapper {
-        width: min(100%, clamp(240px, min(65vh, 38vw), 480px)) !important;
-        height: min(100%, clamp(240px, min(65vh, 38vw), 480px)) !important;
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 1 / 1 !important;
+        max-width: 100% !important;
         margin-bottom: clamp(10px, 2vh, 20px) !important;
         background: #121212 !important;
         box-shadow: 0 clamp(16px, 3.5vh, 45px) clamp(30px, 6vh, 80px) rgba(0, 0, 0, 0.75) !important;
@@ -444,21 +437,26 @@
     /* Adaptació compacta per a pantalles en horitzontal de poca alçada (mòbils / iOS landscape webapp) */
     @media (orientation: landscape) and (max-height: 550px) {
       .app-shell {
-        column-gap: clamp(16px, 3vw, 36px) !important;
+        column-gap: clamp(20px, 3.5vw, 40px) !important;
         row-gap: 6px !important;
         padding-top: max(env(safe-area-inset-top, 0px), 8px) !important;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px) !important;
-        padding-left: max(calc(env(safe-area-inset-left, 0px) + 8px), 20px) !important;
-        padding-right: max(calc(env(safe-area-inset-right, 0px) + 8px), 20px) !important;
+        padding-left: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), 20px) !important;
+        padding-right: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), 20px) !important;
       }
 
       .center-stage {
-        max-width: clamp(180px, 38vw, 290px) !important;
+        width: min(100%, clamp(180px, min(64vh, 40vw), 300px)) !important;
+        max-width: clamp(180px, min(64vh, 40vw), 300px) !important;
+        justify-self: end !important;
       }
 
       .artwork-wrapper {
-        width: min(100%, clamp(150px, 60vh, 270px)) !important;
-        height: min(100%, clamp(150px, 60vh, 270px)) !important;
+        width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 1 / 1 !important;
+        max-width: 100% !important;
+        max-height: none !important;
         margin-bottom: 6px !important;
         background: #121212 !important;
         box-shadow: 0 14px 35px rgba(0, 0, 0, 0.72) !important;
@@ -504,11 +502,15 @@
       }
 
       .top-bar {
-        max-width: clamp(280px, 46vw, 420px) !important;
+        width: 100% !important;
+        max-width: clamp(180px, min(64vh, 40vw), 300px) !important;
+        justify-self: start !important;
       }
 
       .bottom-controls {
-        max-width: clamp(280px, 46vw, 420px) !important;
+        width: 100% !important;
+        max-width: clamp(180px, min(64vh, 40vw), 300px) !important;
+        justify-self: start !important;
         gap: clamp(4px, 1.2vh, 10px) !important;
       }
 
@@ -573,35 +575,6 @@
       .controls-row {
         margin: clamp(2px, 0.8vh, 8px) 0 !important;
         gap: clamp(16px, 4vw, 36px) !important;
-      }
-
-      .play-wrapper {
-        width: clamp(44px, 11vh, 56px) !important;
-        height: clamp(44px, 11vh, 56px) !important;
-      }
-
-      .play-btn {
-        width: clamp(44px, 11vh, 56px) !important;
-        height: clamp(44px, 11vh, 56px) !important;
-      }
-
-      .play-btn svg {
-        width: clamp(18px, 4.5vh, 24px) !important;
-        height: clamp(18px, 4.5vh, 24px) !important;
-      }
-
-      .spinner {
-        width: clamp(40px, 9vh, 50px) !important;
-        height: clamp(40px, 9vh, 50px) !important;
-      }
-
-      .skip-btn {
-        max-width: clamp(32px, 7vh, 42px) !important;
-      }
-
-      .skip-btn svg {
-        width: clamp(22px, 4.8vh, 30px) !important;
-        height: clamp(20px, 4.2vh, 26px) !important;
       }
     }
 
@@ -1960,6 +1933,7 @@
 
     let artworkSlideBlurTimer = null;
     let artworkSlideSettleTimer = null;
+    let lastSettledCarouselIdx = -1;
 
     function updateArtworkSlidesVisibility(activeIdx, isMoving = false) {
       if (!artworkTrack) return;
@@ -1970,50 +1944,57 @@
       artworkTrack.classList.toggle("is-sliding", isMoving);
     }
 
-    function setArtworkCarouselPosition(indexFloat, animated = true) {
+    function setArtworkCarouselPosition(indexFloat, animated = true, allowBlur = true) {
       if (!artworkTrack) return;
       const safeIdx = Math.max(0, Math.min(STATION_KEYS.length - 1, Number(indexFloat) || 0));
       artworkTrack.style.setProperty("--carousel-idx", safeIdx.toFixed(3));
+      const targetIdx = Math.round(safeIdx);
+      const isSameStation = (lastSettledCarouselIdx === targetIdx);
 
-      if (!animated) {
-        artworkTrack.classList.add("is-dragging");
-        artworkTrack.classList.add("is-sliding");
+      if (!animated || isSameStation || !allowBlur) {
         artworkTrack.classList.remove("is-sliding-blur");
         if (artworkSlideBlurTimer) {
           clearTimeout(artworkSlideBlurTimer);
           artworkSlideBlurTimer = null;
         }
-        if (artworkSlideSettleTimer) {
-          clearTimeout(artworkSlideSettleTimer);
-          artworkSlideSettleTimer = null;
-        }
-        const fractional = Math.abs(safeIdx - Math.round(safeIdx));
-        const dragBlur = Math.round(fractional * 2 * 14);
-        artworkTrack.style.filter = dragBlur > 0.5 ? `blur(${dragBlur}px)` : "none";
-      } else {
-        artworkTrack.classList.remove("is-dragging");
-        artworkTrack.classList.add("is-sliding");
-        artworkTrack.classList.remove("is-sliding-blur");
-        void artworkTrack.offsetWidth;
-        artworkTrack.classList.add("is-sliding-blur");
-
-        const targetIdx = Math.round(safeIdx);
-        updateArtworkSlidesVisibility(targetIdx, true);
-
-        if (artworkSlideBlurTimer) clearTimeout(artworkSlideBlurTimer);
-        artworkSlideBlurTimer = setTimeout(() => {
-          artworkTrack.classList.remove("is-sliding-blur");
-          artworkTrack.style.filter = "none";
-          artworkSlideBlurTimer = null;
-        }, 380);
-
-        if (artworkSlideSettleTimer) clearTimeout(artworkSlideSettleTimer);
-        artworkSlideSettleTimer = setTimeout(() => {
+        if (!animated) {
+          artworkTrack.classList.add("is-dragging");
+          artworkTrack.classList.add("is-sliding");
+          const fractional = Math.abs(safeIdx - targetIdx);
+          const dragBlur = allowBlur ? Math.round(fractional * 2 * 14) : 0;
+          artworkTrack.style.filter = dragBlur > 0.5 ? `blur(${dragBlur}px)` : "none";
+        } else {
+          artworkTrack.classList.remove("is-dragging");
           artworkTrack.classList.remove("is-sliding");
+          artworkTrack.style.filter = "none";
           updateArtworkSlidesVisibility(targetIdx, false);
-          artworkSlideSettleTimer = null;
-        }, 380);
+        }
+        lastSettledCarouselIdx = targetIdx;
+        return;
       }
+
+      artworkTrack.classList.remove("is-dragging");
+      artworkTrack.classList.add("is-sliding");
+      artworkTrack.classList.remove("is-sliding-blur");
+      void artworkTrack.offsetWidth;
+      artworkTrack.classList.add("is-sliding-blur");
+
+      updateArtworkSlidesVisibility(targetIdx, true);
+      lastSettledCarouselIdx = targetIdx;
+
+      if (artworkSlideBlurTimer) clearTimeout(artworkSlideBlurTimer);
+      artworkSlideBlurTimer = setTimeout(() => {
+        artworkTrack.classList.remove("is-sliding-blur");
+        artworkTrack.style.filter = "none";
+        artworkSlideBlurTimer = null;
+      }, 380);
+
+      if (artworkSlideSettleTimer) clearTimeout(artworkSlideSettleTimer);
+      artworkSlideSettleTimer = setTimeout(() => {
+        artworkTrack.classList.remove("is-sliding");
+        updateArtworkSlidesVisibility(targetIdx, false);
+        artworkSlideSettleTimer = null;
+      }, 380);
     }
     const territorialRow = document.getElementById("territorialRow");
     const territorialSelect = document.getElementById("territorialSelect");
@@ -2113,7 +2094,7 @@
     let currentArtworkTarget = "";
     let artworkLoadToken = 0;
 
-    function updateStationPillToCurrent() {
+    function updateStationPillToCurrent(animated = false, allowBlur = false) {
       if (!stationsGrid || !stationSliderPill) return;
       const activeBtn = stationsGrid.querySelector(`.station-btn[data-id="${currentStation}"]`) ||
         stationsGrid.querySelector(".station-btn.active");
@@ -2132,16 +2113,16 @@
       stationSliderPill.style.setProperty("--pill-color", STREAMS[currentStation].accent);
 
       const stIdx = STATION_KEYS.indexOf(currentStation);
-      setArtworkCarouselPosition(stIdx >= 0 ? stIdx : 0, true);
+      setArtworkCarouselPosition(stIdx >= 0 ? stIdx : 0, animated, allowBlur);
     }
 
     function handleViewportOrLayoutChange() {
       syncViewportHeight();
-      updateStationPillToCurrent();
+      updateStationPillToCurrent(false, false);
     }
 
     syncViewportHeight();
-    updateStationPillToCurrent();
+    updateStationPillToCurrent(false, false);
     window.addEventListener("resize", handleViewportOrLayoutChange);
     window.addEventListener("orientationchange", () => {
       handleViewportOrLayoutChange();
