@@ -131,6 +131,7 @@ function getKnownProgramStartOffset(chKey, title) {
   const norm = (title || "").toLowerCase();
   if (norm.includes("catalunya migdia") || norm.includes("catalunya nit")) return 0;
   if (norm.includes("solidaris")) return 408; // 6 min 48s verificat acústicament
+  if (norm.includes("ofici de viure")) return 455; // 7 min 35s verificat acústicament
   return 330; // 5 min 30s mitjana de graella
 }
 
