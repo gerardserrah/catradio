@@ -440,6 +440,143 @@
       }
     }
 
+    /* Adaptació compacta per a pantalles en horitzontal de poca alçada (mòbils / iOS landscape webapp) */
+    @media (orientation: landscape) and (max-height: 550px) {
+      .app-shell {
+        column-gap: clamp(16px, 3vw, 36px) !important;
+        row-gap: 6px !important;
+        padding-top: max(env(safe-area-inset-top, 0px), 8px) !important;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px) !important;
+        padding-left: max(calc(env(safe-area-inset-left, 0px) + 8px), 20px) !important;
+        padding-right: max(calc(env(safe-area-inset-right, 0px) + 8px), 20px) !important;
+      }
+
+      .center-stage {
+        max-width: clamp(180px, 38vw, 290px) !important;
+      }
+
+      .artwork-wrapper {
+        width: min(100%, clamp(150px, 60vh, 270px)) !important;
+        height: min(100%, clamp(150px, 60vh, 270px)) !important;
+        margin-bottom: 6px !important;
+      }
+
+      .program-meta-box {
+        min-height: auto !important;
+        margin-bottom: 2px !important;
+      }
+
+      .program-title {
+        font-size: clamp(13px, 3.8vh, 17px) !important;
+        margin-bottom: 2px !important;
+      }
+
+      .program-host {
+        font-size: clamp(10.5px, 2.7vh, 12.5px) !important;
+      }
+
+      .top-bar {
+        max-width: clamp(280px, 46vw, 420px) !important;
+      }
+
+      .bottom-controls {
+        max-width: clamp(280px, 46vw, 420px) !important;
+        gap: clamp(4px, 1.2vh, 10px) !important;
+      }
+
+      .stations-grid {
+        gap: clamp(5px, 1vw, 10px) !important;
+      }
+
+      .territorial-row {
+        margin-top: 6px !important;
+        margin-bottom: 2px !important;
+        font-size: 11px !important;
+      }
+
+      .territorial-select {
+        font-size: 11px !important;
+        padding: 2px 18px 2px 6px !important;
+      }
+
+      .timeshift-box {
+        margin-bottom: clamp(3px, 1vh, 8px) !important;
+      }
+
+      .time-labels {
+        margin-bottom: clamp(3px, 0.8vh, 6px) !important;
+      }
+
+      .clock-display {
+        font-size: clamp(11.5px, 2.7vh, 13px) !important;
+        gap: 4px !important;
+      }
+
+      .clock-icon {
+        width: 13px !important;
+        height: 13px !important;
+      }
+
+      .time-actions {
+        gap: 4px !important;
+      }
+
+      .jump-pill {
+        font-size: 10px !important;
+        padding: 2px 5px !important;
+        height: 22px !important;
+        border-radius: 999px !important;
+      }
+
+      .jump-pill svg {
+        width: 9px !important;
+        height: 9px !important;
+      }
+
+      .live-jump-btn svg {
+        width: 46px !important;
+        height: 22px !important;
+      }
+
+      .scrubber {
+        height: 22px !important;
+      }
+
+      .controls-row {
+        margin: clamp(2px, 0.8vh, 8px) 0 !important;
+        gap: clamp(16px, 4vw, 36px) !important;
+      }
+
+      .play-wrapper {
+        width: clamp(44px, 11vh, 56px) !important;
+        height: clamp(44px, 11vh, 56px) !important;
+      }
+
+      .play-btn {
+        width: clamp(44px, 11vh, 56px) !important;
+        height: clamp(44px, 11vh, 56px) !important;
+      }
+
+      .play-btn svg {
+        width: clamp(18px, 4.5vh, 24px) !important;
+        height: clamp(18px, 4.5vh, 24px) !important;
+      }
+
+      .spinner {
+        width: clamp(40px, 9vh, 50px) !important;
+        height: clamp(40px, 9vh, 50px) !important;
+      }
+
+      .skip-btn {
+        max-width: clamp(32px, 7vh, 42px) !important;
+      }
+
+      .skip-btn svg {
+        width: clamp(22px, 4.8vh, 30px) !important;
+        height: clamp(20px, 4.2vh, 26px) !important;
+      }
+    }
+
     .live-badge {
       display: flex;
       align-items: center;
@@ -482,14 +619,14 @@
       top: 0;
       left: 0;
       width: var(--pill-w, calc((100% - 32px) / 5));
-      height: var(--pill-h, var(--pill-w, 100%));
-      aspect-ratio: 1 / 1;
+      height: var(--pill-w, 100%) !important;
+      aspect-ratio: 1 / 1 !important;
       background-color: var(--pill-color, #FFD100);
       border: 1px solid var(--pill-color, #FFD100);
       border-radius: 4px;
       z-index: 2;
       pointer-events: none;
-      transform: translate3d(var(--pill-x, 0px), 0, 0);
+      transform: translate3d(var(--pill-x, 0px), var(--pill-y, 0px), 0);
       will-change: transform, background-color, border-color;
       transition:
         transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
@@ -1892,34 +2029,56 @@
       const activeBtn = stationsGrid.querySelector(`.station-btn[data-id="${currentStation}"]`) ||
         stationsGrid.querySelector(".station-btn.active");
       if (!activeBtn) return;
-      const side = Math.min(activeBtn.offsetWidth, activeBtn.offsetHeight) || activeBtn.offsetWidth;
+      const rect = activeBtn.getBoundingClientRect();
+      const gridRect = stationsGrid.getBoundingClientRect();
+      const side = Math.round(rect.width) || activeBtn.offsetWidth;
+      const relX = Math.round(rect.left - gridRect.left);
+      const relY = Math.round(rect.top - gridRect.top);
+
       stationSliderPill.classList.remove("is-dragging");
       stationSliderPill.style.setProperty("--pill-w", `${side}px`);
       stationSliderPill.style.setProperty("--pill-h", `${side}px`);
-      stationSliderPill.style.setProperty("--pill-x", `${activeBtn.offsetLeft}px`);
+      stationSliderPill.style.setProperty("--pill-x", `${relX}px`);
+      stationSliderPill.style.setProperty("--pill-y", `${relY}px`);
       stationSliderPill.style.setProperty("--pill-color", STREAMS[currentStation].accent);
 
       const stIdx = STATION_KEYS.indexOf(currentStation);
       setArtworkCarouselPosition(stIdx >= 0 ? stIdx : 0, true);
     }
 
-    syncViewportHeight();
-    window.addEventListener("resize", syncViewportHeight);
-    window.addEventListener("orientationchange", () => {
+    function handleViewportOrLayoutChange() {
       syncViewportHeight();
-      setTimeout(syncViewportHeight, 60);
-      setTimeout(syncViewportHeight, 180);
+      updateStationPillToCurrent();
+    }
+
+    syncViewportHeight();
+    updateStationPillToCurrent();
+    window.addEventListener("resize", handleViewportOrLayoutChange);
+    window.addEventListener("orientationchange", () => {
+      handleViewportOrLayoutChange();
+      setTimeout(handleViewportOrLayoutChange, 60);
+      setTimeout(handleViewportOrLayoutChange, 180);
+      setTimeout(handleViewportOrLayoutChange, 350);
     });
     window.addEventListener("pageshow", () => {
-      syncViewportHeight();
-      setTimeout(syncViewportHeight, 100);
+      handleViewportOrLayoutChange();
+      setTimeout(handleViewportOrLayoutChange, 100);
     });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
-        syncViewportHeight();
-        setTimeout(syncViewportHeight, 100);
+        handleViewportOrLayoutChange();
+        setTimeout(handleViewportOrLayoutChange, 100);
       }
     });
+    window.addEventListener("load", () => {
+      handleViewportOrLayoutChange();
+      setTimeout(handleViewportOrLayoutChange, 100);
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        handleViewportOrLayoutChange();
+      });
+    }
 
     function isTimeshiftSupported() {
       if (currentStation === "catradio" && territorialSelect.value !== "barcelona") {
@@ -4079,14 +4238,23 @@
       const btns = Array.from(stationsGrid.querySelectorAll(".station-btn"));
       if (btns.length === 0) return;
 
-      const side = Math.min(btns[0].offsetWidth, btns[0].offsetHeight) || btns[0].offsetWidth;
+      const gridRect = stationsGrid.getBoundingClientRect();
+      const firstRect = btns[0].getBoundingClientRect();
+      const side = Math.round(firstRect.width) || btns[0].offsetWidth;
+      const relY = Math.round(firstRect.top - gridRect.top);
+
       const clampedProgress = Math.max(0, Math.min(btns.length - 1, progressIdx));
       const segIdx = Math.min(btns.length - 2, Math.floor(clampedProgress));
       const t = clampedProgress - segIdx;
 
       const leftBtn = btns[segIdx];
       const rightBtn = btns[Math.min(btns.length - 1, segIdx + 1)];
-      const pillX = leftBtn.offsetLeft + t * (rightBtn.offsetLeft - leftBtn.offsetLeft);
+      const leftRect = leftBtn.getBoundingClientRect();
+      const rightRect = rightBtn.getBoundingClientRect();
+      const leftX = leftRect.left - gridRect.left;
+      const rightX = rightRect.left - gridRect.left;
+      const pillX = leftX + t * (rightX - leftX);
+
       const blendedColor = lerpHexColor(
         STREAMS[leftBtn.dataset.id].accent,
         STREAMS[rightBtn.dataset.id].accent,
@@ -4097,6 +4265,7 @@
       stationSliderPill.style.setProperty("--pill-w", `${side}px`);
       stationSliderPill.style.setProperty("--pill-h", `${side}px`);
       stationSliderPill.style.setProperty("--pill-x", `${pillX.toFixed(1)}px`);
+      stationSliderPill.style.setProperty("--pill-y", `${relY}px`);
       stationSliderPill.style.setProperty("--pill-color", blendedColor);
 
       const nearestIdx = Math.round(clampedProgress);
@@ -4111,23 +4280,29 @@
       const btns = Array.from(stationsGrid.querySelectorAll(".station-btn"));
       if (btns.length === 0) return;
 
-      const side = Math.min(btns[0].offsetWidth, btns[0].offsetHeight) || btns[0].offsetWidth;
-      const minX = btns[0].offsetLeft;
-      const maxX = btns[btns.length - 1].offsetLeft;
+      const gridRect = stationsGrid.getBoundingClientRect();
+      const firstRect = btns[0].getBoundingClientRect();
+      const side = Math.round(firstRect.width) || btns[0].offsetWidth;
+      const minX = btns[0].getBoundingClientRect().left - gridRect.left;
+      const maxX = btns[btns.length - 1].getBoundingClientRect().left - gridRect.left;
       const relX = getPointerGridRelX(clientX);
       const clampedX = Math.max(minX, Math.min(maxX, relX - side / 2));
 
       let segIdx = 0;
       for (let i = 0; i < btns.length - 1; i++) {
-        if (clampedX >= btns[i].offsetLeft && clampedX <= btns[i + 1].offsetLeft) {
+        const bLeft = btns[i].getBoundingClientRect().left - gridRect.left;
+        const bNext = btns[i + 1].getBoundingClientRect().left - gridRect.left;
+        if (clampedX >= bLeft && clampedX <= bNext) {
           segIdx = i;
           break;
         }
       }
       const leftBtn = btns[segIdx];
       const rightBtn = btns[Math.min(btns.length - 1, segIdx + 1)];
-      const span = Math.max(1, rightBtn.offsetLeft - leftBtn.offsetLeft);
-      const t = Math.min(1, Math.max(0, (clampedX - leftBtn.offsetLeft) / span));
+      const leftX = leftBtn.getBoundingClientRect().left - gridRect.left;
+      const rightX = rightBtn.getBoundingClientRect().left - gridRect.left;
+      const span = Math.max(1, rightX - leftX);
+      const t = Math.min(1, Math.max(0, (clampedX - leftX) / span));
       const progressIdx = segIdx + t;
 
       updateStationPillAtProgress(progressIdx);
