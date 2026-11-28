@@ -141,18 +141,18 @@
       }
 
       .app-shell {
-        max-width: clamp(820px, 90vw, 1400px);
+        max-width: 100%;
         width: 100%;
         height: 100%;
         height: 100dvh;
         min-height: 100%;
         min-height: 100dvh;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: auto minmax(320px, clamp(340px, 36vw, 440px));
         grid-template-rows: auto auto;
         align-content: center;
         justify-content: center;
-        column-gap: clamp(32px, 5vw, 72px);
+        column-gap: clamp(36px, 5.5vw, 76px);
         row-gap: clamp(14px, 2.5vh, 26px);
         align-items: center;
         box-sizing: border-box;
@@ -160,8 +160,8 @@
         margin-right: auto !important;
         padding-top: max(env(safe-area-inset-top, 0px), 16px);
         padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
-        padding-left: clamp(28px, 4vw, 56px);
-        padding-right: clamp(28px, 4vw, 56px);
+        padding-left: clamp(24px, 4vw, 56px);
+        padding-right: clamp(24px, 4vw, 56px);
       }
 
       /* A dispositius tàctils amb osca/Dynamic Island (iPhone en apaïsat) respectem l'àrea segura del cantó */
@@ -185,8 +185,7 @@
         margin: 0 !important;
         padding: 0 !important;
         height: auto;
-        width: 100%;
-        max-width: clamp(320px, 45vw, 620px);
+        width: auto;
       }
 
       .top-bar {
@@ -196,11 +195,10 @@
         flex-direction: column;
         justify-content: center;
         align-self: end;
-        justify-self: center;
+        justify-self: stretch;
         margin-top: 0 !important;
         margin-bottom: 0 !important;
         width: 100%;
-        max-width: clamp(320px, 45vw, 620px);
       }
 
       .bottom-controls {
@@ -210,12 +208,11 @@
         flex-direction: column;
         justify-content: center;
         align-self: start;
-        justify-self: center;
+        justify-self: stretch;
         gap: clamp(10px, 2vh, 20px);
         margin-top: 0 !important;
         margin-bottom: 0 !important;
         width: 100%;
-        max-width: clamp(320px, 45vw, 620px);
       }
 
       .stations-grid {
