@@ -568,14 +568,14 @@
     .artwork-wrapper {
       position: relative;
       z-index: 1;
-      width: min(295px, 75vw, 34dvh);
-      height: min(295px, 75vw, 34dvh);
+      width: min(345px, 86vw, 39dvh);
+      height: min(345px, 86vw, 39dvh);
       aspect-ratio: 1 / 1 !important;
       flex-shrink: 0 !important;
-      border-radius: 14px;
+      border-radius: 18px;
       background: #121212;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
-      margin-bottom: clamp(8px, 1.4vh, 12px);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+      margin-bottom: clamp(8px, 1.4vh, 14px);
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -1253,8 +1253,8 @@
     /* Adaptació per a Safari o pantalles compactes en vertical per evitar solapaments */
     @media (max-height: 720px) and (orientation: portrait) {
       .artwork-wrapper {
-        width: min(225px, 66vw, 28dvh) !important;
-        height: min(225px, 66vw, 28dvh) !important;
+        width: min(250px, 72vw, 31dvh) !important;
+        height: min(250px, 72vw, 31dvh) !important;
         margin-bottom: 6px !important;
       }
       .center-stage {
@@ -1509,6 +1509,7 @@
         logo: "/logos/catradio.svg",
         accent: "#FFD100",
         ambient: "rgba(255, 209, 0, 0.18)",
+        calibrationOffsetSec: 1.0,
         urls: {
           barcelona: "https://directes-radio-int.3catdirectes.cat/live-content/catalunya-radio-hls/master.m3u8",
           girona: "https://directes-radio-int.3catdirectes.cat/live-content/catradio-girona-hls/master.m3u8",
@@ -1523,6 +1524,7 @@
         logo: "/logos/exclusiudigital.svg",
         accent: "#F5A800",
         ambient: "rgba(245, 168, 0, 0.18)",
+        calibrationOffsetSec: 2.0,
         url: "https://directes-radio-int.3catdirectes.cat/live-content/radio-oca-hls/master.m3u8",
         fallbackMp3: "https://shoutcast.ccma.cat/ccma/catalunyaradioHD.mp3"
       },
@@ -1532,6 +1534,7 @@
         logo: "/logos/info.svg",
         accent: "#F25400",
         ambient: "rgba(242, 84, 0, 0.18)",
+        calibrationOffsetSec: 2.0,
         url: "https://directes-radio-int.3catdirectes.cat/live-content/catalunya-informacio-hls/master.m3u8",
         fallbackMp3: "https://shoutcast.ccma.cat/ccma/catalunyainformacioHD.mp3"
       },
@@ -1541,6 +1544,7 @@
         logo: "/logos/icat.svg",
         accent: "#C4162A",
         ambient: "rgba(196, 22, 42, 0.20)",
+        calibrationOffsetSec: 4.0,
         url: "https://directes-radio-int.3catdirectes.cat/live-content/icat-hls/master.m3u8",
         fallbackMp3: "https://shoutcast.ccma.cat/ccma/icatHD.mp3"
       },
@@ -1550,6 +1554,7 @@
         logo: "/logos/catmus.svg",
         accent: "#429B2B",
         ambient: "rgba(66, 155, 43, 0.18)",
+        calibrationOffsetSec: 1.0,
         url: "https://directes-radio-int.3catdirectes.cat/live-content/catalunya-musica-hls/master.m3u8",
         fallbackMp3: "https://shoutcast.ccma.cat/ccma/catalunyamusicaHD.mp3"
       }
@@ -1609,13 +1614,15 @@
 
     // Sincronització atòmica amb el PROGRAM-DATE-TIME del servidor de CatRàdio
     const LIVE_EDGE_CUSHION_SECONDS = 24; // Coixí de seguretat (4 segments HLS de 6s) per evitar micro-talls al directe
-    const AUDIO_PDT_CALIBRATION_OFFSET_SEC = 1.0; // Desplaçament de calibració: ajust de fase d'1 segon perquè el llarg "piiip" final soni exactament a :00
+    function getAudioCalibrationOffsetSec(station = currentStation) {
+      return STREAMS[station]?.calibrationOffsetSec ?? 1.0;
+    }
     let liveStreamLatencySeconds = 5.5; // Latència dinàmica del servidor HLS mesurada passivament
     let lastManifestPdtMs = null;
     let lastManifestTotalDuration = 7200;
     function getLiveEmissionMs() {
-      // Retard efectiu real a l'orella de l'oient: latència de servidor (~5.5s) + coixí de seguretat (24s) + calibració de fase (1.0s)
-      const effectiveDelay = liveStreamLatencySeconds + LIVE_EDGE_CUSHION_SECONDS + AUDIO_PDT_CALIBRATION_OFFSET_SEC;
+      // Retard efectiu real a l'orella de l'oient: latència de servidor (~5.5s) + coixí de seguretat (24s) + calibració de fase per emissora
+      const effectiveDelay = liveStreamLatencySeconds + LIVE_EDGE_CUSHION_SECONDS + getAudioCalibrationOffsetSec();
       return Date.now() - (effectiveDelay * 1000);
     }
     let currentStation = "catradio";
@@ -1916,6 +1923,58 @@
 
     let icatPollTimer = null;
 
+    // Selecció unificada de la caràtula oficial quadrada del programa (prioritzant sempre IMG_PODCAST oficial de 3Cat)
+    function selectOfficialSquareArtwork(images) {
+      if (!Array.isArray(images) || images.length === 0) return null;
+      const normalize = (u) => {
+        if (!u) return "";
+        let s = String(u).trim();
+        if (s.includes("statics.ccma.cat")) s = s.replace("statics.ccma.cat", "statics.3cat.cat");
+        if (s.startsWith("//")) s = "https:" + s;
+        return s;
+      };
+
+      const candidates = images.map((im) => {
+        const url = normalize(im.text || im.url || im.src || im.imatge);
+        const rel = String(im.rel_name || "").toUpperCase();
+        const mida = String(im.mida || "").toUpperCase();
+        const tsMatch = url.match(/\/(\d{10,13})\.(?:jpg|jpeg|png|webp)/i);
+        const ts = tsMatch ? Number(tsMatch[1]) : 0;
+        return { url, rel, mida, ts };
+      }).filter((c) => {
+        if (!c.url) return false;
+        if (c.rel === "IMATGE_169" || c.rel === "IMG_POSTER" || c.rel === "IMAGE_BANNER") return false;
+        if (/16[x:\/]9|1980|670x250|768x92|326x184/i.test(c.mida)) return false;
+        return true;
+      });
+
+      if (candidates.length === 0) return null;
+
+      // 1. Prioritat màxima: IMG_PODCAST (la caràtula oficial 1:1 de podcast/programa a 3Cat)
+      const podcastCovers = candidates.filter((c) => c.rel === "IMG_PODCAST");
+      if (podcastCovers.length > 0) {
+        podcastCovers.sort((a, b) => b.ts - a.ts);
+        return podcastCovers[0].url;
+      }
+
+      // 2. Imatges explícitament quadrades en alta resolució (1400x1400, 1500x1500), la més recent
+      const highRes = candidates.filter((c) => c.mida === "1400X1400" || c.mida === "1500X1500");
+      if (highRes.length > 0) {
+        highRes.sort((a, b) => b.ts - a.ts);
+        return highRes[0].url;
+      }
+
+      // 3. Altres mides quadrades (314x314, 300x300, 200x200), la més recent
+      const squares = candidates.filter((c) => c.mida === "314X314" || c.mida === "300X300" || c.mida === "200X200");
+      if (squares.length > 0) {
+        squares.sort((a, b) => b.ts - a.ts);
+        return squares[0].url;
+      }
+
+      candidates.sort((a, b) => b.ts - a.ts);
+      return candidates[0].url;
+    }
+
     async function fetchIcatNowPlaying() {
       if (currentStation !== "icat") return;
       try {
@@ -1944,13 +2003,11 @@
           allChannelsData.icat.host = araFem.presentador.trim();
         }
 
-        // Selecció de la millor imatge oficial del programa (quadrada)
+        // Selecció unificada de la caràtula oficial del programa (quadrada, prioritzant IMG_PODCAST)
         if (Array.isArray(araFem.imatges) && araFem.imatges.length > 0) {
-          const square = araFem.imatges.find((im) => im.mida === "1400x1400" || im.mida === "314x314" || im.mida === "300x300") || araFem.imatges[0];
-          if (square?.text) {
-            let img = square.text;
-            if (img.includes("statics.ccma.cat")) img = img.replace("statics.ccma.cat", "statics.3cat.cat");
-            allChannelsData.icat.artwork = img;
+          const bestImg = selectOfficialSquareArtwork(araFem.imatges);
+          if (bestImg) {
+            allChannelsData.icat.artwork = bestImg;
           }
         }
 
@@ -2526,7 +2583,7 @@
       const range = getSeekableRange();
       if (!range) return null;
       const safeLiveEnd = getSafeLiveTarget(range);
-      const pdtSearchMs = targetDateMs + (AUDIO_PDT_CALIBRATION_OFFSET_SEC * 1000);
+      const pdtSearchMs = targetDateMs + (getAudioCalibrationOffsetSec() * 1000);
 
       // 1. A través de fragments parsejats per Hls.js amb PROGRAM-DATE-TIME
       const details = getActiveHlsDetails();
@@ -2579,7 +2636,7 @@
     }
 
     function getCurrentEmissionDateMs() {
-      const calibMs = AUDIO_PDT_CALIBRATION_OFFSET_SEC * 1000;
+      const calibMs = getAudioCalibrationOffsetSec() * 1000;
       // 1. A través de fragments de Hls.js
       const details = getActiveHlsDetails();
       const frags = details?.fragments;

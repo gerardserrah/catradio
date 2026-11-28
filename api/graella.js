@@ -259,12 +259,17 @@ export default async function handler(req, res) {
     if (Array.isArray(obj)) {
       if (obj.length > 0 && obj.some((it) => it && typeof it === "object" && (it.rel_name || it.mida))) {
         const validItems = obj
-          .map((it) => ({
-            url: normalizeImg(it?.url || it?.src || it?.text || it?.imatge),
-            mida: String(it?.mida || it?.relacio || it?.ratio || "").toUpperCase(),
-            rel: String(it?.rel_name || "").toUpperCase(),
-            titol: String(it?.titol || it?.alt || "")
-          }))
+          .map((it) => {
+            const url = normalizeImg(it?.url || it?.src || it?.text || it?.imatge);
+            const tsMatch = (url || "").match(/\/(\d{10,13})\.(?:jpg|jpeg|png|webp)/i);
+            return {
+              url,
+              mida: String(it?.mida || it?.relacio || it?.ratio || "").toUpperCase(),
+              rel: String(it?.rel_name || "").toUpperCase(),
+              titol: String(it?.titol || it?.alt || ""),
+              ts: tsMatch ? Number(tsMatch[1]) : 0
+            };
+          })
           .filter(
             (it) =>
               it.url &&
@@ -272,7 +277,8 @@ export default async function handler(req, res) {
               !NON_SQUARE_META_RE.test(`${it.rel} ${it.mida} ${it.titol}`) &&
               !isDimensionNonSquare(it.mida) &&
               !isDimensionNonSquare(it.titol)
-          );
+          )
+          .sort((a, b) => b.ts - a.ts);
 
         const podcastCover = validItems.find((it) => it.rel === "IMG_PODCAST");
         if (podcastCover) return podcastCover.url;
