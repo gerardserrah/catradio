@@ -1974,25 +1974,10 @@
     const liveJumpBtn = document.getElementById("liveJumpBtn");
     const hourJumpBtn = document.getElementById("hourJumpBtn");
     const hourJumpLabel = document.getElementById("hourJumpLabel");
-    const programJumpBtn = document.getElementById("programJumpBtn");
-    const programJumpLabel = document.getElementById("programJumpLabel");
     const scrubber = document.getElementById("scrubber");
     const appShell = document.querySelector(".app-shell");
     const stationsGrid = document.getElementById("stationsGrid");
     const stationSliderPill = document.getElementById("stationSliderPill");
-
-    let dynamicProgramOffsets = null;
-    async function loadDynamicProgramOffsets() {
-      try {
-        const res = await fetch("/program_offsets.json?v=" + Date.now());
-        if (res.ok) {
-          dynamicProgramOffsets = await res.json();
-          if (typeof updateDvrClockUI === "function") {
-            updateDvrClockUI();
-          }
-        }
-      } catch (e) {}
-    }
 
     // Assegura la sincronització de la posició del selector d'emissores en canvis de mida o orientació
     function syncViewportHeight() {
@@ -2147,7 +2132,6 @@
       fwd10Btn.setAttribute("aria-hidden", !supported ? "true" : "false");
       liveJumpBtn.classList.toggle("timeshift-hidden", !supported);
       hourJumpBtn.classList.toggle("timeshift-hidden", !supported);
-      if (programJumpBtn) programJumpBtn.classList.toggle("timeshift-hidden", !supported);
       if (!supported) {
         liveJumpBtn.classList.remove("is-behind");
         lagTag.textContent = "";
@@ -3158,21 +3142,6 @@
       return getLiveEmissionMs() - (currentLagSeconds * 1000);
     }
 
-    function getProgramStartOffsetSeconds(station, programTitle) {
-      if (station !== "catradio" && station !== "digital") return 0;
-      const title = (programTitle || "").toLowerCase().trim();
-      if (title.includes("catalunya migdia") || title.includes("catalunya nit")) {
-        return 0;
-      }
-      if (title.includes("solidaris")) {
-        return 408; // 6 min 48s verificat acústicament
-      }
-      if (title.includes("ofici de viure")) {
-        return 455; // 7 min 35s verificat acústicament
-      }
-      return 330; // 5 min 30s mitjana estàndard de graella
-    }
-
     function computeActiveHourTarget(listeningMs, liveEmissionMs, earliestBufferMs) {
       const isCatInfo = currentStation === "catinfo";
       if (isCatInfo) {
@@ -3197,62 +3166,6 @@
         }
       }
       return d;
-    }
-
-    function computeActiveProgramStartTarget(listeningMs, liveEmissionMs) {
-      const isCatInfo = currentStation === "catinfo";
-      const d = new Date(listeningMs);
-      if (isCatInfo) {
-        const mins = d.getMinutes();
-        d.setMinutes(mins >= 30 ? 30 : 0, 0, 0);
-      } else {
-        d.setMinutes(0, 0, 0);
-      }
-      const slotHourMs = d.getTime();
-
-      let offsetSec = 0;
-
-      // 1. Cerca si tenim l'offset dinàmic exacte detectat per IA per a aquesta franja horària
-      if (dynamicProgramOffsets && (currentStation === "catradio" || currentStation === "digital")) {
-        const slotDate = new Date(slotHourMs);
-        const y = slotDate.getFullYear();
-        const m = String(slotDate.getMonth() + 1).padStart(2, "0");
-        const dStr = String(slotDate.getDate()).padStart(2, "0");
-        const h = String(slotDate.getHours()).padStart(2, "0");
-        const hourPrefix = `${y}-${m}-${dStr}T${h}`;
-
-        if (dynamicProgramOffsets.history) {
-          for (const [key, item] of Object.entries(dynamicProgramOffsets.history)) {
-            if (key.startsWith(hourPrefix) && item && typeof item.offsetSeconds === "number") {
-              offsetSec = item.offsetSeconds;
-              break;
-            }
-          }
-        }
-        if (!offsetSec && dynamicProgramOffsets.stations?.catradio) {
-          const curSlot = dynamicProgramOffsets.stations.catradio;
-          if (curSlot.slot && curSlot.slot.startsWith(hourPrefix) && typeof curSlot.offsetSeconds === "number") {
-            offsetSec = curSlot.offsetSeconds;
-          }
-        }
-      }
-
-      if (!offsetSec && Array.isArray(liveChannelData?.schedule) && liveChannelData.schedule.length > 0) {
-        const item = liveChannelData.schedule.find(p => {
-          const s = p.startMs || 0;
-          const e = p.endMs || (s + 3600000);
-          return s <= (slotHourMs + 300000) && e > slotHourMs;
-        });
-        if (item) {
-          offsetSec = getProgramStartOffsetSeconds(currentStation, item.title || "");
-        }
-      }
-      if (!offsetSec) {
-        const curProgTitle = liveChannelData?.programTitle || liveChannelData?.title || "";
-        offsetSec = liveChannelData?.programStartOffsetSec ?? getProgramStartOffsetSeconds(currentStation, curProgTitle);
-      }
-
-      return new Date(slotHourMs + (offsetSec * 1000));
     }
 
     function updateThumbBubblePosition(pctNumber) {
@@ -3452,10 +3365,8 @@
 
       const targetHourDate = computeActiveHourTarget(emissionTimestamp, liveEmissionMs, earliestBufferMs);
       const targetHourMs = targetHourDate.getTime();
-      const targetProgDate = computeActiveProgramStartTarget(emissionTimestamp, liveEmissionMs);
-      const targetProgMs = targetProgDate.getTime();
 
-      // 1. Botó "Hora en punt" (només text "Hora en punt", o "Última roda" a 3CatInfo)
+      // Botó "Hora en punt" (només text "Hora en punt", o "Última roda" a 3CatInfo)
       if (hourJumpBtn) {
         if (!isTimeshift) {
           hourJumpBtn.classList.add("is-hidden");
@@ -3475,39 +3386,6 @@
         }
       }
 
-      // 2. Botó "Inici" (només text "Inici", visible si hi ha butlletí separat)
-      if (programJumpBtn) {
-        const slotHourMs = (function() {
-          const d = new Date(emissionTimestamp);
-          if (isCatInfo) {
-            d.setMinutes(d.getMinutes() >= 30 ? 30 : 0, 0, 0);
-          } else {
-            d.setMinutes(0, 0, 0);
-          }
-          return d.getTime();
-        })();
-        const slotOffsetSec = Math.max(0, Math.round((targetProgMs - slotHourMs) / 1000));
-        const hasSeparateBulletin = isCatRadioOrDigital && slotOffsetSec > 0;
-
-        if (!isTimeshift || !hasSeparateBulletin) {
-          programJumpBtn.classList.add("is-hidden");
-        } else {
-          programJumpBtn.classList.remove("is-hidden");
-          const hasStartedInLive = liveEmissionMs >= targetProgMs;
-          const isBehindLive = currentLagSeconds > (slotOffsetSec + 15);
-          const canJump = hasStartedInLive || isBehindLive;
-
-          programJumpBtn.classList.toggle("is-disabled", !canJump);
-          if (programJumpLabel) programJumpLabel.textContent = "Inici";
-          const mStr = String(targetProgDate.getMinutes()).padStart(2, "0");
-          const sStr = String(targetProgDate.getSeconds()).padStart(2, "0");
-          const tooltip = canJump
-            ? `Saltar butlletí i anar a l'inici del programa (:00+${mStr}:${sStr})`
-            : `El programa començarà a les :00+${mStr}:${sStr} (en antena: butlletí)`;
-          programJumpBtn.title = tooltip;
-          programJumpBtn.setAttribute("aria-label", tooltip);
-        }
-      }
       updateListeningClockDisplay(emissionDate);
       updateAnalogClockHands(emissionDate, clockHourHand, clockMinuteHand);
       updateProgramForTimestamp(emissionTimestamp, lagSeconds > 15);
@@ -4117,22 +3995,6 @@
       });
     }
 
-    // 2. Saltar a l'inici del programa de la franja que s'està escoltant (després del butlletí)
-    if (programJumpBtn) {
-      programJumpBtn.addEventListener("click", () => {
-        const liveEmissionMs = getLiveEmissionMs();
-        const listeningMs = (pendingHourJumpTargetDateMs !== null)
-          ? pendingHourJumpTargetDateMs
-          : ((pausedAtEmissionMs !== null && !isPlaying)
-            ? pausedAtEmissionMs
-            : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs()));
-        const targetProgDate = computeActiveProgramStartTarget(listeningMs, liveEmissionMs);
-        const targetProgMs = targetProgDate.getTime() - 150;
-        const dir = targetProgMs < listeningMs ? "back" : "fwd";
-        jumpToTimestamp(targetProgMs, dir, programJumpBtn);
-      });
-    }
-
     // Saltar de nou al directe viu (amb coixí anti-talls)
     liveJumpBtn.addEventListener("click", () => {
       initialLiveCushionApplied = true;
@@ -4544,8 +4406,6 @@
 
     clockTimer = setInterval(updateDvrClockUI, 250);
     metadataTimer = setInterval(fetchLiveProgramMetadata, 25000);
-    loadDynamicProgramOffsets();
-    setInterval(loadDynamicProgramOffsets, 60000);
 
     // Intenta reproduir automàticament en entrar a la webapp
     startPlayback(false).then(() => {

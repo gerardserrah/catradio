@@ -129,53 +129,6 @@ function recordSong(item, programTitle) {
   }
 }
 
-let cachedProgramOffsets = null;
-let lastProgramOffsetsRead = 0;
-
-function getDynamicOffsetFromOffsetsFile(chKey, title, dateMs) {
-  if (chKey !== "catradio" && chKey !== "digital") return null;
-  try {
-    const now = Date.now();
-    if (!cachedProgramOffsets || (now - lastProgramOffsetsRead > 30000)) {
-      const p = path.join(process.cwd(), "program_offsets.json");
-      if (fs.existsSync(p)) {
-        cachedProgramOffsets = JSON.parse(fs.readFileSync(p, "utf-8"));
-        lastProgramOffsetsRead = now;
-      }
-    }
-    if (cachedProgramOffsets) {
-      const d = new Date(dateMs || now);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const dStr = String(d.getDate()).padStart(2, "0");
-      const h = String(d.getHours()).padStart(2, "0");
-      const prefix = `${y}-${m}-${dStr}T${h}`;
-      if (cachedProgramOffsets.history) {
-        for (const [k, v] of Object.entries(cachedProgramOffsets.history)) {
-          if (k.startsWith(prefix) && v && typeof v.offsetSeconds === "number") {
-            return v.offsetSeconds;
-          }
-        }
-      }
-      if (cachedProgramOffsets.stations?.catradio?.offsetSeconds) {
-        return cachedProgramOffsets.stations.catradio.offsetSeconds;
-      }
-    }
-  } catch (e) {}
-  return null;
-}
-
-function getKnownProgramStartOffset(chKey, title, dateMs) {
-  if (chKey !== "catradio" && chKey !== "digital") return 0;
-  const dyn = getDynamicOffsetFromOffsetsFile(chKey, title, dateMs);
-  if (typeof dyn === "number") return dyn;
-  const norm = (title || "").toLowerCase();
-  if (norm.includes("catalunya migdia") || norm.includes("catalunya nit")) return 0;
-  if (norm.includes("solidaris")) return 408; // 6 min 48s verificat acústicament
-  if (norm.includes("ofici de viure")) return 455; // 7 min 35s verificat acústicament
-  return 330; // 5 min 30s mitjana de graella
-}
-
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "s-maxage=15, stale-while-revalidate=30");
@@ -594,7 +547,6 @@ export default async function handler(req, res) {
           next: nextText,
           startMs: startMs || null,
           endMs: endMs || null,
-          programStartOffsetSec: getKnownProgramStartOffset(chKey, cleanTitle),
           schedule: []
         };
       }
@@ -906,13 +858,11 @@ export default async function handler(req, res) {
           next: nextText,
           startMs: startMs || null,
           endMs: effectiveEndMs,
-          programStartOffsetSec: getKnownProgramStartOffset(chKey, title),
           schedule: []
         };
       } else {
         if (title) {
           channels[chKey].title = title;
-          channels[chKey].programStartOffsetSec = getKnownProgramStartOffset(chKey, title);
         }
         if (host) channels[chKey].host = host;
         if (artwork) channels[chKey].artwork = artwork;
