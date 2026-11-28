@@ -123,6 +123,15 @@
       box-sizing: border-box;
     }
 
+    /* A navegadors d'escriptori (macOS Chrome, Safari, etc.) donem respiració inferior perquè els controls no quedin enganxats a baix */
+    body.is-desktop .app-shell,
+    @media (hover: hover) and (pointer: fine) and (orientation: portrait) {
+      .app-shell {
+        padding-top: max(env(safe-area-inset-top, 0px), 20px) !important;
+        padding-bottom: clamp(28px, 4.5vh, 48px) !important;
+      }
+    }
+
     /* Adaptació fluida a pantalles horitzontals (mòbils i tauletes en apaïsat, ordinadors de sobretaula) */
     @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
       body {
@@ -1711,6 +1720,9 @@
       return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
         (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     })();
+    if (!isIOSDevice && typeof document !== "undefined" && document.body) {
+      document.body.classList.add("is-desktop");
+    }
     let isPlaying = false;
     let userWantedPlaying = false;
     let manualPauseRequested = false;
@@ -2625,6 +2637,23 @@
       return Math.max(range.start, Math.min(range.end - 2, rawTarget));
     }
 
+    function seekToLiveEdge() {
+      initialLiveCushionApplied = true;
+      currentLagSeconds = 0;
+      pausedAtEmissionMs = null;
+      pausedAudioCurrentTime = null;
+      pendingResumeTargetTime = null;
+      const range = getSeekableRange();
+      if (range) {
+        const safeLive = getSafeLiveTarget(range);
+        if (safeLive !== null) {
+          try { audio.currentTime = safeLive; } catch (e) {}
+        }
+      } else if (hlsInstance && hlsInstance.liveSyncPosition) {
+        try { audio.currentTime = hlsInstance.liveSyncPosition; } catch (e) {}
+      }
+    }
+
     async function syncStreamPdtMetadata(streamUrl) {
       if (!streamUrl) return;
       try {
@@ -3177,7 +3206,9 @@
 
       // Si ja tenim el mateix flux carregat i no és una reconnexió forçada, reprenem al punt exacte on s'havia pausat
       if (!forceReload && activeStreamUrl === baseUrl && (audio.src || hlsInstance)) {
-        if (pendingHourJumpTargetDateMs === null) {
+        if (pendingHourJumpTargetDateMs === null && pausedAudioCurrentTime === null) {
+          seekToLiveEdge();
+        } else if (pendingHourJumpTargetDateMs === null) {
           pendingResumeTargetTime = pausedAudioCurrentTime;
         }
         try {
@@ -3185,8 +3216,12 @@
             try { hlsInstance.startLoad(); } catch (e) {}
           }
           await audio.play();
-          restorePausedPositionIfNeeded();
-          pausedAudioCurrentTime = null;
+          if (pendingResumeTargetTime !== null) {
+            restorePausedPositionIfNeeded();
+            pausedAudioCurrentTime = null;
+          } else if (pendingHourJumpTargetDateMs === null) {
+            seekToLiveEdge();
+          }
           setPlayingState(true);
           executePendingHourJumpIfPossible();
           return;
@@ -3271,6 +3306,9 @@
         });
 
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, async () => {
+          if (pendingHourJumpTargetDateMs === null && pausedAudioCurrentTime === null) {
+            seekToLiveEdge();
+          }
           try {
             await audio.play();
             autoplayPending = false;
@@ -3428,17 +3466,16 @@
 
     // Aplica el coixí anti-talls una única vegada durant l'arrencada inicial del canal (mai mentre l'usuari ja escolta)
     function applyInitialLiveCushionIfNeeded() {
-      if (initialLiveCushionApplied || !isTimeshiftSupported() || pendingHourJumpTargetDateMs !== null) return;
-      if (Date.now() - streamLoadTimestamp > 3500) {
-        initialLiveCushionApplied = true;
-        return;
-      }
+      if (initialLiveCushionApplied || !isTimeshiftSupported() || pendingHourJumpTargetDateMs !== null || pausedAudioCurrentTime !== null) return;
       const range = getSeekableRange();
-      if (range && range.end - range.start > 30) {
+      if (range && range.end - range.start > 10) {
         initialLiveCushionApplied = true;
         const safeLiveEnd = getSafeLiveTarget(range);
-        if (range.end - audio.currentTime < LIVE_EDGE_CUSHION_SECONDS - 2) {
-          try { audio.currentTime = safeLiveEnd; } catch (e) {}
+        // Si el playhead s'ha quedat clavat a l'inici absolut (com passa a Chrome després d'autoplay bloquejat) o massa a prop del límit viu:
+        if (audio.currentTime < (range.start + 6) || Math.abs(range.end - audio.currentTime) > 60 || (range.end - audio.currentTime) < (LIVE_EDGE_CUSHION_SECONDS - 2)) {
+          if (safeLiveEnd !== null) {
+            try { audio.currentTime = safeLiveEnd; } catch (e) {}
+          }
         }
       }
     }
@@ -3563,7 +3600,7 @@
       if (isPlaying) {
         pausePlayback();
       } else {
-        startPlayback(false);
+        startPlayback(pausedAudioCurrentTime === null);
       }
     });
 
@@ -4030,7 +4067,7 @@
       if (isPlaying) autoplayPending = false;
     });
 
-    // Si iOS bloqueja l'autoplay fins al primer gest, arrenca al primer toc a qualsevol punt (sense cancel·lar els listeners fins que soni de debò)
+    // Si el navegador bloqueja l'autoplay fins al primer gest, arrenca al primer toc directament al directe
     const unlockAutoplayOnFirstGesture = () => {
       if (!autoplayPending || isPlaying) {
         if (isPlaying) {
@@ -4041,9 +4078,15 @@
         return;
       }
       lastAutoplayUnlockMs = Date.now();
+      autoplayPending = false;
+      if (pendingHourJumpTargetDateMs === null && pausedAudioCurrentTime === null) {
+        seekToLiveEdge();
+      }
       if (audio.src || hlsInstance) {
         audio.play().then(() => {
-          autoplayPending = false;
+          if (pendingHourJumpTargetDateMs === null && pausedAudioCurrentTime === null) {
+            seekToLiveEdge();
+          }
           setLoading(false);
           setPlayingState(true);
           snapClockToPlayhead();
@@ -4051,10 +4094,10 @@
           document.removeEventListener("touchend", unlockAutoplayOnFirstGesture, true);
           document.removeEventListener("click", unlockAutoplayOnFirstGesture, true);
         }).catch(() => {
-          startPlayback(false);
+          startPlayback(true);
         });
       } else {
-        startPlayback(false);
+        startPlayback(true);
       }
     };
     document.addEventListener("pointerup", unlockAutoplayOnFirstGesture, true);
