@@ -126,6 +126,14 @@ function recordSong(item, programTitle) {
   }
 }
 
+function getKnownProgramStartOffset(chKey, title) {
+  if (chKey !== "catradio" && chKey !== "digital") return 0;
+  const norm = (title || "").toLowerCase();
+  if (norm.includes("catalunya migdia") || norm.includes("catalunya nit")) return 0;
+  if (norm.includes("solidaris")) return 408; // 6 min 48s verificat acústicament
+  return 330; // 5 min 30s mitjana de graella
+}
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "s-maxage=15, stale-while-revalidate=30");
@@ -544,6 +552,7 @@ export default async function handler(req, res) {
           next: nextText,
           startMs: startMs || null,
           endMs: endMs || null,
+          programStartOffsetSec: getKnownProgramStartOffset(chKey, cleanTitle),
           schedule: []
         };
       }
@@ -855,10 +864,14 @@ export default async function handler(req, res) {
           next: nextText,
           startMs: startMs || null,
           endMs: effectiveEndMs,
+          programStartOffsetSec: getKnownProgramStartOffset(chKey, title),
           schedule: []
         };
       } else {
-        if (title) channels[chKey].title = title;
+        if (title) {
+          channels[chKey].title = title;
+          channels[chKey].programStartOffsetSec = getKnownProgramStartOffset(chKey, title);
+        }
         if (host) channels[chKey].host = host;
         if (artwork) channels[chKey].artwork = artwork;
         if (nextText) channels[chKey].next = nextText;
