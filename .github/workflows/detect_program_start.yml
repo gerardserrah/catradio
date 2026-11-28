@@ -1,0 +1,44 @@
+name: Detecció Dinàmica d'Inici de Programa
+
+on:
+  schedule:
+    # S'executa al minut 8 de cada hora per analitzar l'inici del nou programa
+    - cron: '8 * * * *'
+  workflow_dispatch: # Permet executar-lo manualment des de GitHub Actions
+
+permissions:
+  contents: write
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar el codi del repositori
+        uses: actions/checkout@v4
+
+      - name: Configurar entorn Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+
+      - name: Instal·lar dependències (ffmpeg i faster-whisper)
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install faster-whisper requests
+
+      - name: Executar anàlisi acústica d'inici de programa
+        run: |
+          python scripts/detect_program_start.py
+
+      - name: Desar i publicar resultats al repositori
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add program_offsets.json
+          if git diff --staged --quiet; then
+            echo "No hi ha canvis en els offsets."
+          else
+            git commit -m "Actualitzar offset dinàmic de programa [skip ci]"
+            git push origin main
+          fi

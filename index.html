@@ -1648,6 +1648,19 @@
     const stationsGrid = document.getElementById("stationsGrid");
     const stationSliderPill = document.getElementById("stationSliderPill");
 
+    let dynamicProgramOffsets = null;
+    async function loadDynamicProgramOffsets() {
+      try {
+        const res = await fetch("/program_offsets.json?v=" + Date.now());
+        if (res.ok) {
+          dynamicProgramOffsets = await res.json();
+          if (typeof updateDvrClockUI === "function") {
+            updateDvrClockUI();
+          }
+        }
+      } catch (e) {}
+    }
+
     // Assegura la sincronització de la posició del selector d'emissores en canvis de mida o orientació
     function syncViewportHeight() {
       requestAnimationFrame(() => updateStationPillToCurrent());
@@ -2798,7 +2811,33 @@
       const slotHourMs = d.getTime();
 
       let offsetSec = 0;
-      if (Array.isArray(liveChannelData?.schedule) && liveChannelData.schedule.length > 0) {
+
+      // 1. Cerca si tenim l'offset dinàmic exacte detectat per IA per a aquesta franja horària
+      if (dynamicProgramOffsets && (currentStation === "catradio" || currentStation === "digital")) {
+        const slotDate = new Date(slotHourMs);
+        const y = slotDate.getFullYear();
+        const m = String(slotDate.getMonth() + 1).padStart(2, "0");
+        const dStr = String(slotDate.getDate()).padStart(2, "0");
+        const h = String(slotDate.getHours()).padStart(2, "0");
+        const hourPrefix = `${y}-${m}-${dStr}T${h}`;
+
+        if (dynamicProgramOffsets.history) {
+          for (const [key, item] of Object.entries(dynamicProgramOffsets.history)) {
+            if (key.startsWith(hourPrefix) && item && typeof item.offsetSeconds === "number") {
+              offsetSec = item.offsetSeconds;
+              break;
+            }
+          }
+        }
+        if (!offsetSec && dynamicProgramOffsets.stations?.catradio) {
+          const curSlot = dynamicProgramOffsets.stations.catradio;
+          if (curSlot.slot && curSlot.slot.startsWith(hourPrefix) && typeof curSlot.offsetSeconds === "number") {
+            offsetSec = curSlot.offsetSeconds;
+          }
+        }
+      }
+
+      if (!offsetSec && Array.isArray(liveChannelData?.schedule) && liveChannelData.schedule.length > 0) {
         const item = liveChannelData.schedule.find(p => {
           const s = p.startMs || 0;
           const e = p.endMs || (s + 3600000);
@@ -3988,6 +4027,8 @@
 
     clockTimer = setInterval(updateDvrClockUI, 250);
     metadataTimer = setInterval(fetchLiveProgramMetadata, 25000);
+    loadDynamicProgramOffsets();
+    setInterval(loadDynamicProgramOffsets, 60000);
 
     // Intenta reproduir automàticament en entrar a la webapp
     startPlayback(false).then(() => {

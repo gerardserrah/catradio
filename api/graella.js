@@ -1,3 +1,6 @@
+import fs from "fs";
+import path from "path";
+
 const icatSongHistory = [
   {
     title: "Company (Feat. Chlöe, Omah Lay)",
@@ -126,8 +129,46 @@ function recordSong(item, programTitle) {
   }
 }
 
-function getKnownProgramStartOffset(chKey, title) {
+let cachedProgramOffsets = null;
+let lastProgramOffsetsRead = 0;
+
+function getDynamicOffsetFromOffsetsFile(chKey, title, dateMs) {
+  if (chKey !== "catradio" && chKey !== "digital") return null;
+  try {
+    const now = Date.now();
+    if (!cachedProgramOffsets || (now - lastProgramOffsetsRead > 30000)) {
+      const p = path.join(process.cwd(), "program_offsets.json");
+      if (fs.existsSync(p)) {
+        cachedProgramOffsets = JSON.parse(fs.readFileSync(p, "utf-8"));
+        lastProgramOffsetsRead = now;
+      }
+    }
+    if (cachedProgramOffsets) {
+      const d = new Date(dateMs || now);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const dStr = String(d.getDate()).padStart(2, "0");
+      const h = String(d.getHours()).padStart(2, "0");
+      const prefix = `${y}-${m}-${dStr}T${h}`;
+      if (cachedProgramOffsets.history) {
+        for (const [k, v] of Object.entries(cachedProgramOffsets.history)) {
+          if (k.startsWith(prefix) && v && typeof v.offsetSeconds === "number") {
+            return v.offsetSeconds;
+          }
+        }
+      }
+      if (cachedProgramOffsets.stations?.catradio?.offsetSeconds) {
+        return cachedProgramOffsets.stations.catradio.offsetSeconds;
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+function getKnownProgramStartOffset(chKey, title, dateMs) {
   if (chKey !== "catradio" && chKey !== "digital") return 0;
+  const dyn = getDynamicOffsetFromOffsetsFile(chKey, title, dateMs);
+  if (typeof dyn === "number") return dyn;
   const norm = (title || "").toLowerCase();
   if (norm.includes("catalunya migdia") || norm.includes("catalunya nit")) return 0;
   if (norm.includes("solidaris")) return 408; // 6 min 48s verificat acústicament
