@@ -227,21 +227,30 @@
       }
 
       .station-btn {
+        width: 100% !important;
         aspect-ratio: 1 / 1 !important;
         height: auto !important;
-        max-height: none !important;
-        padding: clamp(5px, 0.9vw, 9px) !important;
+        min-height: 0 !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
         border-radius: 4px !important;
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
       }
 
       .station-btn img {
-        width: 80% !important;
-        height: 80% !important;
-        max-width: 100% !important;
-        max-height: 100% !important;
+        width: 72% !important;
+        height: 72% !important;
+        max-width: 72% !important;
+        max-height: 72% !important;
+        object-fit: contain !important;
+        pointer-events: none !important;
       }
 
       .station-btn::before {
@@ -446,10 +455,11 @@
       position: relative;
       z-index: 1;
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 8px;
       margin-top: 8px;
       touch-action: none;
+      align-items: center;
     }
 
     .station-slider-pill {
@@ -457,7 +467,8 @@
       top: 0;
       left: 0;
       width: var(--pill-w, calc((100% - 32px) / 5));
-      height: var(--pill-h, 100%);
+      height: var(--pill-h, var(--pill-w, 100%));
+      aspect-ratio: 1 / 1;
       background-color: var(--pill-color, #FFD100);
       border: 1px solid var(--pill-color, #FFD100);
       border-radius: 4px;
@@ -477,16 +488,24 @@
 
     .station-btn {
       position: relative;
-      aspect-ratio: 1 / 1;
+      width: 100%;
+      aspect-ratio: 1 / 1 !important;
+      height: auto !important;
+      min-height: 0 !important;
+      min-width: 0 !important;
+      box-sizing: border-box !important;
+      appearance: none !important;
+      -webkit-appearance: none !important;
       background: transparent;
       border: none;
       border-radius: 4px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 6px;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      margin: 0 !important;
       cursor: pointer;
+      overflow: hidden;
     }
 
     .station-btn::before {
@@ -507,12 +526,14 @@
     .station-btn img {
       position: relative;
       z-index: 3;
-      width: 82%;
-      height: 82%;
-      object-fit: contain;
+      width: 72% !important;
+      height: 72% !important;
+      max-width: 72% !important;
+      max-height: 72% !important;
+      object-fit: contain !important;
+      pointer-events: none !important;
       filter: brightness(0) invert(1);
       opacity: 0.68;
-      pointer-events: none;
       transition: filter 0.22s ease, opacity 0.22s ease, transform 0.2s ease;
     }
 
@@ -1851,9 +1872,10 @@
       const activeBtn = stationsGrid.querySelector(`.station-btn[data-id="${currentStation}"]`) ||
         stationsGrid.querySelector(".station-btn.active");
       if (!activeBtn) return;
+      const side = Math.min(activeBtn.offsetWidth, activeBtn.offsetHeight) || activeBtn.offsetWidth;
       stationSliderPill.classList.remove("is-dragging");
-      stationSliderPill.style.setProperty("--pill-w", `${activeBtn.offsetWidth}px`);
-      stationSliderPill.style.setProperty("--pill-h", `${activeBtn.offsetHeight}px`);
+      stationSliderPill.style.setProperty("--pill-w", `${side}px`);
+      stationSliderPill.style.setProperty("--pill-h", `${side}px`);
       stationSliderPill.style.setProperty("--pill-x", `${activeBtn.offsetLeft}px`);
       stationSliderPill.style.setProperty("--pill-color", STREAMS[currentStation].accent);
 
@@ -4037,8 +4059,7 @@
       const btns = Array.from(stationsGrid.querySelectorAll(".station-btn"));
       if (btns.length === 0) return;
 
-      const btnW = btns[0].offsetWidth;
-      const btnH = btns[0].offsetHeight;
+      const side = Math.min(btns[0].offsetWidth, btns[0].offsetHeight) || btns[0].offsetWidth;
       const clampedProgress = Math.max(0, Math.min(btns.length - 1, progressIdx));
       const segIdx = Math.min(btns.length - 2, Math.floor(clampedProgress));
       const t = clampedProgress - segIdx;
@@ -4053,8 +4074,8 @@
       );
 
       stationSliderPill.classList.add("is-dragging");
-      stationSliderPill.style.setProperty("--pill-w", `${btnW}px`);
-      stationSliderPill.style.setProperty("--pill-h", `${btnH}px`);
+      stationSliderPill.style.setProperty("--pill-w", `${side}px`);
+      stationSliderPill.style.setProperty("--pill-h", `${side}px`);
       stationSliderPill.style.setProperty("--pill-x", `${pillX.toFixed(1)}px`);
       stationSliderPill.style.setProperty("--pill-color", blendedColor);
 
@@ -4070,11 +4091,11 @@
       const btns = Array.from(stationsGrid.querySelectorAll(".station-btn"));
       if (btns.length === 0) return;
 
-      const btnW = btns[0].offsetWidth;
+      const side = Math.min(btns[0].offsetWidth, btns[0].offsetHeight) || btns[0].offsetWidth;
       const minX = btns[0].offsetLeft;
       const maxX = btns[btns.length - 1].offsetLeft;
       const relX = getPointerGridRelX(clientX);
-      const clampedX = Math.max(minX, Math.min(maxX, relX - btnW / 2));
+      const clampedX = Math.max(minX, Math.min(maxX, relX - side / 2));
 
       let segIdx = 0;
       for (let i = 0; i < btns.length - 1; i++) {
