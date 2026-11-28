@@ -327,10 +327,6 @@
         border-radius: clamp(13px, 2vh, 19px) !important;
       }
 
-      .jump-bar {
-        margin-bottom: clamp(6px, 1.4vh, 14px) !important;
-      }
-
       .live-jump-btn svg {
         width: clamp(56px, min(9.5vh, 6.2vw), 84px) !important;
         height: clamp(26px, min(4.4vh, 3.1vw), 40px) !important;
@@ -1161,24 +1157,10 @@
     }
 
     /* Barra de salts intel·ligents a l'hora en punt i inici de programa */
-    .jump-bar {
+    .time-actions {
       display: flex;
       align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      width: 100%;
-      margin-bottom: clamp(6px, 1.2vh, 10px);
-    }
-
-    .jump-group {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      flex-wrap: nowrap;
-    }
-
-    .jump-group.prev-jump-group {
-      margin-right: auto;
+      gap: 5px;
     }
 
     .jump-pill {
@@ -1323,10 +1305,7 @@
         margin-bottom: 6px !important;
       }
       .time-labels {
-        margin-bottom: 4px !important;
-      }
-      .jump-bar {
-        margin-bottom: 4px !important;
+        margin-bottom: 6px !important;
       }
       .jump-pill {
         padding: 2.5px 6px !important;
@@ -1493,35 +1472,7 @@
             </svg>
             <span id="listeningClock" class="clock-time-wrap"><span class="clock-digits" id="clockHours">--</span><span class="clock-sep">:</span><span class="clock-digits" id="clockMinutes">--</span><span class="clock-sep">:</span><span class="clock-digits" id="clockSeconds">--</span></span>
           </div>
-          <button class="live-jump-btn" id="liveJumpBtn" aria-label="Tornar al directe">
-            <svg width="64" height="30" viewBox="0 0 68 34" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M28 11H13.5C8.8 11 5 14.8 5 19.5C5 24.2 8.8 28 13.5 28H16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M21 5.5L27 11L21 16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M26.5 5.5L32.5 11L26.5 16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-              <text x="42.5" y="28" fill="currentColor" font-family="var(--font-main)" font-weight="400" font-size="13" text-anchor="middle">directe</text>
-            </svg>
-          </button>
-        </div>
-
-        <!-- Barra de salts intel·ligents a l'hora en punt i inici de programa -->
-        <div class="jump-bar" id="jumpBar">
-          <div class="jump-group prev-jump-group is-hidden" id="prevJumpGroup">
-            <button class="jump-pill" id="prevHourJumpBtn" aria-label="Anar a l'hora en punt anterior">
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                <path d="M3 3v5h5"></path>
-              </svg>
-              <span id="prevHourLabel">Hora anterior</span>
-            </button>
-            <button class="jump-pill is-hidden" id="prevProgramJumpBtn" aria-label="Anar a l'inici del programa anterior">
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M8 5.14v13.72a1 1 0 0 0 1.55.83l10.28-6.86a1 1 0 0 0 0-1.66L9.55 4.31A1 1 0 0 0 8 5.14z"></path>
-              </svg>
-              <span id="prevProgramLabel">Inici anterior</span>
-            </button>
-          </div>
-
-          <div class="jump-group current-jump-group" id="currentJumpGroup">
+          <div class="time-actions">
             <button class="jump-pill" id="hourJumpBtn" aria-label="Anar a l'hora en punt">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
@@ -1534,6 +1485,14 @@
                 <path d="M8 5.14v13.72a1 1 0 0 0 1.55.83l10.28-6.86a1 1 0 0 0 0-1.66L9.55 4.31A1 1 0 0 0 8 5.14z"></path>
               </svg>
               <span id="programJumpLabel">Inici</span>
+            </button>
+            <button class="live-jump-btn" id="liveJumpBtn" aria-label="Tornar al directe">
+              <svg width="64" height="30" viewBox="0 0 68 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M28 11H13.5C8.8 11 5 14.8 5 19.5C5 24.2 8.8 28 13.5 28H16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M21 5.5L27 11L21 16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M26.5 5.5L32.5 11L26.5 16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="42.5" y="28" fill="currentColor" font-family="var(--font-main)" font-weight="400" font-size="13" text-anchor="middle">directe</text>
+              </svg>
             </button>
           </div>
         </div>
@@ -1680,12 +1639,6 @@
     const scrubberWrap = document.getElementById("scrubberWrap");
     const lagTag = document.getElementById("lagTag");
     const liveJumpBtn = document.getElementById("liveJumpBtn");
-    const jumpBar = document.getElementById("jumpBar");
-    const prevJumpGroup = document.getElementById("prevJumpGroup");
-    const prevHourJumpBtn = document.getElementById("prevHourJumpBtn");
-    const prevHourLabel = document.getElementById("prevHourLabel");
-    const prevProgramJumpBtn = document.getElementById("prevProgramJumpBtn");
-    const prevProgramLabel = document.getElementById("prevProgramLabel");
     const hourJumpBtn = document.getElementById("hourJumpBtn");
     const hourJumpLabel = document.getElementById("hourJumpLabel");
     const programJumpBtn = document.getElementById("programJumpBtn");
@@ -2792,17 +2745,6 @@
       return getLiveEmissionMs() - (currentLagSeconds * 1000);
     }
 
-    function computeTargetHourMs(liveEmissionMs) {
-      const d = new Date(liveEmissionMs);
-      if (currentStation === "catinfo") {
-        const mins = d.getMinutes();
-        d.setMinutes(mins >= 30 ? 30 : 0, 0, 0);
-        return d.getTime();
-      }
-      d.setMinutes(0, 0, 0);
-      return d.getTime();
-    }
-
     function getProgramStartOffsetSeconds(station, programTitle) {
       if (station !== "catradio" && station !== "digital") return 0;
       const title = (programTitle || "").toLowerCase().trim();
@@ -2815,37 +2757,61 @@
       return 330; // 5 min 30s mitjana estàndard de graella
     }
 
-    function computeTargetProgramMs(liveEmissionMs) {
-      const curHourMs = computeTargetHourMs(liveEmissionMs);
-      const progTitle = liveChannelData?.programTitle || liveChannelData?.title || "";
-      const offsetSec = liveChannelData?.programStartOffsetSec ?? getProgramStartOffsetSeconds(currentStation, progTitle);
-      return curHourMs + (offsetSec * 1000);
-    }
-
-    function computeTargetPrevHourMs(curHourMs) {
-      const d = new Date(curHourMs);
-      if (currentStation === "catinfo") {
-        d.setMinutes(d.getMinutes() - 30);
+    function computeActiveHourTarget(listeningMs, liveEmissionMs, earliestBufferMs) {
+      const isCatInfo = currentStation === "catinfo";
+      const d = new Date(listeningMs);
+      if (isCatInfo) {
+        const mins = d.getMinutes();
+        d.setMinutes(mins >= 30 ? 30 : 0, 0, 0);
       } else {
-        d.setHours(d.getHours() - 1);
+        d.setMinutes(0, 0, 0);
       }
-      return d.getTime();
-    }
+      const slotHourMs = d.getTime();
 
-    function computeTargetPrevProgramMs(curHourMs) {
-      const prevHourMs = computeTargetPrevHourMs(curHourMs);
-      let offsetSec = getProgramStartOffsetSeconds(currentStation, "");
-      if (Array.isArray(liveChannelData?.schedule) && liveChannelData.schedule.length > 0) {
-        const pItem = liveChannelData.schedule.find(item => {
-          const s = item.startMs || 0;
-          const e = item.endMs || (s + 3600000);
-          return s <= (prevHourMs + 300000) && e > prevHourMs;
-        });
-        if (pItem) {
-          offsetSec = getProgramStartOffsetSeconds(currentStation, pItem.title || "");
+      // Si l'usuari ja es troba a l'hora en punt d'aquesta franja (a menys de 45s de l'inici),
+      // prémer de nou "Hora en punt" li permet saltar a la franja anterior (-1h o -30m)
+      if (Math.abs(listeningMs - slotHourMs) < 45 * 1000) {
+        const prevSlotDate = new Date(slotHourMs);
+        if (isCatInfo) {
+          prevSlotDate.setMinutes(prevSlotDate.getMinutes() - 30);
+        } else {
+          prevSlotDate.setHours(prevSlotDate.getHours() - 1);
+        }
+        if (!earliestBufferMs || prevSlotDate.getTime() >= earliestBufferMs + 15000) {
+          return prevSlotDate;
         }
       }
-      return prevHourMs + (offsetSec * 1000);
+      return d;
+    }
+
+    function computeActiveProgramStartTarget(listeningMs, liveEmissionMs) {
+      const isCatInfo = currentStation === "catinfo";
+      const d = new Date(listeningMs);
+      if (isCatInfo) {
+        const mins = d.getMinutes();
+        d.setMinutes(mins >= 30 ? 30 : 0, 0, 0);
+      } else {
+        d.setMinutes(0, 0, 0);
+      }
+      const slotHourMs = d.getTime();
+
+      let offsetSec = 0;
+      if (Array.isArray(liveChannelData?.schedule) && liveChannelData.schedule.length > 0) {
+        const item = liveChannelData.schedule.find(p => {
+          const s = p.startMs || 0;
+          const e = p.endMs || (s + 3600000);
+          return s <= (slotHourMs + 300000) && e > slotHourMs;
+        });
+        if (item) {
+          offsetSec = getProgramStartOffsetSeconds(currentStation, item.title || "");
+        }
+      }
+      if (!offsetSec) {
+        const curProgTitle = liveChannelData?.programTitle || liveChannelData?.title || "";
+        offsetSec = liveChannelData?.programStartOffsetSec ?? getProgramStartOffsetSeconds(currentStation, curProgTitle);
+      }
+
+      return new Date(slotHourMs + (offsetSec * 1000));
     }
 
     function updateThumbBubblePosition(pctNumber) {
@@ -3033,105 +2999,8 @@
       const isCatInfo = currentStation === "catinfo";
       const isCatRadioOrDigital = currentStation === "catradio" || currentStation === "digital";
 
-      const curHourMs = computeTargetHourMs(liveEmissionMs);
-      const curProgMs = computeTargetProgramMs(liveEmissionMs);
-      const prevHourMs = computeTargetPrevHourMs(curHourMs);
-      const prevProgMs = computeTargetPrevProgramMs(curHourMs);
-
       const maxWindowSpan = getDvrWindowSeconds(range);
       const earliestBufferMs = liveEmissionMs - (maxWindowSpan * 1000);
-      const isPrevHourInWindow = isTimeshift && (prevHourMs >= earliestBufferMs + 15000);
-      const isPrevProgInWindow = isTimeshift && (prevProgMs >= earliestBufferMs + 15000);
-
-      // 1. Botó "Hora en punt" (franja actual)
-      if (hourJumpBtn) {
-        if (!isTimeshift) {
-          hourJumpBtn.classList.add("is-hidden");
-        } else {
-          hourJumpBtn.classList.remove("is-hidden");
-          const label = isCatInfo ? "Última roda" : "Hora en punt";
-          if (hourJumpLabel) hourJumpLabel.textContent = label;
-          const curHourDate = new Date(curHourMs);
-          const timeStr = curHourDate.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
-          hourJumpBtn.title = `Anar a ${label.toLowerCase()} (${timeStr})`;
-          hourJumpBtn.setAttribute("aria-label", hourJumpBtn.title);
-        }
-      }
-
-      // 2. Botó "Inici" (franja actual)
-      if (programJumpBtn) {
-        const curProgTitle = liveChannelData?.programTitle || liveChannelData?.title || "";
-        const curOffsetSec = liveChannelData?.programStartOffsetSec ?? getProgramStartOffsetSeconds(currentStation, curProgTitle);
-        const hasSeparateBulletin = isCatRadioOrDigital && curOffsetSec > 0;
-
-        if (!isTimeshift || !hasSeparateBulletin) {
-          programJumpBtn.classList.add("is-hidden");
-        } else {
-          programJumpBtn.classList.remove("is-hidden");
-          const hasStartedInLive = liveEmissionMs >= curProgMs;
-          const isBehindLive = currentLagSeconds > (curOffsetSec + 15);
-          const canJump = hasStartedInLive || isBehindLive;
-
-          programJumpBtn.classList.toggle("is-disabled", !canJump);
-          if (programJumpLabel) programJumpLabel.textContent = "Inici";
-          const mStr = String(new Date(curProgMs).getMinutes()).padStart(2, "0");
-          const sStr = String(new Date(curProgMs).getSeconds()).padStart(2, "0");
-          const tooltip = canJump
-            ? `Saltar butlletí i anar a l'inici del programa (:00+${mStr}:${sStr})`
-            : `El programa començarà a les :00+${mStr}:${sStr} (en antena: butlletí)`;
-          programJumpBtn.title = tooltip;
-          programJumpBtn.setAttribute("aria-label", tooltip);
-        }
-      }
-
-      // 3. Grup de la franja anterior (si és disponible al buffer de 2h)
-      if (prevJumpGroup) {
-        if (!isTimeshift || !isPrevHourInWindow) {
-          prevJumpGroup.classList.add("is-hidden");
-        } else {
-          prevJumpGroup.classList.remove("is-hidden");
-
-          if (prevHourJumpBtn) {
-            const prevLabel = isCatInfo ? "Roda anterior" : "Hora anterior";
-            if (prevHourLabel) prevHourLabel.textContent = prevLabel;
-            const prevHourDate = new Date(prevHourMs);
-            const prevTimeStr = prevHourDate.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
-            prevHourJumpBtn.title = `Anar a l'hora en punt anterior (${prevTimeStr})`;
-            prevHourJumpBtn.setAttribute("aria-label", prevHourJumpBtn.title);
-          }
-
-          if (prevProgramJumpBtn) {
-            let prevProgOffsetSec = 0;
-            let prevProgTitle = "";
-            if (Array.isArray(liveChannelData?.schedule) && liveChannelData.schedule.length > 0) {
-              const pItem = liveChannelData.schedule.find(item => {
-                const s = item.startMs || 0;
-                const e = item.endMs || (s + 3600000);
-                return s <= (prevHourMs + 300000) && e > prevHourMs;
-              });
-              if (pItem) {
-                prevProgTitle = pItem.title || "";
-                prevProgOffsetSec = getProgramStartOffsetSeconds(currentStation, prevProgTitle);
-              }
-            } else {
-              prevProgOffsetSec = getProgramStartOffsetSeconds(currentStation, "");
-            }
-            const hasPrevSeparateBulletin = isCatRadioOrDigital && prevProgOffsetSec > 0;
-
-            if (!hasPrevSeparateBulletin || !isPrevProgInWindow) {
-              prevProgramJumpBtn.classList.add("is-hidden");
-            } else {
-              prevProgramJumpBtn.classList.remove("is-hidden");
-              if (prevProgramLabel) prevProgramLabel.textContent = "Inici anterior";
-              const pMStr = String(new Date(prevProgMs).getMinutes()).padStart(2, "0");
-              const pSStr = String(new Date(prevProgMs).getSeconds()).padStart(2, "0");
-              const prevTooltip = `Anar a l'inici del programa anterior (:00+${pMStr}:${pSStr})${prevProgTitle ? ` (${prevProgTitle})` : ""}`;
-              prevProgramJumpBtn.title = prevTooltip;
-              prevProgramJumpBtn.setAttribute("aria-label", prevTooltip);
-            }
-          }
-        }
-      }
 
       const emissionTimestamp = (pendingHourJumpTargetDateMs !== null)
         ? pendingHourJumpTargetDateMs
@@ -3139,6 +3008,63 @@
           ? pausedAtEmissionMs
           : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs()));
       const emissionDate = new Date(emissionTimestamp);
+
+      const targetHourDate = computeActiveHourTarget(emissionTimestamp, liveEmissionMs, earliestBufferMs);
+      const targetHourMs = targetHourDate.getTime();
+      const targetProgDate = computeActiveProgramStartTarget(emissionTimestamp, liveEmissionMs);
+      const targetProgMs = targetProgDate.getTime();
+
+      // 1. Botó "Hora en punt" (només text "Hora en punt", o "Última roda" a 3CatInfo)
+      if (hourJumpBtn) {
+        if (!isTimeshift) {
+          hourJumpBtn.classList.add("is-hidden");
+        } else {
+          hourJumpBtn.classList.remove("is-hidden");
+          const label = isCatInfo ? "Última roda" : "Hora en punt";
+          if (hourJumpLabel) hourJumpLabel.textContent = label;
+          const timeStr = targetHourDate.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
+          const isTargetingPrevHour = (liveEmissionMs - targetHourMs) > 3600 * 1000;
+          const hint = isTargetingPrevHour
+            ? `Anar a l'hora anterior (${timeStr})`
+            : `Anar a ${label.toLowerCase()} (${timeStr})`;
+          hourJumpBtn.title = hint;
+          hourJumpBtn.setAttribute("aria-label", hint);
+        }
+      }
+
+      // 2. Botó "Inici" (només text "Inici", visible si hi ha butlletí separat)
+      if (programJumpBtn) {
+        const slotHourMs = (function() {
+          const d = new Date(emissionTimestamp);
+          if (isCatInfo) {
+            d.setMinutes(d.getMinutes() >= 30 ? 30 : 0, 0, 0);
+          } else {
+            d.setMinutes(0, 0, 0);
+          }
+          return d.getTime();
+        })();
+        const slotOffsetSec = Math.max(0, Math.round((targetProgMs - slotHourMs) / 1000));
+        const hasSeparateBulletin = isCatRadioOrDigital && slotOffsetSec > 0;
+
+        if (!isTimeshift || !hasSeparateBulletin) {
+          programJumpBtn.classList.add("is-hidden");
+        } else {
+          programJumpBtn.classList.remove("is-hidden");
+          const hasStartedInLive = liveEmissionMs >= targetProgMs;
+          const isBehindLive = currentLagSeconds > (slotOffsetSec + 15);
+          const canJump = hasStartedInLive || isBehindLive;
+
+          programJumpBtn.classList.toggle("is-disabled", !canJump);
+          if (programJumpLabel) programJumpLabel.textContent = "Inici";
+          const mStr = String(targetProgDate.getMinutes()).padStart(2, "0");
+          const sStr = String(targetProgDate.getSeconds()).padStart(2, "0");
+          const tooltip = canJump
+            ? `Saltar butlletí i anar a l'inici del programa (:00+${mStr}:${sStr})`
+            : `El programa començarà a les :00+${mStr}:${sStr} (en antena: butlletí)`;
+          programJumpBtn.title = tooltip;
+          programJumpBtn.setAttribute("aria-label", tooltip);
+        }
+      }
       updateListeningClockDisplay(emissionDate);
       updateAnalogClockHands(emissionDate, clockHourHand, clockMinuteHand);
       updateProgramForTimestamp(emissionTimestamp, lagSeconds > 15);
@@ -3729,41 +3655,38 @@
       }
     }
 
-    // 1. Saltar a l'hora en punt de la franja actual (o inici d'última roda a 3CatInfo)
+    // 1. Saltar a l'hora en punt (o a la franja anterior si ja s'és a l'hora en punt)
     if (hourJumpBtn) {
       hourJumpBtn.addEventListener("click", () => {
+        const range = getSeekableRange();
         const liveEmissionMs = getLiveEmissionMs();
-        const curHourMs = computeTargetHourMs(liveEmissionMs) - 150;
-        jumpToTimestamp(curHourMs, "back", hourJumpBtn);
+        const maxWindowSpan = getDvrWindowSeconds(range);
+        const earliestBufferMs = liveEmissionMs - (maxWindowSpan * 1000);
+        const listeningMs = (pendingHourJumpTargetDateMs !== null)
+          ? pendingHourJumpTargetDateMs
+          : ((pausedAtEmissionMs !== null && !isPlaying)
+            ? pausedAtEmissionMs
+            : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs()));
+        const targetHourDate = computeActiveHourTarget(listeningMs, liveEmissionMs, earliestBufferMs);
+        const targetHourMs = targetHourDate.getTime() - 150;
+        const dir = targetHourMs < listeningMs ? "back" : "fwd";
+        jumpToTimestamp(targetHourMs, dir, hourJumpBtn);
       });
     }
 
-    // 2. Saltar a l'inici del programa de la franja actual (després del butlletí)
+    // 2. Saltar a l'inici del programa de la franja que s'està escoltant (després del butlletí)
     if (programJumpBtn) {
       programJumpBtn.addEventListener("click", () => {
         const liveEmissionMs = getLiveEmissionMs();
-        const curProgMs = computeTargetProgramMs(liveEmissionMs) - 150;
-        jumpToTimestamp(curProgMs, "fwd", programJumpBtn);
-      });
-    }
-
-    // 3. Saltar a l'hora en punt de la franja anterior (-1h o -30m)
-    if (prevHourJumpBtn) {
-      prevHourJumpBtn.addEventListener("click", () => {
-        const liveEmissionMs = getLiveEmissionMs();
-        const curHourMs = computeTargetHourMs(liveEmissionMs);
-        const prevHourMs = computeTargetPrevHourMs(curHourMs) - 150;
-        jumpToTimestamp(prevHourMs, "back", prevHourJumpBtn);
-      });
-    }
-
-    // 4. Saltar a l'inici del programa de la franja anterior
-    if (prevProgramJumpBtn) {
-      prevProgramJumpBtn.addEventListener("click", () => {
-        const liveEmissionMs = getLiveEmissionMs();
-        const curHourMs = computeTargetHourMs(liveEmissionMs);
-        const prevProgMs = computeTargetPrevProgramMs(curHourMs) - 150;
-        jumpToTimestamp(prevProgMs, "back", prevProgramJumpBtn);
+        const listeningMs = (pendingHourJumpTargetDateMs !== null)
+          ? pendingHourJumpTargetDateMs
+          : ((pausedAtEmissionMs !== null && !isPlaying)
+            ? pausedAtEmissionMs
+            : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs()));
+        const targetProgDate = computeActiveProgramStartTarget(listeningMs, liveEmissionMs);
+        const targetProgMs = targetProgDate.getTime() - 150;
+        const dir = targetProgMs < listeningMs ? "back" : "fwd";
+        jumpToTimestamp(targetProgMs, dir, programJumpBtn);
       });
     }
 
