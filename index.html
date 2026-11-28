@@ -831,7 +831,7 @@
         filter: blur(0px);
       }
       45% {
-        filter: blur(14px);
+        filter: blur(2.8px);
       }
       100% {
         filter: blur(0px);
@@ -991,14 +991,15 @@
       line-height: 1.35;
       max-height: 0;
       opacity: 0;
-      overflow: hidden; /* Evita qualsevol salt sobtat en canviar a/des d'iCat */
-      transform: translateY(4px);
+      overflow: hidden;
+      transform: translateY(-2px);
       pointer-events: none;
+      will-change: max-height, opacity, transform;
       transition:
-        max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        margin 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        max-height 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.22s ease,
+        transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+        margin 0.32s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .program-context.is-visible {
@@ -1006,6 +1007,11 @@
       max-height: 28px;
       opacity: 0.9;
       transform: translateY(0);
+      transition:
+        max-height 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.5s ease 0.12s,
+        transform 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+        margin 0.65s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .next-pill {
@@ -1961,8 +1967,8 @@
           artworkTrack.classList.add("is-dragging");
           artworkTrack.classList.add("is-sliding");
           const fractional = Math.abs(safeIdx - targetIdx);
-          const dragBlur = allowBlur ? Math.round(fractional * 2 * 14) : 0;
-          artworkTrack.style.filter = dragBlur > 0.5 ? `blur(${dragBlur}px)` : "none";
+          const dragBlur = allowBlur ? Number((fractional * 2 * 2.8).toFixed(1)) : 0;
+          artworkTrack.style.filter = dragBlur > 0.3 ? `blur(${dragBlur}px)` : "none";
         } else {
           artworkTrack.classList.remove("is-dragging");
           artworkTrack.classList.remove("is-sliding");
@@ -2507,6 +2513,7 @@
     let artworkTransitionTimer = null;
     let textTransitionTimer = null;
     let programContextClearTimer = null;
+    let programContextShowTimer = null;
     let isAppReady = false;
 
     function applyArtworkCrossfade(targetStationOrSrc, newSrcOrFallback, isFallbackLogoOrDur, durationSecOrNull) {
@@ -2792,6 +2799,10 @@
       programTitle.textContent = st.name;
       programHost.textContent = defaultSubtitle;
       if (programContext) {
+        if (programContextShowTimer) {
+          clearTimeout(programContextShowTimer);
+          programContextShowTimer = null;
+        }
         programContext.textContent = "";
         programContext.classList.remove("is-visible");
       }
@@ -2939,10 +2950,11 @@
 
       // Només mostrem "A continuació" quan s'està reproduint activament, no s'està fent scrub ni arrossegant el selector d'emissores
       const isStationDragging = Boolean(stationDragState);
-      const visibleNext = (isPlaying && !isScrubbing && !isStationDragging && !isSwitchingStation) ? chosen.next : "";
+      const isArtworkSwiping = Boolean(artworkSwipeState && artworkSwipeState.hasMoved);
+      const visibleNext = (isPlaying && !isScrubbing && !isStationDragging && !isArtworkSwiping && !isSwitchingStation) ? chosen.next : "";
 
-      // El programa sota la cançó es mostra sempre que hi hagi context i no s'estigui arrossegant el selector d'emissores
-      const visibleProgramContext = (chosen.programContext && !isStationDragging)
+      // El programa sota la cançó es mostra sempre que hi hagi context, s'estigui a iCat i no s'estigui lliscant ni arrossegant
+      const visibleProgramContext = (chosen.programContext && currentStation === "icat" && !isStationDragging && !isArtworkSwiping)
         ? chosen.programContext
         : "";
 
@@ -2958,17 +2970,44 @@
             clearTimeout(programContextClearTimer);
             programContextClearTimer = null;
           }
-          programContext.textContent = visibleProgramContext;
-          programContext.classList.add("is-visible");
-        } else if (programContext.classList.contains("is-visible")) {
-          programContext.classList.remove("is-visible");
-          if (programContextClearTimer) clearTimeout(programContextClearTimer);
-          programContextClearTimer = setTimeout(() => {
-            if (!programContext.classList.contains("is-visible")) {
-              programContext.textContent = "";
+          const timeSinceSwitch = Date.now() - lastStationSwitchTimestamp;
+          const delayRemaining = Math.max(0, 500 - timeSinceSwitch);
+
+          if (delayRemaining > 0 && !programContext.classList.contains("is-visible")) {
+            // El salt de la 3a línia d'iCat s'evita esperant 500ms un cop l'usuari ja és a iCat
+            if (programContextShowTimer) clearTimeout(programContextShowTimer);
+            programContextShowTimer = setTimeout(() => {
+              programContextShowTimer = null;
+              if (currentStation === "icat" && !stationDragState && !(artworkSwipeState && artworkSwipeState.hasMoved)) {
+                programContext.textContent = visibleProgramContext;
+                programContext.classList.add("is-visible");
+              }
+            }, delayRemaining);
+          } else {
+            if (programContextShowTimer) {
+              clearTimeout(programContextShowTimer);
+              programContextShowTimer = null;
             }
-            programContextClearTimer = null;
-          }, 450);
+            programContext.textContent = visibleProgramContext;
+            programContext.classList.add("is-visible");
+          }
+        } else {
+          if (programContextShowTimer) {
+            clearTimeout(programContextShowTimer);
+            programContextShowTimer = null;
+          }
+          if (programContext.classList.contains("is-visible")) {
+            programContext.classList.remove("is-visible");
+            if (programContextClearTimer) clearTimeout(programContextClearTimer);
+            programContextClearTimer = setTimeout(() => {
+              if (!programContext.classList.contains("is-visible")) {
+                programContext.textContent = "";
+              }
+              programContextClearTimer = null;
+            }, 350);
+          } else {
+            programContext.textContent = "";
+          }
         }
       }
 
@@ -4153,6 +4192,14 @@
 
       if (changedStation) {
         lastStationSwitchTimestamp = Date.now();
+        if (programContextShowTimer) {
+          clearTimeout(programContextShowTimer);
+          programContextShowTimer = null;
+        }
+        if (newId !== "icat" && programContext) {
+          programContext.classList.remove("is-visible");
+          programContext.textContent = "";
+        }
         pendingHourJumpTargetDateMs = null;
         setNextPillVisible(false);
         currentLagSeconds = 0;
@@ -4285,6 +4332,13 @@
         const dist = Math.hypot(e.clientX - stationDragState.startX, e.clientY - stationDragState.startY);
         if (!stationDragState.hasMoved && dist > 4) {
           stationDragState.hasMoved = true;
+          if (programContext && programContext.classList.contains("is-visible")) {
+            programContext.classList.remove("is-visible");
+          }
+          if (programContextShowTimer) {
+            clearTimeout(programContextShowTimer);
+            programContextShowTimer = null;
+          }
         }
         if (stationDragState.hasMoved) {
           updateStationDragAtPosition(e.clientX, e.clientY);
@@ -4316,6 +4370,9 @@
           lastCommittedStation = currentStation;
           fetchLiveProgramMetadata();
           startPlayback(true);
+        } else if (wasDragged) {
+          lastStationSwitchTimestamp = Date.now();
+          updateDvrClockUI();
         }
       };
 
@@ -4350,6 +4407,13 @@
         if (!artworkSwipeState.hasMoved) {
           if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
             artworkSwipeState.hasMoved = true;
+            if (programContext && programContext.classList.contains("is-visible")) {
+              programContext.classList.remove("is-visible");
+            }
+            if (programContextShowTimer) {
+              clearTimeout(programContextShowTimer);
+              programContextShowTimer = null;
+            }
           } else if (Math.abs(dy) > 10) {
             artworkSwipeState = null;
             return;
@@ -4400,7 +4464,9 @@
           lastCommittedStation = targetStation;
           applyStationThemeAndMetadata(targetStation, true);
         } else {
+          lastStationSwitchTimestamp = Date.now();
           updateStationPillToCurrent();
+          updateDvrClockUI();
         }
       };
 
