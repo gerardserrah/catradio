@@ -615,6 +615,12 @@
       align-items: center;
     }
 
+    @property --pill-color {
+      syntax: '<color>';
+      inherits: true;
+      initial-value: #FFD100;
+    }
+
     .station-slider-pill {
       position: absolute;
       top: 0;
@@ -630,13 +636,13 @@
       transform: translate3d(var(--pill-x, 0px), var(--pill-y, 0px), 0);
       will-change: transform, background-color, border-color;
       transition:
-        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 0.24s ease,
-        border-color 0.24s ease;
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.22s ease,
+        border-color 0.22s ease;
     }
 
     .station-slider-pill.is-dragging {
-      transition: none;
+      transition: none !important;
     }
 
     .station-btn {
@@ -2111,12 +2117,28 @@
       const relX = Math.round(rect.left - gridRect.left);
       const relY = Math.round(rect.top - gridRect.top);
 
-      stationSliderPill.classList.remove("is-dragging");
+      if (!animated) {
+        stationSliderPill.classList.add("is-dragging");
+      } else {
+        stationSliderPill.classList.remove("is-dragging");
+      }
+
+      stationSliderPill.style.width = `${side}px`;
+      stationSliderPill.style.height = `${side}px`;
+      stationSliderPill.style.transform = `translate3d(${relX}px, ${relY}px, 0)`;
+      stationSliderPill.style.backgroundColor = STREAMS[currentStation].accent;
+      stationSliderPill.style.borderColor = STREAMS[currentStation].accent;
+
       stationSliderPill.style.setProperty("--pill-w", `${side}px`);
       stationSliderPill.style.setProperty("--pill-h", `${side}px`);
       stationSliderPill.style.setProperty("--pill-x", `${relX}px`);
       stationSliderPill.style.setProperty("--pill-y", `${relY}px`);
       stationSliderPill.style.setProperty("--pill-color", STREAMS[currentStation].accent);
+
+      if (!animated) {
+        void stationSliderPill.offsetWidth;
+        stationSliderPill.classList.remove("is-dragging");
+      }
 
       const stIdx = STATION_KEYS.indexOf(currentStation);
       setArtworkCarouselPosition(stIdx >= 0 ? stIdx : 0, animated, allowBlur);
@@ -4223,7 +4245,7 @@
       if (shouldStartAudio) {
         lastStationSwitchTimestamp = Date.now();
         setNextPillVisible(false);
-        updateStationPillToCurrent();
+        updateStationPillToCurrent(true, true);
         fetchLiveProgramMetadata();
         startPlayback(true);
       }
@@ -4267,6 +4289,11 @@
       );
 
       stationSliderPill.classList.add("is-dragging");
+      stationSliderPill.style.width = `${side}px`;
+      stationSliderPill.style.height = `${side}px`;
+      stationSliderPill.style.transform = `translate3d(${pillX.toFixed(1)}px, ${relY}px, 0)`;
+      stationSliderPill.style.backgroundColor = blendedColor;
+      stationSliderPill.style.borderColor = blendedColor;
       stationSliderPill.style.setProperty("--pill-w", `${side}px`);
       stationSliderPill.style.setProperty("--pill-h", `${side}px`);
       stationSliderPill.style.setProperty("--pill-x", `${pillX.toFixed(1)}px`);
@@ -4358,12 +4385,12 @@
             lastCommittedStation = tappedId;
             applyStationThemeAndMetadata(tappedId, true);
           } else {
-            updateStationPillToCurrent();
+            updateStationPillToCurrent(true, false);
           }
           return;
         }
 
-        updateStationPillToCurrent();
+        updateStationPillToCurrent(true, false);
         if (currentStation !== lastCommittedStation) {
           lastStationSwitchTimestamp = Date.now();
           setNextPillVisible(false);
@@ -4465,7 +4492,7 @@
           applyStationThemeAndMetadata(targetStation, true);
         } else {
           lastStationSwitchTimestamp = Date.now();
-          updateStationPillToCurrent();
+          updateStationPillToCurrent(true, false);
           updateDvrClockUI();
         }
       };
