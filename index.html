@@ -326,7 +326,7 @@
 
       .program-context.is-visible {
         margin-top: 3px !important;
-        max-height: 28px !important;
+        max-height: 24px !important;
       }
 
       .next-pill {
@@ -496,7 +496,7 @@
 
       .program-context.is-visible {
         margin-top: 1px !important;
-        max-height: 20px !important;
+        max-height: 18px !important;
       }
 
       .top-bar {
@@ -1009,24 +1009,26 @@
       overflow: hidden;
       transform: translateY(-2px);
       pointer-events: none;
-      will-change: max-height, opacity, transform;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      will-change: max-height, opacity, transform, margin;
       transition:
-        max-height 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-        opacity 0.22s ease,
-        transform 0.32s cubic-bezier(0.4, 0, 0.2, 1),
-        margin 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+        max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.25s ease,
+        transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+        margin 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .program-context.is-visible {
       margin-top: 4px;
-      max-height: 28px;
+      max-height: 22px;
       opacity: 0.9;
       transform: translateY(0);
       transition:
-        max-height 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-        opacity 0.5s ease 0.12s,
-        transform 0.65s cubic-bezier(0.16, 1, 0.3, 1),
-        margin 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+        max-height 0.92s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.75s ease 0.16s,
+        transform 0.92s cubic-bezier(0.4, 0, 0.2, 1),
+        margin 0.92s cubic-bezier(0.4, 0, 0.2, 1);
     }
 
     .next-pill {
@@ -3024,10 +3026,10 @@
             programContextClearTimer = null;
           }
           const timeSinceSwitch = Date.now() - lastStationSwitchTimestamp;
-          const delayRemaining = Math.max(0, 500 - timeSinceSwitch);
+          const delayRemaining = Math.max(0, 620 - timeSinceSwitch);
 
           if (delayRemaining > 0 && !programContext.classList.contains("is-visible")) {
-            // El salt de la 3a línia d'iCat s'evita esperant 500ms un cop l'usuari ja és a iCat
+            // El salt de la 3a línia d'iCat s'evita esperant que el lliscament del carrusel hagi frenat del tot (620ms)
             if (programContextShowTimer) clearTimeout(programContextShowTimer);
             programContextShowTimer = setTimeout(() => {
               programContextShowTimer = null;
@@ -3057,7 +3059,7 @@
                 programContext.textContent = "";
               }
               programContextClearTimer = null;
-            }, 350);
+            }, 420);
           } else {
             programContext.textContent = "";
           }
@@ -4251,7 +4253,13 @@
         }
         if (newId !== "icat" && programContext) {
           programContext.classList.remove("is-visible");
-          programContext.textContent = "";
+          if (programContextClearTimer) clearTimeout(programContextClearTimer);
+          programContextClearTimer = setTimeout(() => {
+            if (!programContext.classList.contains("is-visible")) {
+              programContext.textContent = "";
+            }
+            programContextClearTimer = null;
+          }, 420);
         }
         pendingHourJumpTargetDateMs = null;
         setNextPillVisible(false);
