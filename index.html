@@ -273,24 +273,11 @@
         background: #121212 !important;
         box-shadow: 0 clamp(16px, 3.5vh, 45px) clamp(30px, 6vh, 80px) rgba(0, 0, 0, 0.75) !important;
         border-radius: clamp(14px, 2vw, 28px) !important;
-        overflow: hidden !important; /* Es manté estrictament emmascarat a la columna esquerra a l'escriptori */
+        overflow: hidden !important;
       }
 
-      .artwork,
-      .artwork-slide,
-      .artwork-carousel-track {
+      .artwork {
         border-radius: clamp(14px, 2vw, 28px) !important;
-      }
-
-      .artwork-carousel-track {
-        --carousel-gap: 0px !important;
-        gap: 0px !important;
-        transform: translate3d(calc(-100% * var(--carousel-idx, 0)), 0, 0) !important;
-      }
-
-      .artwork-wrapper .artwork-slide {
-        box-shadow: none !important;
-        border-radius: inherit !important;
       }
 
       .artwork-wrapper.is-shrunk {
@@ -462,17 +449,6 @@
         box-shadow: 0 14px 35px rgba(0, 0, 0, 0.72) !important;
         border-radius: 14px !important;
         overflow: hidden !important;
-      }
-
-      .artwork-carousel-track {
-        --carousel-gap: 0px !important;
-        gap: 0px !important;
-        transform: translate3d(calc(-100% * var(--carousel-idx, 0)), 0, 0) !important;
-      }
-
-      .artwork-wrapper .artwork-slide {
-        box-shadow: none !important;
-        border-radius: inherit !important;
       }
 
       .program-meta-box {
@@ -786,104 +762,27 @@
       height: min(345px, 86vw, 39dvh);
       aspect-ratio: 1 / 1 !important;
       flex-shrink: 0 !important;
+      border-radius: 18px;
+      background: #121212;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
       margin-bottom: clamp(8px, 1.4vh, 14px);
-      overflow: visible; /* No emmascarat sobre si mateix: cada miniatura és una targeta sencera que entra pel costat */
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       transform: scale(1);
-      will-change: width, height, transform;
+      will-change: width, height, transform, box-shadow;
       user-select: none;
       -webkit-user-select: none;
       transition:
         width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
         height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .artwork-wrapper.is-shrunk {
       transform: scale(0.88);
-    }
-
-    .artwork-carousel-track {
-      display: flex;
-      width: 100%;
-      height: 100%;
-      position: relative;
-      --carousel-gap: clamp(16px, 4vw, 24px);
-      gap: var(--carousel-gap, 18px);
-      transform: translate3d(calc((-100% - var(--carousel-gap, 18px)) * var(--carousel-idx, 0)), 0, 0);
-      transition:
-        transform 0.54s cubic-bezier(0.16, 1, 0.3, 1),
-        filter 0.54s cubic-bezier(0.16, 1, 0.3, 1);
-      will-change: transform, filter;
-      border-radius: inherit;
-    }
-
-    .artwork-carousel-track.is-dragging {
-      transition: none !important;
-    }
-
-    @keyframes carouselSlideBlur {
-      0% {
-        filter: blur(0px);
-      }
-      35% {
-        filter: blur(2.5px);
-      }
-      100% {
-        filter: blur(0px);
-      }
-    }
-
-    .artwork-carousel-track.is-sliding-blur {
-      animation: carouselSlideBlur 0.54s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    .artwork-slide {
-      position: relative;
-      flex: 0 0 100%;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      border-radius: 18px;
-      background: #121212;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      will-change: transform, opacity, box-shadow;
-      transition:
-        opacity 0.25s ease,
-        visibility 0.25s ease,
-        box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .artwork-slide.is-current {
-      opacity: 1 !important;
-      visibility: visible !important;
-      pointer-events: auto !important;
-    }
-
-    /* Quan s'està lliscant (amb el dit o animant el canvi), totes les targetes es mostren entrant pel costat */
-    .artwork-carousel-track.is-sliding .artwork-slide,
-    .artwork-carousel-track.is-dragging .artwork-slide {
-      opacity: 1 !important;
-      visibility: visible !important;
-      pointer-events: auto !important;
-    }
-
-    /* Quan la pista està en repòs, només la targeta actual és visible, MAI les dels costats */
-    .artwork-carousel-track:not(.is-sliding):not(.is-dragging) .artwork-slide:not(.is-current) {
-      opacity: 0 !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-    }
-
-    .artwork-wrapper.is-shrunk .artwork-slide {
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
     }
 
@@ -1744,28 +1643,8 @@
     <!-- Zona central: Caràtula i títol del programa -->
     <div class="center-stage">
       <div class="artwork-wrapper is-shrunk" id="artworkWrapper">
-        <div class="artwork-carousel-track" id="artworkTrack" style="--carousel-idx: 0;">
-          <div class="artwork-slide is-current" data-station="catradio">
-            <img id="artworkPrev_catradio" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
-            <img id="artwork_catradio" class="artwork artwork-current is-loaded" src="/catradio_player.jpg" alt="Catalunya Ràdio" />
-          </div>
-          <div class="artwork-slide" data-station="digital">
-            <img id="artworkPrev_digital" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
-            <img id="artwork_digital" class="artwork artwork-current is-loaded" src="/catradio_player.jpg" alt="CatRàdio Exclusiu Digital" />
-          </div>
-          <div class="artwork-slide" data-station="catinfo">
-            <img id="artworkPrev_catinfo" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
-            <img id="artwork_catinfo" class="artwork artwork-current is-loaded" src="/catinfo_cover.png" alt="3CatInfo" />
-          </div>
-          <div class="artwork-slide" data-station="icat">
-            <img id="artworkPrev_icat" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
-            <img id="artwork_icat" class="artwork artwork-current is-logo-fallback is-loaded" src="/logos/icat.svg" alt="iCat" />
-          </div>
-          <div class="artwork-slide" data-station="catmusica">
-            <img id="artworkPrev_catmusica" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
-            <img id="artwork_catmusica" class="artwork artwork-current is-loaded" src="/catradio_player.jpg" alt="Catalunya Música" />
-          </div>
-        </div>
+        <img id="artworkPrev" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
+        <img id="artwork" class="artwork artwork-current" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="Programa" />
       </div>
       <div class="program-meta-box">
         <h1 class="program-title" id="programTitle">Catalunya Ràdio</h1>
@@ -1932,110 +1811,11 @@
         nextPill.textContent = "";
       }
     }
-    const artworkTrack = document.getElementById("artworkTrack");
+    const artworkPrev = document.getElementById("artworkPrev");
+    const artwork = document.getElementById("artwork");
     const STATION_KEYS = ["catradio", "digital", "catinfo", "icat", "catmusica"];
-    const stationArtworks = {};
-    STATION_KEYS.forEach((key) => {
-      stationArtworks[key] = {
-        slide: document.querySelector(`.artwork-slide[data-station="${key}"]`),
-        current: document.getElementById(`artwork_${key}`),
-        prev: document.getElementById(`artworkPrev_${key}`),
-        currentTarget: null,
-        loadToken: 0,
-        transitionTimer: null
-      };
-    });
-    let artworkPrev = stationArtworks.catradio?.prev;
-    let artwork = stationArtworks.catradio?.current;
-
-    let artworkSlideBlurTimer = null;
-    let artworkSlideSettleTimer = null;
-    let lastSettledCarouselIdx = -1;
     let stationDragState = null;
     let lastCommittedStation = "catradio";
-
-    function updateArtworkSlidesVisibility(activeIdx, isMoving = false) {
-      if (!artworkTrack) return;
-      const slides = artworkTrack.querySelectorAll(".artwork-slide");
-      slides.forEach((slide, idx) => {
-        const isCurr = (idx === activeIdx);
-        slide.classList.toggle("is-current", isCurr);
-        if (!isMoving && !isCurr) {
-          slide.style.opacity = "0";
-          slide.style.visibility = "hidden";
-          slide.style.pointerEvents = "none";
-        } else if (isCurr) {
-          slide.style.opacity = "1";
-          slide.style.visibility = "visible";
-          slide.style.pointerEvents = "auto";
-        } else {
-          slide.style.opacity = "";
-          slide.style.visibility = "";
-          slide.style.pointerEvents = "";
-        }
-      });
-      artworkTrack.classList.toggle("is-sliding", isMoving);
-    }
-
-    function setArtworkCarouselPosition(indexFloat, animated = true, allowBlur = true) {
-      if (!artworkTrack) return;
-      const safeIdx = Math.max(0, Math.min(STATION_KEYS.length - 1, Number(indexFloat) || 0));
-      artworkTrack.style.setProperty("--carousel-idx", safeIdx.toFixed(3));
-      const targetIdx = Math.round(safeIdx);
-      const isSameStation = (lastSettledCarouselIdx === targetIdx);
-
-      if (!animated || isSameStation || !allowBlur) {
-        artworkTrack.classList.remove("is-sliding-blur");
-        if (artworkSlideBlurTimer) {
-          clearTimeout(artworkSlideBlurTimer);
-          artworkSlideBlurTimer = null;
-        }
-        const fractional = Math.abs(safeIdx - targetIdx);
-        const isActivelyDragging = Boolean(
-          (stationDragState && stationDragState.hasMoved) ||
-          fractional > 0.01
-        );
-
-        if (!animated && isActivelyDragging) {
-          artworkTrack.classList.add("is-dragging");
-          artworkTrack.classList.add("is-sliding");
-          const dragBlur = allowBlur ? Number((fractional * 2 * 2.8).toFixed(1)) : 0;
-          artworkTrack.style.filter = dragBlur > 0.3 ? `blur(${dragBlur}px)` : "none";
-          updateArtworkSlidesVisibility(targetIdx, true);
-        } else {
-          artworkTrack.classList.remove("is-dragging");
-          artworkTrack.classList.remove("is-sliding");
-          artworkTrack.style.filter = "none";
-          updateArtworkSlidesVisibility(targetIdx, false);
-        }
-        lastSettledCarouselIdx = targetIdx;
-        return;
-      }
-
-      artworkTrack.classList.remove("is-dragging");
-      artworkTrack.classList.add("is-sliding");
-      artworkTrack.classList.remove("is-sliding-blur");
-      void artworkTrack.offsetWidth;
-      artworkTrack.classList.add("is-sliding-blur");
-
-      updateArtworkSlidesVisibility(targetIdx, true);
-      lastSettledCarouselIdx = targetIdx;
-
-      if (artworkSlideBlurTimer) clearTimeout(artworkSlideBlurTimer);
-      artworkSlideBlurTimer = setTimeout(() => {
-        artworkTrack.classList.remove("is-sliding-blur");
-        artworkTrack.style.filter = "none";
-        artworkSlideBlurTimer = null;
-      }, 540);
-
-      if (artworkSlideSettleTimer) clearTimeout(artworkSlideSettleTimer);
-      artworkSlideSettleTimer = setTimeout(() => {
-        artworkTrack.classList.remove("is-sliding");
-        artworkTrack.classList.remove("is-dragging");
-        updateArtworkSlidesVisibility(targetIdx, false);
-        artworkSlideSettleTimer = null;
-      }, 540);
-    }
     const territorialRow = document.getElementById("territorialRow");
     const territorialSelect = document.getElementById("territorialSelect");
     const timeshiftBox = document.getElementById("timeshiftBox");
@@ -2167,9 +1947,6 @@
         void stationSliderPill.offsetWidth;
         stationSliderPill.classList.remove("is-dragging");
       }
-
-      const stIdx = STATION_KEYS.indexOf(currentStation);
-      setArtworkCarouselPosition(stIdx >= 0 ? stIdx : 0, animated, allowBlur);
     }
 
     function handleViewportOrLayoutChange() {
@@ -2566,120 +2343,105 @@
     let programContextShowTimer = null;
     let isAppReady = false;
 
-    function applyArtworkCrossfade(targetStationOrSrc, newSrcOrFallback, isFallbackLogoOrDur, durationSecOrNull) {
-      let targetStation = currentStation;
-      let newSrc = targetStationOrSrc;
-      let isFallbackLogo = newSrcOrFallback;
-      let durationSec = isFallbackLogoOrDur;
-
-      if (typeof targetStationOrSrc === "string" && STATION_KEYS.includes(targetStationOrSrc)) {
-        targetStation = targetStationOrSrc;
-        newSrc = newSrcOrFallback;
-        isFallbackLogo = Boolean(isFallbackLogoOrDur);
-        durationSec = durationSecOrNull ?? 1.5;
-      }
-
-      const record = stationArtworks[targetStation];
-      if (!record || !record.current) return;
-      const slideCurrent = record.current;
-      const slidePrev = record.prev;
+    function applyArtworkCrossfade(newSrc, isFallbackLogo, durationSec = 1.5) {
+      if (!artwork) return;
 
       if (!isAppReady) {
-        slideCurrent.src = newSrc;
+        artwork.src = newSrc;
         if (isFallbackLogo) {
-          slideCurrent.classList.add("is-logo-fallback");
+          artwork.classList.add("is-logo-fallback");
         } else {
-          slideCurrent.classList.remove("is-logo-fallback");
+          artwork.classList.remove("is-logo-fallback");
         }
-        slideCurrent.style.transition = "none";
-        slideCurrent.style.opacity = isFallbackLogo ? "0.35" : "1";
-        slideCurrent.style.filter = "none";
-        slideCurrent.style.transform = "none";
-        slideCurrent.classList.add("is-loaded");
-        if (slidePrev) {
-          slidePrev.style.display = "none";
+        artwork.style.transition = "none";
+        artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
+        artwork.style.filter = "none";
+        artwork.style.transform = "none";
+        artwork.classList.add("is-loaded");
+        if (artworkPrev) {
+          artworkPrev.style.display = "none";
         }
         return;
       }
 
-      const prevSrc = slideCurrent.src;
-      const hadVisiblePrev = slideCurrent.classList.contains("is-loaded") && prevSrc && !prevSrc.startsWith("data:");
+      const prevSrc = artwork.src;
+      const hadVisiblePrev = artwork.classList.contains("is-loaded") && prevSrc && !prevSrc.startsWith("data:");
 
-      if (slidePrev && hadVisiblePrev && prevSrc !== newSrc) {
-        if (record.transitionTimer) {
-          clearTimeout(record.transitionTimer);
-          record.transitionTimer = null;
+      if (artworkPrev && hadVisiblePrev && prevSrc !== newSrc) {
+        if (artworkTransitionTimer) {
+          clearTimeout(artworkTransitionTimer);
+          artworkTransitionTimer = null;
         }
 
-        // 1. Preparem slidePrev amb la imatge que marxa
-        slidePrev.src = prevSrc;
-        slidePrev.className = slideCurrent.className;
-        slidePrev.classList.remove("is-blur-exiting");
-        slidePrev.classList.add("artwork-prev");
-        slidePrev.style.display = "block";
-        slidePrev.style.transition = "none";
-        slidePrev.style.opacity = slideCurrent.classList.contains("is-logo-fallback") ? "0.35" : "1";
-        slidePrev.style.filter = "blur(0px)";
-        slidePrev.style.transform = "scale(1)";
+        // 1. Preparem artworkPrev amb la imatge que marxa
+        artworkPrev.src = prevSrc;
+        artworkPrev.className = artwork.className;
+        artworkPrev.classList.remove("is-blur-exiting");
+        artworkPrev.classList.add("artwork-prev");
+        artworkPrev.style.display = "block";
+        artworkPrev.style.transition = "none";
+        artworkPrev.style.opacity = artwork.classList.contains("is-logo-fallback") ? "0.35" : "1";
+        artworkPrev.style.filter = "blur(0px)";
+        artworkPrev.style.transform = "scale(1)";
 
-        // 2. Preparem slideCurrent amb la imatge nova (desenfocada i transparent)
-        slideCurrent.src = newSrc;
+        // 2. Preparem artwork amb la imatge nova (desenfocada i transparent)
+        artwork.src = newSrc;
         if (isFallbackLogo) {
-          slideCurrent.classList.add("is-logo-fallback");
+          artwork.classList.add("is-logo-fallback");
         } else {
-          slideCurrent.classList.remove("is-logo-fallback");
+          artwork.classList.remove("is-logo-fallback");
         }
-        slideCurrent.classList.remove("is-loaded");
-        slideCurrent.classList.add("is-blur-entering");
-        slideCurrent.style.transition = "none";
-        slideCurrent.style.opacity = "0";
-        slideCurrent.style.filter = "blur(22px)";
-        slideCurrent.style.transform = "scale(1.04)";
+        artwork.classList.remove("is-loaded");
+        artwork.classList.add("is-blur-entering");
+        artwork.style.transition = "none";
+        artwork.style.opacity = "0";
+        artwork.style.filter = "blur(22px)";
+        artwork.style.transform = "scale(1.04)";
 
         // Forcem un cicle de renderitzat
-        void slideCurrent.offsetWidth;
-        void slidePrev.offsetWidth;
+        void artwork.offsetWidth;
+        void artworkPrev.offsetWidth;
 
         // 3. Animació de desenfocament suau i fosa creuada
         const dur = typeof durationSec === "number" ? durationSec : 1.5;
         const animCss = `opacity ${dur}s cubic-bezier(0.22, 1, 0.36, 1), filter ${dur}s cubic-bezier(0.22, 1, 0.36, 1), transform ${dur}s cubic-bezier(0.22, 1, 0.36, 1)`;
-        slidePrev.style.transition = animCss;
-        slideCurrent.style.transition = animCss;
+        artworkPrev.style.transition = animCss;
+        artwork.style.transition = animCss;
 
-        slidePrev.classList.add("is-blur-exiting");
-        slidePrev.style.opacity = "0";
-        slidePrev.style.filter = "blur(22px)";
-        slidePrev.style.transform = "scale(0.96)";
+        artworkPrev.classList.add("is-blur-exiting");
+        artworkPrev.style.opacity = "0";
+        artworkPrev.style.filter = "blur(22px)";
+        artworkPrev.style.transform = "scale(0.96)";
 
-        slideCurrent.classList.remove("is-blur-entering");
-        slideCurrent.classList.add("is-loaded");
-        slideCurrent.style.opacity = isFallbackLogo ? "0.35" : "1";
-        slideCurrent.style.filter = "blur(0px)";
-        slideCurrent.style.transform = "scale(1)";
+        artwork.classList.remove("is-blur-entering");
+        artwork.classList.add("is-loaded");
+        artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
+        artwork.style.filter = "blur(0px)";
+        artwork.style.transform = "scale(1)";
 
-        record.transitionTimer = setTimeout(() => {
-          if (slidePrev) {
-            slidePrev.style.display = "none";
-            slidePrev.classList.remove("is-blur-exiting");
-            slidePrev.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
+        artworkTransitionTimer = setTimeout(() => {
+          if (artworkPrev) {
+            artworkPrev.style.display = "none";
+            artworkPrev.classList.remove("is-blur-exiting");
+            artworkPrev.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
           }
-          record.transitionTimer = null;
+          artworkTransitionTimer = null;
         }, Math.round(dur * 1000 + 50));
       } else {
         // Primera càrrega o mateixa imatge
-        slideCurrent.src = newSrc;
+        artwork.src = newSrc;
         if (isFallbackLogo) {
-          slideCurrent.classList.add("is-logo-fallback");
+          artwork.classList.add("is-logo-fallback");
         } else {
-          slideCurrent.classList.remove("is-logo-fallback");
+          artwork.classList.remove("is-logo-fallback");
         }
-        slideCurrent.style.transition = `opacity ${Math.min(0.6, durationSec)}s cubic-bezier(0.22, 1, 0.36, 1)`;
-        slideCurrent.classList.add("is-loaded");
-        slideCurrent.style.opacity = isFallbackLogo ? "0.35" : "1";
-        slideCurrent.style.filter = "blur(0px)";
-        slideCurrent.style.transform = "scale(1)";
-        if (slidePrev) {
-          slidePrev.style.display = "none";
+        artwork.style.transition = `opacity ${Math.min(0.6, durationSec)}s cubic-bezier(0.22, 1, 0.36, 1)`;
+        artwork.classList.add("is-loaded");
+        artwork.style.opacity = isFallbackLogo ? "0.35" : "1";
+        artwork.style.filter = "blur(0px)";
+        artwork.style.transform = "scale(1)";
+        if (artworkPrev) {
+          artworkPrev.style.display = "none";
         }
       }
     }
@@ -2730,31 +2492,28 @@
       }, Math.round(halfDur * 1000));
     }
 
-    function setArtworkSafe(url, fallbackLogo, durationSec = 1.5, targetStation = currentStation) {
-      const record = stationArtworks[targetStation];
-      if (!record || !record.current) return;
-      const slideImg = record.current;
+    function setArtworkSafe(url, fallbackLogo, durationSec = 1.5) {
       const targetKey = url ? `img:${url}` : `logo:${fallbackLogo}`;
-      if (targetKey === record.currentTarget) return;
-      record.currentTarget = targetKey;
-      const token = ++record.loadToken;
+      if (targetKey === currentArtworkTarget) return;
+      currentArtworkTarget = targetKey;
+      const token = ++artworkLoadToken;
 
       if (!url) {
         if (!fallbackLogo) {
-          slideImg.classList.remove("is-loaded");
-          slideImg.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
+          artwork.classList.remove("is-loaded");
+          artwork.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E";
           return;
         }
         const preloader = new Image();
         preloader.onload = () => {
-          if (token !== record.loadToken) return;
-          slideImg.onerror = null;
-          slideImg.onload = null;
-          applyArtworkCrossfade(targetStation, fallbackLogo, true, durationSec);
+          if (token !== artworkLoadToken) return;
+          artwork.onerror = null;
+          artwork.onload = null;
+          applyArtworkCrossfade(fallbackLogo, true, durationSec);
         };
         preloader.onerror = () => {
-          if (token !== record.loadToken) return;
-          slideImg.classList.remove("is-loaded");
+          if (token !== artworkLoadToken) return;
+          artwork.classList.remove("is-loaded");
         };
         preloader.src = fallbackLogo;
         return;
@@ -2762,28 +2521,28 @@
 
       const preloader = new Image();
       preloader.onload = () => {
-        if (token !== record.loadToken) return;
-        slideImg.onerror = null;
-        slideImg.onload = null;
-        applyArtworkCrossfade(targetStation, url, false, durationSec);
+        if (token !== artworkLoadToken) return;
+        artwork.onerror = null;
+        artwork.onload = null;
+        applyArtworkCrossfade(url, false, durationSec);
       };
       preloader.onerror = () => {
-        if (token !== record.loadToken) return;
-        record.currentTarget = `logo:${fallbackLogo}`;
+        if (token !== artworkLoadToken) return;
+        currentArtworkTarget = `logo:${fallbackLogo}`;
         if (!fallbackLogo) {
-          slideImg.classList.remove("is-loaded");
+          artwork.classList.remove("is-loaded");
           return;
         }
         const fallbackPreloader = new Image();
         fallbackPreloader.onload = () => {
-          if (token !== record.loadToken) return;
-          slideImg.onerror = null;
-          slideImg.onload = null;
-          applyArtworkCrossfade(targetStation, fallbackLogo, true, durationSec);
+          if (token !== artworkLoadToken) return;
+          artwork.onerror = null;
+          artwork.onload = null;
+          applyArtworkCrossfade(fallbackLogo, true, durationSec);
         };
         fallbackPreloader.onerror = () => {
-          if (token !== record.loadToken) return;
-          slideImg.classList.remove("is-loaded");
+          if (token !== artworkLoadToken) return;
+          artwork.classList.remove("is-loaded");
         };
         fallbackPreloader.src = fallbackLogo;
       };
@@ -4228,8 +3987,6 @@
     function applyStationThemeAndMetadata(newId, shouldStartAudio) {
       const changedStation = newId !== currentStation;
       currentStation = newId;
-      artwork = stationArtworks[newId]?.current || artwork;
-      artworkPrev = stationArtworks[newId]?.prev || artworkPrev;
       document.querySelectorAll(".station-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.id === newId);
       });
@@ -4368,7 +4125,6 @@
       const progressIdx = segIdx + t;
 
       updateStationPillAtProgress(progressIdx);
-      setArtworkCarouselPosition(progressIdx, false);
     }
 
     if (stationsGrid) {
@@ -4453,8 +4209,6 @@
     // Inicialització
     applyStationThemeAndMetadata(currentStation, false);
     updateStationPillToCurrent(false, false);
-    const initialStationIdx = STATION_KEYS.indexOf(currentStation);
-    updateArtworkSlidesVisibility(initialStationIdx >= 0 ? initialStationIdx : 0, false);
     updateTimeshiftVisibility();
     fetchLiveProgramMetadata();
     updateDvrClockUI();
