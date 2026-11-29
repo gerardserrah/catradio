@@ -1951,6 +1951,8 @@
     let artworkSlideBlurTimer = null;
     let artworkSlideSettleTimer = null;
     let lastSettledCarouselIdx = -1;
+    let stationDragState = null;
+    let lastCommittedStation = "catradio";
 
     function updateArtworkSlidesVisibility(activeIdx, isMoving = false) {
       if (!artworkTrack) return;
@@ -4281,9 +4283,6 @@
         startPlayback(true);
       }
     }
-
-    let stationDragState = null;
-    let lastCommittedStation = currentStation;
 
     function getPointerGridRelX(clientX) {
       if (!stationsGrid) return 0;
