@@ -793,18 +793,12 @@
       justify-content: center;
       transform: scale(1);
       will-change: width, height, transform;
-      touch-action: pan-y pinch-zoom;
       user-select: none;
       -webkit-user-select: none;
-      cursor: grab;
       transition:
         width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
         height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
         transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .artwork-wrapper:active {
-      cursor: grabbing;
     }
 
     .artwork-wrapper.is-shrunk {
@@ -1996,7 +1990,6 @@
         }
         const fractional = Math.abs(safeIdx - targetIdx);
         const isActivelyDragging = Boolean(
-          (artworkSwipeState && artworkSwipeState.hasMoved) ||
           (stationDragState && stationDragState.hasMoved) ||
           fractional > 0.01
         );
@@ -3005,11 +2998,10 @@
 
       // Només mostrem "A continuació" quan s'està reproduint activament, no s'està fent scrub ni arrossegant el selector d'emissores
       const isStationDragging = Boolean(stationDragState);
-      const isArtworkSwiping = Boolean(artworkSwipeState && artworkSwipeState.hasMoved);
-      const visibleNext = (isPlaying && !isScrubbing && !isStationDragging && !isArtworkSwiping && !isSwitchingStation) ? chosen.next : "";
+      const visibleNext = (isPlaying && !isScrubbing && !isStationDragging && !isSwitchingStation) ? chosen.next : "";
 
-      // El programa sota la cançó es mostra sempre que hi hagi context, s'estigui a iCat i no s'estigui lliscant ni arrossegant
-      const visibleProgramContext = (chosen.programContext && currentStation === "icat" && !isStationDragging && !isArtworkSwiping)
+      // El programa sota la cançó es mostra sempre que hi hagi context, s'estigui a iCat i no s'estigui arrossegant
+      const visibleProgramContext = (chosen.programContext && currentStation === "icat" && !isStationDragging)
         ? chosen.programContext
         : "";
 
@@ -3033,7 +3025,7 @@
             if (programContextShowTimer) clearTimeout(programContextShowTimer);
             programContextShowTimer = setTimeout(() => {
               programContextShowTimer = null;
-              if (currentStation === "icat" && !stationDragState && !(artworkSwipeState && artworkSwipeState.hasMoved)) {
+              if (currentStation === "icat" && !stationDragState) {
                 programContext.textContent = visibleProgramContext;
                 programContext.classList.add("is-visible");
               }
@@ -4444,100 +4436,6 @@
 
       stationsGrid.addEventListener("pointerup", finishStationPointer);
       stationsGrid.addEventListener("pointercancel", finishStationPointer);
-    }
-
-    // Lliscament tàctil directe sobre la miniatura/caràtula sincronitzat amb el selector d'emissores
-    let artworkSwipeState = null;
-
-    if (artworkWrapper) {
-      artworkWrapper.addEventListener("pointerdown", (e) => {
-        if (e.button !== 0 && e.pointerType === "mouse") return;
-        const startIdx = Math.max(0, STATION_KEYS.indexOf(currentStation));
-        artworkSwipeState = {
-          pointerId: e.pointerId,
-          startX: e.clientX,
-          startY: e.clientY,
-          startIdx: startIdx,
-          currentProgress: startIdx,
-          hasMoved: false,
-          startTime: Date.now()
-        };
-        try { artworkWrapper.setPointerCapture(e.pointerId); } catch (err) {}
-      });
-
-      artworkWrapper.addEventListener("pointermove", (e) => {
-        if (!artworkSwipeState || e.pointerId !== artworkSwipeState.pointerId) return;
-        const dx = e.clientX - artworkSwipeState.startX;
-        const dy = e.clientY - artworkSwipeState.startY;
-
-        if (!artworkSwipeState.hasMoved) {
-          if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
-            artworkSwipeState.hasMoved = true;
-            if (programContext && programContext.classList.contains("is-visible")) {
-              programContext.classList.remove("is-visible");
-            }
-            if (programContextShowTimer) {
-              clearTimeout(programContextShowTimer);
-              programContextShowTimer = null;
-            }
-          } else if (Math.abs(dy) > 10) {
-            artworkSwipeState = null;
-            return;
-          }
-        }
-
-        if (artworkSwipeState && artworkSwipeState.hasMoved) {
-          const wrapperW = Math.max(100, artworkWrapper.offsetWidth);
-          const isLandscape = window.matchMedia("(orientation: landscape), (min-width: 960px) and (min-height: 520px)").matches;
-          const trackGap = isLandscape ? 0 : Math.round(Math.min(24, Math.max(16, window.innerWidth * 0.04)));
-          const stepW = wrapperW + trackGap;
-          const deltaIdx = -dx / stepW;
-          const progress = Math.max(0, Math.min(STATION_KEYS.length - 1, artworkSwipeState.startIdx + deltaIdx));
-          artworkSwipeState.currentProgress = progress;
-          setArtworkCarouselPosition(progress, false);
-          updateStationPillAtProgress(progress);
-        }
-      });
-
-      const finishArtworkSwipe = (e) => {
-        if (!artworkSwipeState || (e.pointerId !== undefined && e.pointerId !== artworkSwipeState.pointerId)) return;
-        const state = artworkSwipeState;
-        artworkSwipeState = null;
-
-        if (!state.hasMoved) {
-          return;
-        }
-
-        const elapsed = Math.max(1, Date.now() - state.startTime);
-        const dx = (e.clientX || state.startX) - state.startX;
-        const velocity = dx / elapsed;
-
-        let targetIdx = Math.round(state.currentProgress);
-        if (Math.abs(velocity) > 0.45) {
-          if (velocity < 0 && targetIdx <= state.startIdx) {
-            targetIdx = Math.min(STATION_KEYS.length - 1, state.startIdx + 1);
-          } else if (velocity > 0 && targetIdx >= state.startIdx) {
-            targetIdx = Math.max(0, state.startIdx - 1);
-          }
-        }
-        targetIdx = Math.max(0, Math.min(STATION_KEYS.length - 1, targetIdx));
-        const targetStation = STATION_KEYS[targetIdx];
-
-        setArtworkCarouselPosition(targetIdx, true);
-        if (targetStation !== currentStation || targetStation !== lastCommittedStation) {
-          lastStationSwitchTimestamp = Date.now();
-          setNextPillVisible(false);
-          lastCommittedStation = targetStation;
-          applyStationThemeAndMetadata(targetStation, true);
-        } else {
-          lastStationSwitchTimestamp = Date.now();
-          updateStationPillToCurrent(true, false);
-          updateDvrClockUI();
-        }
-      };
-
-      artworkWrapper.addEventListener("pointerup", finishArtworkSwipe);
-      artworkWrapper.addEventListener("pointercancel", finishArtworkSwipe);
     }
 
     // Selector de connexió territorial (Barcelona, Girona, Lleida, Tarragona)
