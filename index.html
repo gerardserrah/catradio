@@ -634,9 +634,9 @@
       transform: translate3d(var(--pill-x, 0px), var(--pill-y, 0px), 0);
       will-change: transform, background-color, border-color;
       transition:
-        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 0.22s ease,
-        border-color 0.22s ease;
+        transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.36s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .station-slider-pill.is-dragging {
@@ -820,8 +820,8 @@
       gap: var(--carousel-gap, 18px);
       transform: translate3d(calc((-100% - var(--carousel-gap, 18px)) * var(--carousel-idx, 0)), 0, 0);
       transition:
-        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        filter 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        transform 0.54s cubic-bezier(0.16, 1, 0.3, 1),
+        filter 0.54s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform, filter;
       border-radius: inherit;
     }
@@ -834,8 +834,8 @@
       0% {
         filter: blur(0px);
       }
-      45% {
-        filter: blur(2.8px);
+      35% {
+        filter: blur(2.5px);
       }
       100% {
         filter: blur(0px);
@@ -843,7 +843,7 @@
     }
 
     .artwork-carousel-track.is-sliding-blur {
-      animation: carouselSlideBlur 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: carouselSlideBlur 0.54s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     .artwork-slide {
@@ -2029,7 +2029,7 @@
         artworkTrack.classList.remove("is-sliding-blur");
         artworkTrack.style.filter = "none";
         artworkSlideBlurTimer = null;
-      }, 380);
+      }, 540);
 
       if (artworkSlideSettleTimer) clearTimeout(artworkSlideSettleTimer);
       artworkSlideSettleTimer = setTimeout(() => {
@@ -2037,7 +2037,7 @@
         artworkTrack.classList.remove("is-dragging");
         updateArtworkSlidesVisibility(targetIdx, false);
         artworkSlideSettleTimer = null;
-      }, 380);
+      }, 540);
     }
     const territorialRow = document.getElementById("territorialRow");
     const territorialSelect = document.getElementById("territorialSelect");
