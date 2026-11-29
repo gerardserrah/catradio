@@ -473,8 +473,6 @@
       .artwork-wrapper .artwork-slide {
         box-shadow: none !important;
         border-radius: inherit !important;
-        opacity: 1 !important;
-        pointer-events: auto !important;
       }
 
       .program-meta-box {
@@ -861,23 +859,34 @@
       align-items: center;
       justify-content: center;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       will-change: transform, opacity, box-shadow;
       transition:
-        opacity 0.32s ease,
+        opacity 0.25s ease,
+        visibility 0.25s ease,
         box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .artwork-slide.is-current {
-      opacity: 1;
-      pointer-events: auto;
+      opacity: 1 !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
     }
 
     /* Quan s'està lliscant (amb el dit o animant el canvi), totes les targetes es mostren entrant pel costat */
     .artwork-carousel-track.is-sliding .artwork-slide,
     .artwork-carousel-track.is-dragging .artwork-slide {
       opacity: 1 !important;
+      visibility: visible !important;
       pointer-events: auto !important;
+    }
+
+    /* Quan la pista està en repòs, només la targeta actual és visible, MAI les dels costats */
+    .artwork-carousel-track:not(.is-sliding):not(.is-dragging) .artwork-slide:not(.is-current) {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
     }
 
     .artwork-wrapper.is-shrunk .artwork-slide {
@@ -1951,7 +1960,21 @@
       if (!artworkTrack) return;
       const slides = artworkTrack.querySelectorAll(".artwork-slide");
       slides.forEach((slide, idx) => {
-        slide.classList.toggle("is-current", idx === activeIdx);
+        const isCurr = (idx === activeIdx);
+        slide.classList.toggle("is-current", isCurr);
+        if (!isMoving && !isCurr) {
+          slide.style.opacity = "0";
+          slide.style.visibility = "hidden";
+          slide.style.pointerEvents = "none";
+        } else if (isCurr) {
+          slide.style.opacity = "1";
+          slide.style.visibility = "visible";
+          slide.style.pointerEvents = "auto";
+        } else {
+          slide.style.opacity = "";
+          slide.style.visibility = "";
+          slide.style.pointerEvents = "";
+        }
       });
       artworkTrack.classList.toggle("is-sliding", isMoving);
     }
@@ -1969,12 +1992,19 @@
           clearTimeout(artworkSlideBlurTimer);
           artworkSlideBlurTimer = null;
         }
-        if (!animated) {
+        const fractional = Math.abs(safeIdx - targetIdx);
+        const isActivelyDragging = Boolean(
+          (artworkSwipeState && artworkSwipeState.hasMoved) ||
+          (stationDragState && stationDragState.hasMoved) ||
+          fractional > 0.01
+        );
+
+        if (!animated && isActivelyDragging) {
           artworkTrack.classList.add("is-dragging");
           artworkTrack.classList.add("is-sliding");
-          const fractional = Math.abs(safeIdx - targetIdx);
           const dragBlur = allowBlur ? Number((fractional * 2 * 2.8).toFixed(1)) : 0;
           artworkTrack.style.filter = dragBlur > 0.3 ? `blur(${dragBlur}px)` : "none";
+          updateArtworkSlidesVisibility(targetIdx, true);
         } else {
           artworkTrack.classList.remove("is-dragging");
           artworkTrack.classList.remove("is-sliding");
@@ -2004,6 +2034,7 @@
       if (artworkSlideSettleTimer) clearTimeout(artworkSlideSettleTimer);
       artworkSlideSettleTimer = setTimeout(() => {
         artworkTrack.classList.remove("is-sliding");
+        artworkTrack.classList.remove("is-dragging");
         updateArtworkSlidesVisibility(targetIdx, false);
         artworkSlideSettleTimer = null;
       }, 380);
@@ -4516,7 +4547,9 @@
 
     // Inicialització
     applyStationThemeAndMetadata(currentStation, false);
-    updateStationPillToCurrent();
+    updateStationPillToCurrent(false, false);
+    const initialStationIdx = STATION_KEYS.indexOf(currentStation);
+    updateArtworkSlidesVisibility(initialStationIdx >= 0 ? initialStationIdx : 0, false);
     updateTimeshiftVisibility();
     fetchLiveProgramMetadata();
     updateDvrClockUI();
