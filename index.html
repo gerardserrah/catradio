@@ -2023,10 +2023,11 @@
 
     function syncMediaSession(title, artist, artworkUrl) {
       if (!("mediaSession" in navigator)) return;
+      const cleanTitle = sanitizeProgramTitle(title);
       const defaultIconUrl = new URL("/catradio_player.jpg", window.location.origin).href;
       const art = artworkUrl || defaultIconUrl;
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: title,
+        title: cleanTitle,
         artist: artist,
         album: currentStation === "icat" ? "iCat (3Cat)" : "3Cat Directe",
         artwork: [
@@ -2047,6 +2048,43 @@
         }
       }
       return trimmed;
+    }
+
+    function sanitizeProgramTitle(str) {
+      if (!str || typeof str !== "string") return "";
+      let clean = str.trim();
+      clean = clean.replace(/\s*[-–—:]?\s*\(?\s*hora\s+a\s+hora\s*\)?\s*/gi, " ").trim();
+      clean = clean.replace(/\s{2,}/g, " ");
+      if (/^not[ií]cies$/i.test(clean)) {
+        clean = "Notícies 3CatInfo";
+      }
+      return clean;
+    }
+
+    function isCatInfoRodaProgram(title) {
+      if (!title || typeof title !== "string") return false;
+      const clean = title.trim().toLowerCase();
+      return /not[ií]cies\s*3catinfo/i.test(clean) || /not[ií]cies\s*hora\s+a\s+hora/i.test(clean) || /hora\s+a\s+hora/i.test(clean) || clean === "notícies" || clean === "noticies";
+    }
+
+    function getCatInfoProgramTitle(timestampMs) {
+      const ch = allChannelsData?.catinfo || liveChannelData;
+      if (!ch) return "";
+      if (Array.isArray(ch.schedule) && ch.schedule.length > 0) {
+        const slot = ch.schedule.find((item) => {
+          const end = item.endMs || (item.startMs + 4 * 3600 * 1000);
+          return timestampMs >= item.startMs && timestampMs < end;
+        });
+        if (slot && slot.title) return slot.title;
+      }
+      return ch.programTitle || ch.title || "";
+    }
+
+    function isCatInfoRodaActive(listeningMs, liveEmissionMs) {
+      if (currentStation !== "catinfo") return false;
+      const liveTitle = getCatInfoProgramTitle(liveEmissionMs);
+      const listeningTitle = getCatInfoProgramTitle(listeningMs);
+      return isCatInfoRodaProgram(liveTitle) && isCatInfoRodaProgram(listeningTitle);
     }
 
     let icatSongHistory = [
@@ -2569,6 +2607,16 @@
           const data = await res.json();
           if (data?.channels && typeof data.channels === "object") {
             allChannelsData = data.channels;
+            for (const ch of Object.values(allChannelsData)) {
+              if (ch.title) ch.title = sanitizeProgramTitle(ch.title);
+              if (ch.programTitle) ch.programTitle = sanitizeProgramTitle(ch.programTitle);
+              if (ch.next) ch.next = ch.next.replace(/\s*[-–—:]?\s*\(?\s*hora\s+a\s+hora\s*\)?\s*/gi, " ").trim();
+              if (Array.isArray(ch.schedule)) {
+                ch.schedule.forEach((s) => {
+                  if (s.title) s.title = sanitizeProgramTitle(s.title);
+                });
+              }
+            }
             if (Array.isArray(allChannelsData.icat?.songs)) {
               allChannelsData.icat.songs.forEach(recordIcatSong);
             }
@@ -2709,12 +2757,12 @@
 
       const isSongPresent = Boolean(songForEmission && songForEmission.title && isLegitimateIcatSong(songForEmission, currentProgramName));
 
-      const fallbackCleanTitle = liveChannelData.programTitle || liveChannelData.title;
+      const fallbackCleanTitle = sanitizeProgramTitle(liveChannelData.programTitle || liveChannelData.title);
       let chosen = {
         title: isSongPresent ? formatSongText(songForEmission.title) : fallbackCleanTitle,
         host: isSongPresent ? formatSongText(songForEmission.artist || currentProgramName) : (liveChannelData.host || defaultSubtitle),
         artwork: isSongPresent ? (songForEmission.artwork || liveChannelData.artwork) : liveChannelData.artwork,
-        next: showLiveNext ? (liveChannelData.next || "") : "",
+        next: showLiveNext ? sanitizeProgramTitle(liveChannelData.next || "") : "",
         programContext: isSongPresent ? currentProgramName : ""
       };
 
@@ -2741,16 +2789,21 @@
             ? new Date(nextSlot.startMs).toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" })
             : "";
 
+          const nextTitleClean = nextSlot ? sanitizeProgramTitle(nextSlot.title) : "";
           const candidateNext = nextSlot
-            ? `A continuació: ${nextHourStr} ${nextSlot.title}`.trim()
-            : (isHistorical ? "" : (liveChannelData.next || ""));
+            ? `A continuació: ${nextHourStr} ${nextTitleClean}`.trim()
+            : (isHistorical ? "" : sanitizeProgramTitle(liveChannelData.next || ""));
 
           const isSameAsLive =
             !isHistorical ||
             (effectiveSlot.title && liveChannelData.title && effectiveSlot.title.trim().toLowerCase() === liveChannelData.title.trim().toLowerCase());
 
+          const rawEffectiveTitle = isSongPresent
+            ? formatSongText(songForEmission.title)
+            : (isSameAsLive ? (liveChannelData.programTitle || liveChannelData.title || effectiveSlot.title) : effectiveSlot.title);
+
           chosen = {
-            title: isSongPresent ? formatSongText(songForEmission.title) : (isSameAsLive ? (liveChannelData.programTitle || liveChannelData.title || effectiveSlot.title) : effectiveSlot.title),
+            title: sanitizeProgramTitle(rawEffectiveTitle),
             host: isSongPresent ? formatSongText(songForEmission.artist || currentProgramName) : ((isSameAsLive ? (liveChannelData.host || effectiveSlot.host) : (effectiveSlot.host || "")) || defaultSubtitle),
             artwork: isSongPresent ? (songForEmission.artwork || effectiveSlot.artwork || liveChannelData.artwork) : (isSameAsLive ? (liveChannelData.artwork || effectiveSlot.artwork) : (effectiveSlot.artwork || liveChannelData.artwork)),
             next: isWithin5Min ? candidateNext : "",
@@ -3038,14 +3091,26 @@
 
     function computeActiveHourTarget(listeningMs, liveEmissionMs, earliestBufferMs) {
       const isCatInfo = currentStation === "catinfo";
-      if (isCatInfo) {
-        // A 3CatInfo és informació contínua: només té sentit anar a l'inici de la darrera roda emesa (:00 o :30 del directe)
+      const isRoda = isCatInfo && isCatInfoRodaActive(listeningMs, liveEmissionMs);
+
+      if (isRoda) {
+        // A 3CatInfo només quan s'estan emetent rodes: anem a l'inici de la darrera roda emesa (:00 o :30 del directe)
         const d = new Date(liveEmissionMs);
         const mins = d.getMinutes();
         d.setMinutes(mins >= 30 ? 30 : 0, 0, 0);
+
+        // Si l'usuari ja es troba a l'inici d'aquesta darrera roda (a menys de 45s), pot saltar a la roda anterior (-30 min)
+        const wheelMs = d.getTime();
+        if (Math.abs(listeningMs - wheelMs) < 45 * 1000) {
+          const prevWheelMs = wheelMs - 30 * 60 * 1000;
+          if (!earliestBufferMs || prevWheelMs >= earliestBufferMs + 15000) {
+            return new Date(prevWheelMs);
+          }
+        }
         return d;
       }
 
+      // Resta de casos (CatRàdio, Digital, iCat, CatMúsica i 3CatInfo durant la resta de programació):
       const d = new Date(listeningMs);
       d.setMinutes(0, 0, 0);
       const slotHourMs = d.getTime();
@@ -3262,24 +3327,23 @@
             : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs())));
       const emissionDate = new Date(emissionTimestamp);
 
+      const isRoda = isCatInfo && isCatInfoRodaActive(emissionTimestamp, liveEmissionMs);
       const targetHourDate = computeActiveHourTarget(emissionTimestamp, liveEmissionMs, earliestBufferMs);
       const targetHourMs = targetHourDate.getTime();
 
-      // Botó "Hora en punt" (només text "Hora en punt", o "Última roda" a 3CatInfo)
+      // Botó "Hora en punt" (o "Última roda" a 3CatInfo només si s'emeten rodes)
       if (hourJumpBtn) {
         if (!isTimeshift) {
           hourJumpBtn.classList.add("is-hidden");
         } else {
           hourJumpBtn.classList.remove("is-hidden");
-          const label = isCatInfo ? "Última roda" : "Hora en punt";
+          const label = isRoda ? "Última roda" : "Hora en punt";
           if (hourJumpLabel) hourJumpLabel.textContent = label;
           const timeStr = targetHourDate.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
-          const isTargetingPrevHour = !isCatInfo && (liveEmissionMs - targetHourMs) > 3600 * 1000;
-          const hint = isCatInfo
-            ? `Anar a l'inici de l'última roda (${timeStr})`
-            : (isTargetingPrevHour
-              ? `Anar a l'hora anterior (${timeStr})`
-              : `Anar a ${label.toLowerCase()} (${timeStr})`);
+          const isTargetingPrev = (liveEmissionMs - targetHourMs) > (isRoda ? 35 * 60 * 1000 : 3600 * 1000);
+          const hint = isRoda
+            ? (isTargetingPrev ? `Anar a la roda anterior (${timeStr})` : `Anar a l'inici de l'última roda (${timeStr})`)
+            : (isTargetingPrev ? `Anar a l'hora anterior (${timeStr})` : `Anar a ${label.toLowerCase()} (${timeStr})`);
           hourJumpBtn.title = hint;
           hourJumpBtn.setAttribute("aria-label", hint);
         }

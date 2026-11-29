@@ -201,6 +201,17 @@ export default async function handler(req, res) {
       .trim();
   }
 
+  function sanitizeProgramTitle(str) {
+    if (!str) return "";
+    let clean = decodeHtmlEntities(str).trim();
+    clean = clean.replace(/\s*[-–—:]?\s*\(?\s*hora\s+a\s+hora\s*\)?\s*/gi, " ").trim();
+    clean = clean.replace(/\s{2,}/g, " ");
+    if (/^not[ií]cies$/i.test(clean)) {
+      clean = "Notícies 3CatInfo";
+    }
+    return clean;
+  }
+
   const NON_SQUARE_META_RE =
     /169|16_9|16X9|1920X1080|1280X720|POSTER|CARTELL|VERTICAL|288X422|240X350|467X684|467684|320X466|1014X570|670X378|670X250|670X420|326X184|312X180|400X80|768X92|1980X200|141X51|128X96|176X100|133X75|IPTV|BRAVIA|4COL|8COL|12COL|CAP_PHABLET|CAP_DESKTOP/i;
 
@@ -526,7 +537,7 @@ export default async function handler(req, res) {
           });
         }
         if (nextTitle) {
-          nextText = `A continuació: ${nextHour} ${nextTitle}`.replace(/\s+/g, " ").trim();
+          nextText = `A continuació: ${nextHour} ${sanitizeProgramTitle(nextTitle)}`.replace(/\s+/g, " ").trim();
         }
       }
 
@@ -538,7 +549,7 @@ export default async function handler(req, res) {
         extractMultimediaUrl(JSON.stringify(node), node);
 
       if (title && typeof title === "string" && title.length > 1 && !/^directe:/i.test(title)) {
-        const cleanTitle = decodeHtmlEntities(title);
+        const cleanTitle = sanitizeProgramTitle(title);
         const cleanHost = (typeof host === "string" && host.trim()) ? decodeHtmlEntities(host) : lookupKnownHost(cleanTitle);
         result[chKey] = {
           title: cleanTitle,
@@ -677,7 +688,7 @@ export default async function handler(req, res) {
     }
 
     if (startMs && title && typeof title === "string" && title.length > 1) {
-      const cleanTitle = decodeHtmlEntities(title);
+      const cleanTitle = sanitizeProgramTitle(title);
       const host = extractHostFromScheduleNode(node, cleanTitle);
       const artwork = extractMultimediaUrl(JSON.stringify(node), node);
       items.push({
@@ -824,7 +835,7 @@ export default async function handler(req, res) {
       const araFem = json.canal.ara_fem;
       const despresFem = json.canal.despres_fem;
 
-      const title = araFem.titol_programa ? decodeHtmlEntities(araFem.titol_programa.trim()) : "";
+      const title = araFem.titol_programa ? sanitizeProgramTitle(araFem.titol_programa.trim()) : "";
       const host = araFem.presentador ? decodeHtmlEntities(araFem.presentador.trim()) : lookupKnownHost(title);
       const startMs = parseTimestampMs(araFem.start_time || araFem.data_inici);
       const endMs = parseTimestampMs(araFem.end_time || araFem.data_fi);
@@ -833,7 +844,7 @@ export default async function handler(req, res) {
       let nextText = "";
       let nextStartMs = null;
       if (despresFem && typeof despresFem === "object") {
-        const nextTitle = despresFem.titol_programa || despresFem.titol || despresFem.programa;
+        const nextTitle = sanitizeProgramTitle(despresFem.titol_programa || despresFem.titol || despresFem.programa);
         nextStartMs = parseTimestampMs(despresFem.start_time || despresFem.data_inici);
         let nextHour = despresFem.hora || despresFem.hora_inici || "";
         if (!nextHour && nextStartMs) {
@@ -1010,10 +1021,16 @@ export default async function handler(req, res) {
         if (liveTitleNorm && !channels[m.key].artwork && canonicalArtworkByTitle.has(liveTitleNorm)) {
           channels[m.key].artwork = canonicalArtworkByTitle.get(liveTitleNorm);
         }
+        channels[m.key].title = sanitizeProgramTitle(channels[m.key].title);
+        if (channels[m.key].next) {
+          channels[m.key].next = channels[m.key].next.replace(/\s*[-–—:]?\s*\(?\s*hora\s+a\s+hora\s*\)?\s*/gi, " ").trim();
+        }
         channels[m.key].schedule = rawSchedule.map((item) => {
-          const tNorm = (item.title || "").toLowerCase().trim();
+          const cleanItemTitle = sanitizeProgramTitle(item.title);
+          const tNorm = cleanItemTitle.toLowerCase().trim();
           return {
             ...item,
+            title: cleanItemTitle,
             artwork: canonicalArtworkByTitle.get(tNorm) || item.artwork || null
           };
         });
