@@ -1871,6 +1871,7 @@
     let manualPauseRequested = false;
     let wasInterruptedExternally = false;
     let resumeSavedTime = null;
+    let resumeSavedEmissionMs = null;
     let initialLiveCushionApplied = false;
     let streamLoadTimestamp = 0;
     let peakMediaMinusWall = null;
@@ -1903,6 +1904,7 @@
     let pausedAtEmissionMs = null;
     let pausedAudioCurrentTime = null;
     let pendingResumeTargetTime = null;
+    let pendingResumeTargetDateMs = null;
     let scrubWindowSeconds = 7200;
     let activeStreamUrl = null;
     let watchdogTimer = null;
@@ -2879,6 +2881,11 @@
       pausedAtEmissionMs = null;
       pausedAudioCurrentTime = null;
       pendingResumeTargetTime = null;
+      pendingResumeTargetDateMs = null;
+      pendingHourJumpTargetDateMs = null;
+      try {
+        localStorage.removeItem("catradio_timeshift_" + currentStation);
+      } catch (e) {}
       const range = getSeekableRange();
       if (range) {
         const safeLive = getSafeLiveTarget(range);
@@ -2888,6 +2895,7 @@
       } else if (hlsInstance && hlsInstance.liveSyncPosition) {
         try { audio.currentTime = hlsInstance.liveSyncPosition; } catch (e) {}
       }
+      updateDvrClockUI();
     }
 
     async function syncStreamPdtMetadata(streamUrl) {
@@ -3205,6 +3213,9 @@
       if (pendingHourJumpTargetDateMs !== null) {
         executePendingHourJumpIfPossible();
       }
+      if (pendingResumeTargetDateMs !== null) {
+        restorePausedPositionIfNeeded();
+      }
 
       const range = getSeekableRange();
       const liveEmissionMs = getLiveEmissionMs();
@@ -3244,9 +3255,11 @@
 
       const emissionTimestamp = (pendingHourJumpTargetDateMs !== null)
         ? pendingHourJumpTargetDateMs
-        : ((pausedAtEmissionMs !== null && !isPlaying)
-          ? pausedAtEmissionMs
-          : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs()));
+        : ((pendingResumeTargetDateMs !== null)
+          ? pendingResumeTargetDateMs
+          : ((pausedAtEmissionMs !== null && !isPlaying)
+            ? pausedAtEmissionMs
+            : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs())));
       const emissionDate = new Date(emissionTimestamp);
 
       const targetHourDate = computeActiveHourTarget(emissionTimestamp, liveEmissionMs, earliestBufferMs);
@@ -3303,7 +3316,9 @@
         const liveEmissionMs = getLiveEmissionMs();
         const maxSpan = getDvrWindowSeconds(range);
         currentLagSeconds = Math.min(maxSpan, Math.max(0, Math.round((liveEmissionMs - pausedAtEmissionMs) / 1000)));
-        pausedAtEmissionMs = null;
+        if (pendingResumeTargetDateMs === null) {
+          pausedAtEmissionMs = null;
+        }
       }
       isPlaying = playing;
       playIcon.style.display = playing ? "none" : "block";
@@ -3318,16 +3333,81 @@
     }
 
     function restorePausedPositionIfNeeded() {
-      if (pendingResumeTargetTime === null || !isTimeshiftSupported()) return;
-      const target = pendingResumeTargetTime;
-      const range = getSeekableRange();
-      if (range && target > 0) {
-        const clampedTarget = Math.max(range.start, Math.min(getSafeLiveTarget(range), target));
-        if (Math.abs(audio.currentTime - clampedTarget) > 1.5) {
-          try { audio.currentTime = clampedTarget; } catch (e) {}
-        }
+      if (!isTimeshiftSupported()) return false;
+      if (pendingHourJumpTargetDateMs !== null) {
+        return executePendingHourJumpIfPossible();
       }
-      pendingResumeTargetTime = null;
+
+      const targetDateMs = pendingResumeTargetDateMs || pausedAtEmissionMs;
+      if (targetDateMs !== null) {
+        const range = getSeekableRange();
+        const details = getActiveHlsDetails();
+        const frags = details?.fragments;
+        const hasDvrFragments = Array.isArray(frags) && frags.length > 5;
+        const hasDvrRange = range && (range.end - range.start > 60);
+
+        if (!hasDvrFragments && !hasDvrRange && !lastManifestPdtMs) {
+          if (hlsInstance) {
+            try { hlsInstance.startLoad(); } catch (e) {}
+          }
+          return false;
+        }
+
+        const exactTargetSec = getExactAudioTimeForDate(targetDateMs);
+        if (exactTargetSec !== null) {
+          initialLiveCushionApplied = true;
+          const safeLiveEnd = getSafeLiveTarget(range) || exactTargetSec;
+          try {
+            audio.currentTime = exactTargetSec;
+          } catch (e) {}
+          currentLagSeconds = Math.max(0, safeLiveEnd - exactTargetSec);
+          pendingResumeTargetDateMs = null;
+          pausedAtEmissionMs = null;
+          pausedAudioCurrentTime = null;
+          pendingResumeTargetTime = null;
+          setLoading(false);
+          updateDvrClockUI();
+          return true;
+        }
+
+        if (hasDvrRange) {
+          const liveEmissionMs = getLiveEmissionMs();
+          const maxSpan = getDvrWindowSeconds(range);
+          const lag = Math.max(0, (liveEmissionMs - targetDateMs) / 1000);
+          if (lag <= maxSpan) {
+            initialLiveCushionApplied = true;
+            currentLagSeconds = Math.min(maxSpan, lag);
+            const safeLiveEnd = getSafeLiveTarget(range);
+            try {
+              audio.currentTime = Math.max(range.start, Math.min(safeLiveEnd, safeLiveEnd - currentLagSeconds));
+            } catch (e) {}
+            pendingResumeTargetDateMs = null;
+            pausedAtEmissionMs = null;
+            pausedAudioCurrentTime = null;
+            pendingResumeTargetTime = null;
+            setLoading(false);
+            updateDvrClockUI();
+            return true;
+          }
+        }
+        return false;
+      }
+
+      if (pendingResumeTargetTime !== null) {
+        const target = pendingResumeTargetTime;
+        const range = getSeekableRange();
+        if (range && target > 0) {
+          const clampedTarget = Math.max(range.start, Math.min(getSafeLiveTarget(range), target));
+          if (Math.abs(audio.currentTime - clampedTarget) > 1.5) {
+            try { audio.currentTime = clampedTarget; } catch (e) {}
+          }
+        }
+        pendingResumeTargetTime = null;
+        pausedAudioCurrentTime = null;
+        initialLiveCushionApplied = true;
+        return true;
+      }
+      return false;
     }
 
     async function startPlayback(forceReload = false) {
@@ -3337,11 +3417,41 @@
       manualPauseRequested = false;
       wasInterruptedExternally = false;
 
+      // Si estem en timeshift o tenim una emissió pausada, preservem l'emissió exacta a reprendre
+      if (isTimeshiftSupported()) {
+        if (pendingHourJumpTargetDateMs !== null) {
+          // Manté el salt d'hora pendent
+        } else if (pendingResumeTargetDateMs !== null) {
+          // Ja tenim objectiu d'emissió pendent
+        } else if (pausedAtEmissionMs !== null) {
+          pendingResumeTargetDateMs = pausedAtEmissionMs;
+        } else if (currentLagSeconds > 15) {
+          pendingResumeTargetDateMs = getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
+        } else {
+          // Si la pàgina s'ha recarregat mentre l'iPhone estava tancat, intentem recuperar de localStorage
+          try {
+            const savedRaw = localStorage.getItem("catradio_timeshift_" + currentStation);
+            if (savedRaw) {
+              const saved = JSON.parse(savedRaw);
+              const liveEmissionMs = getLiveEmissionMs();
+              if (saved?.emissionMs && (liveEmissionMs - saved.emissionMs) < (7100 * 1000) && (liveEmissionMs - saved.emissionMs) > 15000) {
+                pendingResumeTargetDateMs = saved.emissionMs;
+                currentLagSeconds = Math.round((liveEmissionMs - saved.emissionMs) / 1000);
+              }
+            }
+          } catch (e) {}
+        }
+      }
+
+      const hasTimeshiftPending = (pendingHourJumpTargetDateMs !== null || pendingResumeTargetDateMs !== null || pausedAtEmissionMs !== null || currentLagSeconds > 15);
+
       // Si ja tenim el mateix flux carregat i no és una reconnexió forçada, reprenem al punt exacte on s'havia pausat
       if (!forceReload && activeStreamUrl === baseUrl && (audio.src || hlsInstance)) {
-        if (pendingHourJumpTargetDateMs === null && pausedAudioCurrentTime === null) {
+        if (!hasTimeshiftPending) {
           seekToLiveEdge();
-        } else if (pendingHourJumpTargetDateMs === null) {
+        } else if (pendingResumeTargetDateMs !== null) {
+          initialLiveCushionApplied = true;
+        } else if (pausedAudioCurrentTime !== null) {
           pendingResumeTargetTime = pausedAudioCurrentTime;
         }
         try {
@@ -3349,10 +3459,12 @@
             try { hlsInstance.startLoad(); } catch (e) {}
           }
           await audio.play();
-          if (pendingResumeTargetTime !== null) {
+          if (pendingResumeTargetDateMs !== null) {
+            restorePausedPositionIfNeeded();
+          } else if (pendingResumeTargetTime !== null) {
             restorePausedPositionIfNeeded();
             pausedAudioCurrentTime = null;
-          } else if (pendingHourJumpTargetDateMs === null) {
+          } else if (!hasTimeshiftPending) {
             seekToLiveEdge();
           }
           setPlayingState(true);
@@ -3362,12 +3474,15 @@
       }
 
       setLoading(true);
-      if (pendingHourJumpTargetDateMs === null) {
+      if (!hasTimeshiftPending) {
         currentLagSeconds = 0;
         pausedAtEmissionMs = null;
         pausedAudioCurrentTime = null;
         pendingResumeTargetTime = null;
+        pendingResumeTargetDateMs = null;
         initialLiveCushionApplied = false;
+      } else {
+        initialLiveCushionApplied = true;
       }
       peakMediaMinusWall = null;
       streamLoadTimestamp = Date.now();
@@ -3413,6 +3528,7 @@
           if (data?.details) {
             activeLevelDetails = data.details;
             executePendingHourJumpIfPossible();
+            restorePausedPositionIfNeeded();
           }
         });
 
@@ -3436,17 +3552,22 @@
             }
           }
           executePendingHourJumpIfPossible();
+          restorePausedPositionIfNeeded();
         });
 
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, async () => {
-          if (pendingHourJumpTargetDateMs === null && pausedAudioCurrentTime === null) {
+          const hasTimeshiftPending = (pendingHourJumpTargetDateMs !== null || pendingResumeTargetDateMs !== null || pausedAtEmissionMs !== null || currentLagSeconds > 15);
+          if (!hasTimeshiftPending) {
             seekToLiveEdge();
+          } else {
+            restorePausedPositionIfNeeded();
           }
           try {
             await audio.play();
             autoplayPending = false;
             setLoading(false);
             setPlayingState(true);
+            restorePausedPositionIfNeeded();
           } catch (err) {
             autoplayPending = true;
             setLoading(false);
@@ -3503,6 +3624,7 @@
           autoplayPending = false;
           setLoading(false);
           setPlayingState(true);
+          restorePausedPositionIfNeeded();
         } catch (err) {
           if (isAutoplayBlockedError(err)) {
             autoplayPending = true;
@@ -3543,10 +3665,23 @@
       if (audio.currentTime > 0) {
         pausedAudioCurrentTime = audio.currentTime;
       }
+      if (currentLagSeconds > 15 || pausedAtEmissionMs !== null) {
+        const emMs = pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
+        if (emMs) {
+          try {
+            localStorage.setItem("catradio_timeshift_" + currentStation, JSON.stringify({
+              emissionMs: emMs,
+              lagSeconds: currentLagSeconds,
+              timestamp: Date.now()
+            }));
+          } catch (e) {}
+        }
+      }
       userWantedPlaying = false;
       manualPauseRequested = true;
       wasInterruptedExternally = false;
       resumeSavedTime = null;
+      resumeSavedEmissionMs = null;
       audio.pause();
       setPlayingState(false);
       setTimeout(() => { manualPauseRequested = false; }, 400);
@@ -3574,6 +3709,7 @@
           const maxSpan = getDvrWindowSeconds(range);
           currentLagSeconds = Math.min(maxSpan, currentLagSeconds + offset);
           if (pausedAtEmissionMs !== null) pausedAtEmissionMs -= offset * 1000;
+          if (pendingResumeTargetDateMs !== null) pendingResumeTargetDateMs -= offset * 1000;
           audio.currentTime = Math.max(range.start, audio.currentTime - offset);
           updateDvrClockUI();
         }
@@ -3591,21 +3727,24 @@
           if (pausedAtEmissionMs !== null) {
             pausedAtEmissionMs = Math.min(liveEmissionMs, pausedAtEmissionMs + offset * 1000);
           }
+          if (pendingResumeTargetDateMs !== null) {
+            pendingResumeTargetDateMs = Math.min(liveEmissionMs, pendingResumeTargetDateMs + offset * 1000);
+          }
           audio.currentTime = Math.min(safeLiveEnd, audio.currentTime + offset);
           updateDvrClockUI();
         }
       });
     }
 
-    // Aplica el coixí anti-talls una única vegada durant l'arrencada inicial del canal (mai mentre l'usuari ja escolta)
+    // Aplica el coixí anti-talls una única vegada durant l'arrencada inicial del canal (mai mentre l'usuari ja escolta o està en timeshift)
     function applyInitialLiveCushionIfNeeded() {
-      if (initialLiveCushionApplied || !isTimeshiftSupported() || pendingHourJumpTargetDateMs !== null || pausedAudioCurrentTime !== null) return;
+      if (initialLiveCushionApplied || !isTimeshiftSupported() || pendingHourJumpTargetDateMs !== null || pendingResumeTargetDateMs !== null || pausedAtEmissionMs !== null || pausedAudioCurrentTime !== null || currentLagSeconds > 15) return;
       const range = getSeekableRange();
       if (range && range.end - range.start > 10) {
         initialLiveCushionApplied = true;
         const safeLiveEnd = getSafeLiveTarget(range);
         // Si el playhead s'ha quedat clavat a l'inici absolut (com passa a Chrome després d'autoplay bloquejat) o massa a prop del límit viu:
-        if (audio.currentTime < (range.start + 6) || Math.abs(range.end - audio.currentTime) > 60 || (range.end - audio.currentTime) < (LIVE_EDGE_CUSHION_SECONDS - 2)) {
+        if (audio.currentTime < (range.start + 4) || (range.end - audio.currentTime) < (LIVE_EDGE_CUSHION_SECONDS - 2)) {
           if (safeLiveEnd !== null) {
             try { audio.currentTime = safeLiveEnd; } catch (e) {}
           }
@@ -3625,11 +3764,13 @@
     };
 
     audio.addEventListener("loadedmetadata", () => {
+      restorePausedPositionIfNeeded();
       applyInitialLiveCushionIfNeeded();
       tryPendingAutoplay();
       executePendingHourJumpIfPossible();
     });
     audio.addEventListener("canplay", () => {
+      restorePausedPositionIfNeeded();
       applyInitialLiveCushionIfNeeded();
       tryPendingAutoplay();
       executePendingHourJumpIfPossible();
@@ -3645,10 +3786,23 @@
       if (audio.currentTime > 0) {
         pausedAudioCurrentTime = audio.currentTime;
       }
+      if (currentLagSeconds > 15 || pausedAtEmissionMs !== null) {
+        const emMs = pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
+        if (emMs) {
+          try {
+            localStorage.setItem("catradio_timeshift_" + currentStation, JSON.stringify({
+              emissionMs: emMs,
+              lagSeconds: currentLagSeconds,
+              timestamp: Date.now()
+            }));
+          } catch (e) {}
+        }
+      }
       if (!manualPauseRequested && userWantedPlaying) {
-        // Interrupció externa d'iOS (ex. àudio de WhatsApp o trucada): guardem el segon exacte per reprendre quan acabi
+        // Interrupció externa d'iOS (ex. àudio de WhatsApp o trucada o suspensió): guardem l'emissió exacta
         wasInterruptedExternally = true;
         resumeSavedTime = audio.currentTime;
+        resumeSavedEmissionMs = pausedAtEmissionMs;
       }
       setPlayingState(false);
     });
@@ -3677,24 +3831,44 @@
     // Quan s'acaba l'àudio de WhatsApp i tornem a la pantalla o el sistema allibera l'àudio, reprenem on s'havia quedat
     const tryAutoResumeAfterInterruption = () => {
       if (!userWantedPlaying || !wasInterruptedExternally || !audio.paused || !(audio.src || hlsInstance)) return;
+      if (resumeSavedEmissionMs && isTimeshiftSupported()) {
+        pendingResumeTargetDateMs = resumeSavedEmissionMs;
+      }
       const targetTime = resumeSavedTime;
       audio.play().then(() => {
         wasInterruptedExternally = false;
         setPlayingState(true);
-        if (targetTime && targetTime > 0 && isTimeshiftSupported()) {
+        if (pendingResumeTargetDateMs !== null) {
+          restorePausedPositionIfNeeded();
+        } else if (targetTime && targetTime > 0 && isTimeshiftSupported()) {
           const range = getSeekableRange();
           if (range && targetTime >= range.start && targetTime <= range.end && Math.abs(audio.currentTime - targetTime) > 2) {
             try { audio.currentTime = targetTime; } catch (e) {}
           }
         }
         resumeSavedTime = null;
+        resumeSavedEmissionMs = null;
         updateDvrClockUI();
       }).catch(() => {});
     };
 
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "hidden") {
+        if (currentLagSeconds > 15 || pausedAtEmissionMs !== null) {
+          const emMs = pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
+          if (emMs) {
+            try {
+              localStorage.setItem("catradio_timeshift_" + currentStation, JSON.stringify({
+                emissionMs: emMs,
+                lagSeconds: currentLagSeconds,
+                timestamp: Date.now()
+              }));
+            } catch (e) {}
+          }
+        }
+      } else if (document.visibilityState === "visible") {
         tryAutoResumeAfterInterruption();
+        updateDvrClockUI();
       }
     });
     window.addEventListener("focus", tryAutoResumeAfterInterruption);
@@ -3733,7 +3907,8 @@
       if (isPlaying) {
         pausePlayback();
       } else {
-        startPlayback(pausedAudioCurrentTime === null);
+        const hasTimeshift = (pendingHourJumpTargetDateMs !== null || pendingResumeTargetDateMs !== null || pausedAtEmissionMs !== null || currentLagSeconds > 15);
+        startPlayback(pausedAudioCurrentTime === null && !hasTimeshift);
       }
     });
 
@@ -3747,6 +3922,9 @@
       currentLagSeconds = Math.min(maxSpan, currentLagSeconds + 10);
       if (pausedAtEmissionMs !== null) {
         pausedAtEmissionMs -= 10000;
+      }
+      if (pendingResumeTargetDateMs !== null) {
+        pendingResumeTargetDateMs -= 10000;
       }
       audio.currentTime = Math.max(range.start, audio.currentTime - 10);
       triggerSeekAnimation("back", back10Btn);
@@ -3763,6 +3941,9 @@
       currentLagSeconds = Math.max(0, currentLagSeconds - 10);
       if (pausedAtEmissionMs !== null) {
         pausedAtEmissionMs = Math.min(liveEmissionMs, pausedAtEmissionMs + 10000);
+      }
+      if (pendingResumeTargetDateMs !== null) {
+        pendingResumeTargetDateMs = Math.min(liveEmissionMs, pendingResumeTargetDateMs + 10000);
       }
       audio.currentTime = Math.min(safeLiveEnd, audio.currentTime + 10);
       triggerSeekAnimation("fwd", fwd10Btn);
@@ -3829,6 +4010,10 @@
       if (!isTimeshiftSupported()) return;
       initialLiveCushionApplied = true;
       pendingHourJumpTargetDateMs = targetTimeMs;
+      pendingResumeTargetDateMs = null;
+      pausedAtEmissionMs = null;
+      pausedAudioCurrentTime = null;
+      pendingResumeTargetTime = null;
 
       triggerSeekAnimation(seekDirection);
       const targetDate = new Date(targetTimeMs);
@@ -3871,9 +4056,11 @@
         const earliestBufferMs = liveEmissionMs - (maxWindowSpan * 1000);
         const listeningMs = (pendingHourJumpTargetDateMs !== null)
           ? pendingHourJumpTargetDateMs
-          : ((pausedAtEmissionMs !== null && !isPlaying)
-            ? pausedAtEmissionMs
-            : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs()));
+          : ((pendingResumeTargetDateMs !== null)
+            ? pendingResumeTargetDateMs
+            : ((pausedAtEmissionMs !== null && !isPlaying)
+              ? pausedAtEmissionMs
+              : (currentLagSeconds === 0 ? liveEmissionMs : getCurrentEmissionDateMs())));
         const targetHourDate = computeActiveHourTarget(listeningMs, liveEmissionMs, earliestBufferMs);
         const targetHourMs = targetHourDate.getTime() - 150;
         const dir = targetHourMs < listeningMs ? "back" : "fwd";
@@ -3886,6 +4073,13 @@
       initialLiveCushionApplied = true;
       currentLagSeconds = 0;
       pausedAtEmissionMs = null;
+      pausedAudioCurrentTime = null;
+      pendingResumeTargetTime = null;
+      pendingResumeTargetDateMs = null;
+      pendingHourJumpTargetDateMs = null;
+      try {
+        localStorage.removeItem("catradio_timeshift_" + currentStation);
+      } catch (e) {}
       const range = getSeekableRange();
       if (range) {
         const safeLiveEnd = getSafeLiveTarget(range);
@@ -3952,8 +4146,26 @@
       const pct = Math.min(1, Math.max(0, (parseFloat(scrubber.value) || 0) / 100));
       currentLagSeconds = Math.max(0, Math.round((1 - pct) * scrubWindowSeconds));
       pausedAtEmissionMs = null;
+      pendingResumeTargetDateMs = null;
+      pendingHourJumpTargetDateMs = null;
+      pausedAudioCurrentTime = null;
+      pendingResumeTargetTime = null;
       const targetTime = safeLiveEnd - currentLagSeconds;
       audio.currentTime = Math.min(safeLiveEnd, Math.max(range.start, targetTime));
+      if (currentLagSeconds > 15) {
+        const emMs = getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
+        try {
+          localStorage.setItem("catradio_timeshift_" + currentStation, JSON.stringify({
+            emissionMs: emMs,
+            lagSeconds: currentLagSeconds,
+            timestamp: Date.now()
+          }));
+        } catch (e) {}
+      } else {
+        try {
+          localStorage.removeItem("catradio_timeshift_" + currentStation);
+        } catch (e) {}
+      }
       updateDvrClockUI();
       showLagBubbleTemporarily(950);
     };
@@ -4013,6 +4225,12 @@
           }, 420);
         }
         pendingHourJumpTargetDateMs = null;
+        pendingResumeTargetDateMs = null;
+        pausedAudioCurrentTime = null;
+        pendingResumeTargetTime = null;
+        try {
+          localStorage.removeItem("catradio_timeshift_" + currentStation);
+        } catch (e) {}
         setNextPillVisible(false);
         currentLagSeconds = 0;
         pausedAtEmissionMs = null;
@@ -4196,6 +4414,13 @@
     // Selector de connexió territorial (Barcelona, Girona, Lleida, Tarragona)
     territorialSelect.addEventListener("change", () => {
       lastStationSwitchTimestamp = Date.now();
+      pendingHourJumpTargetDateMs = null;
+      pendingResumeTargetDateMs = null;
+      pausedAudioCurrentTime = null;
+      pendingResumeTargetTime = null;
+      try {
+        localStorage.removeItem("catradio_timeshift_" + currentStation);
+      } catch (e) {}
       setNextPillVisible(false);
       currentLagSeconds = 0;
       pausedAtEmissionMs = null;
@@ -4239,7 +4464,7 @@
       if (isPlaying) autoplayPending = false;
     });
 
-    // Si el navegador bloqueja l'autoplay fins al primer gest, arrenca al primer toc directament al directe
+    // Si el navegador bloqueja l'autoplay fins al primer gest, arrenca al primer toc directament al directe (o reprèn timeshift si n'hi ha)
     const unlockAutoplayOnFirstGesture = () => {
       if (!autoplayPending || isPlaying) {
         if (isPlaying) {
@@ -4251,12 +4476,15 @@
       }
       lastAutoplayUnlockMs = Date.now();
       autoplayPending = false;
-      if (pendingHourJumpTargetDateMs === null && pausedAudioCurrentTime === null) {
+      const hasTimeshiftPending = (pendingHourJumpTargetDateMs !== null || pendingResumeTargetDateMs !== null || pausedAtEmissionMs !== null || currentLagSeconds > 15);
+      if (!hasTimeshiftPending) {
         seekToLiveEdge();
       }
       if (audio.src || hlsInstance) {
         audio.play().then(() => {
-          if (pendingHourJumpTargetDateMs === null && pausedAudioCurrentTime === null) {
+          if (hasTimeshiftPending) {
+            restorePausedPositionIfNeeded();
+          } else {
             seekToLiveEdge();
           }
           setLoading(false);
