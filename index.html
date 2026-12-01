@@ -1800,17 +1800,15 @@
       will-change: transform, opacity, filter;
     }
 
-    .talls-page.is-back-swiping .talls-back-preview,
-    .talls-page.is-zoom-entering .talls-back-preview {
+    .talls-page.is-back-swiping .talls-back-preview {
       display: block;
       transform: scale(calc(0.93 + 0.07 * var(--back-swipe-p, 0)));
       opacity: calc(0.4 + 0.6 * var(--back-swipe-p, 0));
       filter: blur(calc((1 - var(--back-swipe-p, 0)) * 6px));
     }
 
-    .talls-page.is-back-swiping.is-back-settling .talls-back-preview,
-    .talls-page.is-zoom-entering .talls-back-preview {
-      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, filter 0.36s ease;
+    .talls-page.is-back-swiping.is-back-settling .talls-back-preview {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, filter 0.28s ease;
     }
 
     .talls-back-preview-content {
@@ -1821,65 +1819,10 @@
 
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
-      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.78);
-      border-radius: calc(24px * var(--back-swipe-p, 0));
+      box-shadow: -20px 0 50px rgba(0, 0, 0, 0.82);
+      border-radius: calc(20px * var(--back-swipe-p, 0));
       transform-origin: center 35%;
       will-change: transform, opacity, filter;
-    }
-
-    .talls-inner.is-program-entering {
-      opacity: 0;
-      transform: scale(0.96);
-      filter: blur(9px);
-      transform-origin: center 22%;
-      will-change: transform, opacity, filter;
-    }
-
-    .talls-inner.is-program-entering.is-program-entered {
-      opacity: 1;
-      transform: scale(1);
-      filter: blur(0px);
-      transition:
-        transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.38s ease,
-        filter 0.44s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .program-zoom-clone {
-      position: fixed;
-      z-index: 60;
-      pointer-events: none;
-      overflow: hidden;
-      background: #0a0a0a;
-      border-radius: 14px;
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.68);
-      will-change: left, top, width, height, border-radius, opacity, filter;
-      transition:
-        left 0.46s cubic-bezier(0.22, 1, 0.36, 1),
-        top 0.46s cubic-bezier(0.22, 1, 0.36, 1),
-        width 0.46s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.46s cubic-bezier(0.22, 1, 0.36, 1),
-        border-radius 0.46s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.34s ease 0.14s,
-        filter 0.42s ease 0.04s;
-    }
-
-    .program-zoom-clone img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .program-zoom-clone.is-expanded {
-      border-radius: 0;
-      opacity: 0;
-      filter: blur(10px);
-    }
-
-    .program-zoom-clone.is-expanded img {
-      transform: scale(1.06);
     }
 
     .talls-header {
@@ -7097,6 +7040,7 @@
         suggestedProgramsState.items = Array.isArray(data.programs) ? data.programs : [];
         suggestedProgramsState.loaded = true;
         renderHomeProgramsStrip();
+        prefetchTopHomePrograms();
         if (searchState.browseMode === "all-programs" && !searchState.open) {
           if (programsHeading) programsHeading.textContent = "Programes";
           renderProgramsCards(getVisibleHomePrograms(), false);
@@ -8150,91 +8094,8 @@
       }
     }
 
-    let zoomAnimTimer = null;
-    function runProgramZoomEnter(sourceEl, imgUrl) {
-      if (!tallsPage || !sourceEl) return;
-      const artEl = sourceEl.querySelector?.(".program-card-art") || sourceEl;
-      const rect = artEl.getBoundingClientRect();
-      if (!rect || rect.width < 10 || rect.height < 10) return;
-      const tallsInnerEl = tallsPage.querySelector(".talls-inner");
-      const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
-
-      if (zoomAnimTimer) { clearTimeout(zoomAnimTimer); zoomAnimTimer = null; }
-      document.querySelectorAll(".program-zoom-clone").forEach((n) => n.remove());
-
-      const clone = document.createElement("div");
-      clone.className = "program-zoom-clone";
-      clone.style.left = `${rect.left}px`;
-      clone.style.top = `${rect.top}px`;
-      clone.style.width = `${rect.width}px`;
-      clone.style.height = `${rect.height}px`;
-      if (imgUrl) {
-        const im = document.createElement("img");
-        im.src = imgUrl;
-        im.alt = "";
-        clone.appendChild(im);
-      }
-      document.body.appendChild(clone);
-
-      tallsPage.style.setProperty("--back-swipe-p", "1");
-      tallsPage.classList.add("is-zoom-entering");
-      if (tallsInnerEl) {
-        tallsInnerEl.classList.remove("is-program-entered");
-        tallsInnerEl.classList.add("is-program-entering");
-      }
-
-      void clone.offsetWidth;
-      requestAnimationFrame(() => {
-        tallsPage.style.setProperty("--back-swipe-p", "0");
-        clone.style.left = "0px";
-        clone.style.top = `${headerH}px`;
-        clone.style.width = `${window.innerWidth}px`;
-        clone.style.height = `${Math.max(260, window.innerHeight - headerH)}px`;
-        clone.classList.add("is-expanded");
-        setTimeout(() => {
-          if (tallsInnerEl) tallsInnerEl.classList.add("is-program-entered");
-        }, 70);
-      });
-
-      zoomAnimTimer = setTimeout(() => {
-        clone.remove();
-        tallsPage.classList.remove("is-zoom-entering");
-        tallsPage.style.removeProperty("--back-swipe-p");
-        if (tallsInnerEl) {
-          tallsInnerEl.classList.remove("is-program-entering", "is-program-entered");
-        }
-        zoomAnimTimer = null;
-      }, 520);
-    }
-
-    function animateProgramZoomOutBack() {
-      const tallsInnerEl = tallsPage?.querySelector(".talls-inner");
-      if (!tallsPage || !tallsInnerEl || !tallsBackPreview?.children?.length) {
-        goBackFromProgramView(false);
-        return;
-      }
-      tallsPage.style.setProperty("--back-swipe-p", "0");
-      tallsPage.classList.add("is-back-swiping");
-      void tallsPage.offsetWidth;
-      tallsPage.classList.add("is-back-settling");
-      tallsPage.style.setProperty("--back-swipe-p", "1");
-      tallsInnerEl.style.transition = "transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, filter 0.28s ease";
-      tallsInnerEl.style.transform = "scale(0.92)";
-      tallsInnerEl.style.opacity = "0";
-      tallsInnerEl.style.filter = "blur(8px)";
-      setTimeout(() => {
-        if (searchState.selectedProgram) goBackFromProgramView(true);
-        tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-        tallsPage.style.removeProperty("--back-swipe-p");
-        tallsInnerEl.style.transition = "";
-        tallsInnerEl.style.transform = "";
-        tallsInnerEl.style.opacity = "";
-        tallsInnerEl.style.filter = "";
-      }, 280);
-    }
-
     if (programHeroBack) {
-      programHeroBack.addEventListener("click", () => animateProgramZoomOutBack());
+      programHeroBack.addEventListener("click", () => goBackFromProgramView(false));
     }
 
     // Gest de lliscament lateral des de l'esquerra (estil iOS) per anar enrere dins d'un programa
@@ -8426,10 +8287,64 @@
       }, { passive: false });
     }
 
-    // Cache de programes i prefetch al tocar per càrrega instantània
+    // Cache persistent (SWR) de programes + precàrrega en segon pla per càrrega instantània
+    const PROG_STORAGE_KEY = "catradio_prog_cache_v1";
     const programDataCache = new Map();
     const programPrefetchInFlight = new Map();
     const PROGRAM_CACHE_TTL_MS = 3 * 60 * 1000;
+
+    // Hidratem la cache des de localStorage en arrencar
+    try {
+      const rawProgCache = localStorage.getItem(PROG_STORAGE_KEY);
+      if (rawProgCache) {
+        const parsed = JSON.parse(rawProgCache);
+        if (parsed && typeof parsed === "object") {
+          for (const [k, v] of Object.entries(parsed)) {
+            if (v?.data) {
+              programDataCache.set(k, v);
+              if (v.data.hero && v.data.id) programHeroCache.set(String(v.data.id), v.data.hero);
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
+    function saveProgramCacheToStorage(progId, data) {
+      if (!progId || !data) return;
+      try {
+        const raw = localStorage.getItem(PROG_STORAGE_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        const compact = {
+          ts: Date.now(),
+          data: {
+            id: data.id,
+            emissora: data.emissora,
+            filter: data.filter,
+            totalPagines: data.totalPagines,
+            categories: data.categories,
+            videoFirst: data.videoFirst,
+            hero: data.hero || null,
+            items: Array.isArray(data.items) ? data.items.slice(0, 12) : []
+          }
+        };
+        obj[`${progId}:auto`] = compact;
+        if (data.filter) obj[`${progId}:${data.filter}`] = compact;
+        // Limitem a 24 entrades més recents
+        const entries = Object.entries(obj);
+        if (entries.length > 24) {
+          entries.sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0));
+          localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries.slice(0, 20))));
+        } else {
+          localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(obj));
+        }
+      } catch (e) {}
+    }
+
+    function warmHeroImages(hero) {
+      if (!hero) return;
+      if (hero.banner) { const i = new Image(); i.decoding = "async"; i.src = hero.banner; }
+      if (hero.logo) { const i = new Image(); i.decoding = "async"; i.src = hero.logo; }
+    }
 
     function buildProgramApiUrl(program, filter, page) {
       const slugParam = program?.nombonic ? `&slug=${encodeURIComponent(program.nombonic)}` : "";
@@ -8445,15 +8360,33 @@
       const p = fetch(buildProgramApiUrl(program, "auto", 1))
         .then((r) => r.json())
         .then((data) => {
+          if (!data || data.error) return null;
           const ts = Date.now();
           programDataCache.set(cacheKey, { ts, data });
-          if (data?.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
-          if (data?.hero) programHeroCache.set(String(program.id), data.hero);
+          if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
+          if (data.hero) {
+            programHeroCache.set(String(program.id), data.hero);
+            warmHeroImages(data.hero);
+          }
+          saveProgramCacheToStorage(program.id, data);
           return data;
         })
         .catch(() => null)
         .finally(() => programPrefetchInFlight.delete(cacheKey));
       programPrefetchInFlight.set(cacheKey, p);
+    }
+
+    let topProgramsPrefetched = false;
+    function prefetchTopHomePrograms() {
+      if (topProgramsPrefetched) return;
+      const list = getVisibleHomePrograms().slice(0, 5);
+      if (!list.length) return;
+      topProgramsPrefetched = true;
+      list.forEach((prog, idx) => {
+        setTimeout(() => {
+          if (!document.hidden) prefetchProgram(prog);
+        }, 300 + idx * 240);
+      });
     }
 
     if (homeProgramsTrack) {
@@ -8476,7 +8409,7 @@
       }, { passive: true });
     }
 
-    async function loadProgramClips(program, reset = true, filterOverride = null, sourceCardEl = null) {
+    async function loadProgramClips(program, reset = true, filterOverride = null) {
       if (!program?.id) return;
       if (!reset && (searchState.loading || searchState.pagina >= searchState.totalPagines)) return;
       const token = ++searchState.token;
@@ -8484,7 +8417,6 @@
       if (reset) {
         if (!searchState.selectedProgram) {
           captureBackPreviewSnapshot();
-          if (sourceCardEl) runProgramZoomEnter(sourceCardEl, program.imatge);
         }
         searchState.selectedProgram = program;
         if (filterOverride) {
@@ -8505,14 +8437,15 @@
       const nextPage = searchState.pagina + 1;
       const cacheKey = `${program.id}:${activeFilter}`;
       const cached = (reset && nextPage === 1) ? programDataCache.get(cacheKey) : null;
-      const hasFreshCache = !!(cached && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS);
+      const hasAnyCache = !!cached?.data;
+      const hasFreshCache = !!(hasAnyCache && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS);
 
       updateSearchChrome();
-      if (reset && switchingProgram && !sourceCardEl) {
+      if (reset && switchingProgram) {
         animateViewEnter(programHero, programFilterChips);
       }
 
-      const applyProgramData = (data) => {
+      const applyProgramData = (data, replaceAll = false) => {
         const items = Array.isArray(data?.items) ? data.items : [];
         if (data?.emissora && searchState.selectedProgram) {
           searchState.selectedProgram.emissora = data.emissora;
@@ -8535,9 +8468,14 @@
         const resolvedFilter = searchState.programFilter || "sencers";
         searchState.pagina = nextPage;
         searchState.totalPagines = data?.totalPagines || 1;
-        searchState.items = searchState.items.concat(items);
-        renderTallsItems(items, !reset, searchState.items);
-        if (reset) animateViewEnter(tallsList);
+        if (replaceAll) {
+          searchState.items = items.slice();
+          renderTallsItems(items, false, searchState.items);
+        } else {
+          searchState.items = searchState.items.concat(items);
+          renderTallsItems(items, !reset, searchState.items);
+        }
+        if (reset && !replaceAll) animateViewEnter(tallsList);
         tallsStatus.style.display = searchState.items.length ? "none" : "block";
         tallsStatus.textContent = searchState.items.length
           ? ""
@@ -8545,17 +8483,20 @@
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
       };
 
-      if (hasFreshCache) {
-        applyProgramData(cached.data);
-        return;
+      // Stale-while-revalidate: si tenim dades guardades, pintem al 0ms!
+      if (hasAnyCache) {
+        applyProgramData(cached.data, false);
+        if (hasFreshCache) return;
       }
 
       searchState.loading = true;
-      tallsStatus.style.display = "block";
-      tallsStatus.textContent = activeFilter === "videos"
-        ? "Carregant vídeos…"
-        : (activeFilter === "moments" ? "Carregant millors moments…" : "Carregant programa…");
-      tallsMore.style.display = "none";
+      if (!hasAnyCache) {
+        tallsStatus.style.display = "block";
+        tallsStatus.textContent = activeFilter === "videos"
+          ? "Carregant vídeos…"
+          : (activeFilter === "moments" ? "Carregant millors moments…" : "Carregant programa…");
+        tallsMore.style.display = "none";
+      }
       try {
         let data;
         if (reset && nextPage === 1 && programPrefetchInFlight.has(cacheKey)) {
@@ -8570,12 +8511,15 @@
           const ts = Date.now();
           programDataCache.set(cacheKey, { ts, data });
           if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
+          saveProgramCacheToStorage(program.id, data);
         }
-        applyProgramData(data);
+        applyProgramData(data, hasAnyCache);
       } catch (e) {
         if (token !== searchState.token || !isSearchActive()) return;
-        tallsStatus.style.display = "block";
-        tallsStatus.textContent = "No s'han pogut carregar els àudios";
+        if (!hasAnyCache) {
+          tallsStatus.style.display = "block";
+          tallsStatus.textContent = "No s'han pogut carregar els àudios";
+        }
       } finally {
         if (token === searchState.token) searchState.loading = false;
       }

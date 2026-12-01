@@ -421,9 +421,9 @@ async function handleProgramAudios(req, res) {
   const heroPromise = pagina === 1 ? fetchProgramHero(id, slugHint) : Promise.resolve(null);
 
   if (requestedFilter === "auto" && pagina === 1) {
-    const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=20&pagina=1`;
+    const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=15&pagina=1`;
     const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1`;
-    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=20&pagina=1`;
+    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=15&pagina=1`;
 
     [sencersData, momentsData, videosData] = await Promise.all([
       probe(sencersUrl),
@@ -519,7 +519,7 @@ async function handleProgramAudios(req, res) {
   const hero = await heroPromise;
 
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=1800");
   return res.status(200).json({
     id,
     emissora: programEmissora,
