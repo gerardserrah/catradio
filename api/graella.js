@@ -824,6 +824,62 @@ export default async function handler(req, res) {
     return null;
   }
 
+  const dayOffsetRaw = Number(req.query?.dayOffset || 0);
+  if (dayOffsetRaw === 1 || dayOffsetRaw === 2) {
+    const targetMs = Date.now() + dayOffsetRaw * 86400000;
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Europe/Madrid",
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric"
+    }).formatToParts(new Date(targetMs));
+    const getPart = (t) => parts.find((p) => p.type === t)?.value || "";
+    const dateStr = `${getPart("day")}/${getPart("month")}/${getPart("year")}`;
+
+    const FUTURE_EMISSORES = {
+      catradio: "CATRADIO",
+      catinfo: "CATINFORMA",
+      icat: "CATCULTURA",
+      catmusica: "CATMUSICA"
+    };
+    const futureChannels = {};
+    await Promise.all(
+      Object.entries(FUTURE_EMISSORES).map(async ([chKey, emCode]) => {
+        const rawItems = [];
+        try {
+          const url = `https://api.3cat.cat/v2/graellaradiofutur?_format=json&emissora=${emCode}&data_emissio=${encodeURIComponent(dateStr)}&pagina=1&sdom=img&version=2.0&master=yes`;
+          const r = await fetch(url, { headers });
+          if (r.ok) {
+            const j = await r.json();
+            const list = Array.isArray(j?.resposta?.items?.item) ? j.resposta.items.item : [];
+            collectScheduleItems(list, rawItems);
+          }
+        } catch (e) {}
+        rawItems.sort((a, b) => a.startMs - b.startMs);
+        const deduped = [];
+        for (const item of rawItems) {
+          if (!deduped.some((d) => Math.abs(d.startMs - item.startMs) < 60000 && d.title === item.title)) {
+            deduped.push({
+              ...item,
+              title: sanitizeProgramTitle(item.title)
+            });
+          }
+        }
+        for (let i = 0; i < deduped.length; i++) {
+          if (!deduped[i].endMs && deduped[i + 1]) {
+            deduped[i].endMs = deduped[i + 1].startMs;
+          }
+        }
+        futureChannels[chKey] = { schedule: deduped };
+      })
+    );
+    return res.status(200).json({
+      date: dateStr,
+      dayOffset: dayOffsetRaw,
+      channels: futureChannels
+    });
+  }
+
   const channels = {};
   const debugLog = [];
 

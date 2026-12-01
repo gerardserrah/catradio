@@ -3996,6 +3996,11 @@
           <button type="button" class="talls-chip" data-station="icat">iCat</button>
           <button type="button" class="talls-chip" data-station="catmusica">CatMúsica</button>
         </div>
+        <div class="talls-chips" id="graellaDayChips">
+          <button type="button" class="talls-chip is-active" data-day="0">Avui</button>
+          <button type="button" class="talls-chip" data-day="1">Demà</button>
+          <button type="button" class="talls-chip" data-day="2">Demà passat</button>
+        </div>
         <div class="graella-list" id="graellaList"></div>
       </div>
       <div class="program-hero" id="programHero" style="display:none;">
@@ -7313,7 +7318,9 @@
     const tallsMore = document.getElementById("tallsMore");
     const tallsChips = document.getElementById("tallsChips");
     const graellaSection = document.getElementById("graellaSection");
+    const graellaHeading = document.getElementById("graellaHeading");
     const graellaChips = document.getElementById("graellaChips");
+    const graellaDayChips = document.getElementById("graellaDayChips");
     const graellaList = document.getElementById("graellaList");
     const bottomNav = document.getElementById("bottomNav");
     const bottomNavPill = document.getElementById("bottomNavPill");
@@ -8612,23 +8619,31 @@
       }
     }
 
-    const graellaState = { station: null };
+    const graellaState = { station: null, dayOffset: 0, futureCache: new Map() };
 
     function formatGraellaTime(ms) {
       if (!ms || !Number.isFinite(ms)) return "--:--";
       return new Date(ms).toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
     }
 
-    async function renderGraella() {
+    async function renderGraella(scrollToLive = true) {
       if (!graellaList) return;
       let station = graellaState.station || currentStation || "catradio";
       if (station === "digital") station = "catradio";
       graellaState.station = station;
+      const dayOffset = Number(graellaState.dayOffset) || 0;
 
       const getGraellaStationColor = (st) => {
         const emKey = STATION_TO_EMISSORA[st] || "PUC_CR";
         return HOME_STATION_THEMES[emKey]?.itemAccent || "#FFD100";
       };
+
+      const accent = getGraellaStationColor(station);
+      if (graellaHeading) {
+        graellaHeading.textContent = dayOffset === 1
+          ? "Graella de demà"
+          : (dayOffset === 2 ? "Graella de demà passat" : "Graella d'avui");
+      }
 
       if (graellaChips) {
         graellaChips.querySelectorAll(".talls-chip").forEach((chip) => {
@@ -8640,12 +8655,40 @@
         });
       }
 
-      if (!allChannelsData || !allChannelsData[station]) {
-        graellaList.innerHTML = `<div class="talls-status" style="display:block;">Carregant graella…</div>`;
-        await fetchLiveProgramMetadata();
+      if (graellaDayChips) {
+        graellaDayChips.querySelectorAll(".talls-chip").forEach((chip) => {
+          const d = Number(chip.dataset.day || 0);
+          chip.classList.toggle("is-active", d === dayOffset);
+          chip.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(station));
+          chip.style.setProperty("--chip-accent", accent);
+        });
       }
 
-      const ch = allChannelsData?.[station];
+      let ch = null;
+      if (dayOffset === 0) {
+        if (!allChannelsData || !allChannelsData[station]) {
+          graellaList.innerHTML = `<div class="talls-status" style="display:block;">Carregant graella…</div>`;
+          await fetchLiveProgramMetadata();
+        }
+        ch = allChannelsData?.[station];
+      } else {
+        let cachedFuture = graellaState.futureCache.get(dayOffset);
+        if (!cachedFuture) {
+          graellaList.innerHTML = `<div class="talls-status" style="display:block;">Carregant graella…</div>`;
+          try {
+            const resp = await fetch(`/api/graella?dayOffset=${dayOffset}`);
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data?.channels) {
+                cachedFuture = data.channels;
+                graellaState.futureCache.set(dayOffset, cachedFuture);
+              }
+            }
+          } catch (e) {}
+        }
+        ch = cachedFuture?.[station];
+      }
+
       const schedule = Array.isArray(ch?.schedule) ? ch.schedule : [];
       if (!schedule.length) {
         graellaList.innerHTML = `<div class="talls-status" style="display:block;">No hi ha programació disponible per a aquesta emissora</div>`;
@@ -8653,16 +8696,15 @@
       }
 
       const now = Date.now();
-      const accent = getGraellaStationColor(station);
       const fallbackArt = STREAMS[station]?.logo || "/logos/catradio.svg";
-      const liveTitleNorm = ch?.title ? ch.title.trim().toLowerCase() : "";
+      const liveTitleNorm = (dayOffset === 0 && ch?.title) ? ch.title.trim().toLowerCase() : "";
 
       graellaList.innerHTML = schedule.map((slot, idx) => {
         const startMs = slot.startMs || 0;
         const nextSlot = schedule[idx + 1];
         const endMs = slot.endMs || nextSlot?.startMs || (startMs + 3600000);
-        const isLive = startMs > 0 && now >= startMs && now < endMs;
-        const isPast = endMs > 0 && now >= endMs;
+        const isLive = dayOffset === 0 && startMs > 0 && now >= startMs && now < endMs;
+        const isPast = dayOffset === 0 && endMs > 0 && now >= endMs;
         const slotTitle = sanitizeProgramTitle(slot.title || "");
         const isSameTitleAsLive = isLive && liveTitleNorm && slotTitle.trim().toLowerCase() === liveTitleNorm;
         const artUrl = (isSameTitleAsLive && ch?.artwork) ? ch.artwork : (slot.artwork || fallbackArt);
@@ -8680,6 +8722,19 @@
           </div>
         </button>`;
       }).join("");
+
+      if (dayOffset === 0 && scrollToLive && tallsPage) {
+        const liveSlot = graellaList.querySelector(".graella-slot.is-live");
+        if (liveSlot) {
+          requestAnimationFrame(() => {
+            const headerH = tallsHeader ? tallsHeader.offsetHeight : 60;
+            const pageRect = tallsPage.getBoundingClientRect();
+            const slotRect = liveSlot.getBoundingClientRect();
+            const targetTop = tallsPage.scrollTop + (slotRect.top - pageRect.top) - headerH - 16;
+            tallsPage.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+          });
+        }
+      }
     }
 
     function openGraellaView(skipAnim = false) {
@@ -8689,6 +8744,7 @@
       searchState.selectedProgram = null;
       searchState.programs = [];
       graellaState.station = (currentStation && currentStation !== "digital") ? currentStation : "catradio";
+      graellaState.dayOffset = 0;
       if (!skipAnim) tallsPage.scrollTop = 0;
       updateSearchChrome();
       if (!skipAnim) {
@@ -8701,7 +8757,17 @@
         const chip = e.target.closest(".talls-chip");
         if (!chip) return;
         graellaState.station = chip.dataset.station || "catradio";
-        renderGraella();
+        renderGraella(true);
+      });
+    }
+
+    if (graellaDayChips) {
+      graellaDayChips.addEventListener("click", (e) => {
+        const chip = e.target.closest(".talls-chip");
+        if (!chip) return;
+        graellaState.dayOffset = Number(chip.dataset.day || 0);
+        if (tallsPage && graellaState.dayOffset > 0) tallsPage.scrollTop = 0;
+        renderGraella(true);
       });
     }
 
