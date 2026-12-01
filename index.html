@@ -1592,6 +1592,412 @@
         transform: translate3d(0, 0, 0);
       }
     }
+
+    /* ===================== Caixeta lliscant del reproductor + Talls a la carta ===================== */
+    body {
+      background-image: none !important;
+    }
+
+    .player-sheet {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      background-color: #0a0a0a;
+      background-image: radial-gradient(ellipse 90% 70% at 50% 26%, var(--ambient-color) 0%, #0a0a0a 72%);
+      transition: --ambient-color 0.6s ease;
+      transform: translate3d(0, var(--sheet-offset, 0px), 0);
+      will-change: transform;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    .player-sheet.is-animating {
+      transition:
+        transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        --ambient-color 0.6s ease;
+    }
+
+    .player-sheet.is-dragging,
+    .player-sheet.is-collapsed {
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .player-sheet.is-collapsed {
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .player-sheet.is-collapsed.is-animating {
+      visibility: visible;
+    }
+
+    @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
+      .player-sheet {
+        align-items: center;
+        background-image: radial-gradient(ellipse 75% 70% at 50% 50%, var(--ambient-color) 0%, #0a0a0a 75%);
+      }
+    }
+
+    .sheet-grabber {
+      position: absolute;
+      top: max(calc(env(safe-area-inset-top, 0px) - 12px), 0px);
+      left: 50%;
+      width: 64px;
+      height: 15px;
+      margin-left: -32px;
+      padding: 0;
+      border: none;
+      background: transparent;
+      z-index: 5;
+      cursor: pointer;
+    }
+
+    .sheet-grabber::before {
+      content: "";
+      position: absolute;
+      left: 13px;
+      right: 13px;
+      top: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .talls-page.is-animating {
+      transition:
+        transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.62s ease,
+        border-radius 0.62s ease;
+    }
+
+    /* Pàgina de talls (sota la caixeta) */
+    .talls-page {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      background: #0a0a0a;
+      transform: scale(calc(0.93 + 0.07 * var(--sheet-progress, 0)));
+      transform-origin: 50% 0%;
+      opacity: calc(0.35 + 0.65 * var(--sheet-progress, 0));
+      border-radius: calc(22px * (1 - var(--sheet-progress, 0)));
+      user-select: none;
+    }
+
+    .talls-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: max(calc(env(safe-area-inset-top, 0px) + 14px), 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 110px);
+    }
+
+    .talls-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .talls-header h2 {
+      margin: 0;
+      font-family: var(--font-black);
+      font-weight: 900;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+
+    .talls-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin: 0 -18px 16px;
+      padding: 0 18px;
+      touch-action: pan-x pan-y;
+    }
+
+    .talls-chips::-webkit-scrollbar { display: none; }
+
+    .talls-chip {
+      flex-shrink: 0;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      color: #e5e7eb;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid #2e2e2e;
+      border-radius: 999px;
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .talls-chip.is-active {
+      background: var(--chip-accent, #ffd100);
+      border-color: var(--chip-accent, #ffd100);
+      color: #0a0a0a;
+    }
+
+    .talls-chip.is-active.light-text { color: #ffffff; }
+
+    .talls-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tall-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid #1d1d1d;
+      cursor: pointer;
+      text-align: left;
+      background: none;
+      border-left: none;
+      border-right: none;
+      border-top: none;
+      color: inherit;
+      font-family: inherit;
+      width: 100%;
+      transition: opacity 0.2s ease;
+    }
+
+    .tall-item:active { opacity: 0.6; }
+
+    .tall-thumb {
+      position: relative;
+      flex-shrink: 0;
+      width: 112px;
+      height: 63px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #161616;
+    }
+
+    .tall-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tall-thumb .tall-dur {
+      position: absolute;
+      right: 5px;
+      bottom: 5px;
+      font-size: 10.5px;
+      font-family: var(--font-bold);
+      font-variant-numeric: tabular-nums;
+      background: rgba(0, 0, 0, 0.72);
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+
+    .tall-text { min-width: 0; flex: 1; }
+
+    .tall-prog {
+      font-family: var(--font-bold);
+      font-size: 11.5px;
+      color: var(--item-accent, #ffd100);
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tall-title {
+      font-family: var(--font-bold);
+      font-size: 14.5px;
+      line-height: 1.28;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .tall-date {
+      font-size: 11.5px;
+      color: #8b929c;
+      margin-top: 4px;
+    }
+
+    .tall-item.is-current .tall-title { color: var(--item-accent, #ffd100); }
+
+    .tall-item.is-current .tall-thumb::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 2px solid var(--item-accent, #ffd100);
+      border-radius: 10px;
+    }
+
+    .talls-status {
+      text-align: center;
+      color: #8b929c;
+      font-size: 13px;
+      padding: 22px 0;
+    }
+
+    .talls-more {
+      display: block;
+      margin: 18px auto 0;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      color: #e5e7eb;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid #2e2e2e;
+      border-radius: 999px;
+      padding: 9px 18px;
+      cursor: pointer;
+    }
+
+    /* Mini reproductor (visible quan la caixeta està abaixada) */
+    .mini-player {
+      position: fixed;
+      left: 50%;
+      bottom: max(calc(env(safe-area-inset-bottom, 0px) + 4px), 12px);
+      width: min(calc(100% - 20px), 520px);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 8px 8px;
+      border-radius: 16px;
+      background: rgba(30, 30, 30, 0.86);
+      -webkit-backdrop-filter: blur(22px) saturate(1.6);
+      backdrop-filter: blur(22px) saturate(1.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
+      transform: translate3d(-50%, calc(140% * (1 - var(--sheet-progress, 0))), 0);
+      opacity: var(--sheet-progress, 0);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .mini-player.is-animating {
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    }
+
+    .mini-art {
+      width: 46px;
+      height: 46px;
+      border-radius: 9px;
+      object-fit: cover;
+      background: #121212;
+      flex-shrink: 0;
+    }
+
+    .mini-art.is-logo {
+      object-fit: contain;
+      padding: 8px;
+      filter: brightness(0) invert(1) opacity(0.5);
+    }
+
+    .mini-text { min-width: 0; flex: 1; }
+
+    .mini-title {
+      font-family: var(--font-bold);
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-sub {
+      font-size: 12px;
+      color: #9ca3af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .mini-progress {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 3px;
+      height: 2px;
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+      display: none;
+    }
+
+    .mini-progress span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--mini-accent, var(--accent-color));
+    }
+
+    body.clip-mode .mini-progress { display: block; }
+
+    .mini-play {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--mini-accent, var(--accent-color));
+      color: #0a0a0a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .mini-play.light-icon { color: #ffffff; }
+    .mini-play:active { transform: scale(0.92); }
+
+    /* Mode tall a la carta dins del reproductor */
+    body:not(.clip-mode) .clip-el { display: none !important; }
+    body.clip-mode .live-el { display: none !important; }
+    body.clip-mode .station-slider-pill { opacity: 0.22; }
+    body.clip-mode .territorial-row { visibility: hidden !important; }
+
+    .clip-stage .artwork-wrapper { transform: scale(1); }
+    .clip-stage .artwork-wrapper.is-shrunk { transform: scale(0.88); }
+    .clip-stage .clip-tag {
+      font-family: var(--font-bold);
+      font-size: 11.5px;
+      color: var(--clip-accent, var(--accent-color));
+      margin: 0 0 4px 0;
+      letter-spacing: 0.02em;
+    }
+
+    .clip-stage .program-title {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      max-width: 96%;
+    }
+
+    .clip-controls .scrubber {
+      --accent-color: var(--clip-accent);
+    }
+
+    .clip-controls .play-btn {
+      background: var(--clip-accent, var(--accent-color));
+    }
+
+    .clip-time {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: #d1d5db;
+    }
+
+    .clip-controls .jump-pill svg { color: var(--clip-accent, var(--accent-color)); }
   </style>
 </head>
 <body>
@@ -1606,6 +2012,26 @@
     </svg>
   </div>
 
+  <!-- Pàgina de talls a la carta (es descobreix lliscant la caixeta del reproductor cap avall) -->
+  <div class="talls-page" id="tallsPage" aria-hidden="true">
+    <div class="talls-inner">
+      <div class="talls-header">
+        <h2>A la carta</h2>
+      </div>
+      <div class="talls-chips" id="tallsChips">
+        <button class="talls-chip" data-emissora="PUC_CR">Catalunya Ràdio</button>
+        <button class="talls-chip" data-emissora="PUC_CI">3CatInfo</button>
+        <button class="talls-chip" data-emissora="PUC_ICAT">iCat</button>
+        <button class="talls-chip" data-emissora="PUC_CM">Catalunya Música</button>
+      </div>
+      <div class="talls-list" id="tallsList"></div>
+      <div class="talls-status" id="tallsStatus">Carregant talls…</div>
+      <button class="talls-more" id="tallsMore" style="display:none;">Carrega'n més</button>
+    </div>
+  </div>
+
+  <div class="player-sheet" id="playerSheet">
+  <button class="sheet-grabber" id="sheetGrabber" aria-label="Abaixa el reproductor per veure els talls a la carta"></button>
   <div class="app-shell">
     <div class="top-bar">
       <!-- Selector dels 5 canals oficials -->
@@ -1641,7 +2067,7 @@
     </div>
 
     <!-- Zona central: Caràtula i títol del programa -->
-    <div class="center-stage">
+    <div class="center-stage live-el">
       <div class="artwork-wrapper is-shrunk" id="artworkWrapper">
         <img id="artworkPrev" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
         <img id="artwork" class="artwork artwork-current" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="Programa" />
@@ -1655,7 +2081,7 @@
     </div>
 
     <!-- Controls de reproducció i Timeshift -->
-    <div class="bottom-controls">
+    <div class="bottom-controls live-el">
       <div class="timeshift-box" id="timeshiftBox">
         <div class="time-labels">
           <div class="clock-display" id="clockDisplay">
@@ -1724,7 +2150,83 @@
 
       <div class="status-msg" id="statusMsg"></div>
     </div>
+
+    <!-- Reproductor de talls a la carta (substitueix el del directe mentre s'escolta un tall) -->
+    <div class="center-stage clip-stage clip-el">
+      <div class="artwork-wrapper" id="clipArtworkWrapper">
+        <img id="clipArtwork" class="artwork artwork-current is-loaded" alt="Tall" />
+      </div>
+      <div class="program-meta-box">
+        <p class="clip-tag" id="clipTag">A LA CARTA</p>
+        <h1 class="program-title" id="clipTitle"></h1>
+        <p class="program-host" id="clipProgram"></p>
+      </div>
+    </div>
+
+    <div class="bottom-controls clip-controls clip-el">
+      <div class="timeshift-box">
+        <div class="time-labels">
+          <span class="clip-time" id="clipElapsed">0:00</span>
+          <div class="time-actions">
+            <button class="jump-pill" id="clipLiveBtn" aria-label="Tornar al directe">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6"></circle></svg>
+              <span>Torna al directe</span>
+            </button>
+          </div>
+          <span class="clip-time" id="clipRemaining">-0:00</span>
+        </div>
+        <div class="scrubber-wrap">
+          <input type="range" class="scrubber" id="clipScrubber" min="0" max="1000" value="0" step="1" />
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <button class="skip-btn" id="clipBack15Btn" aria-label="Enrere 15 segons">
+          <svg width="38" height="34" viewBox="0 0 38 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 11H24.5C29.2 11 33 14.8 33 19.5C33 24.2 29.2 28 24.5 28H21.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14.5 5.5L8.5 11L14.5 16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="12" y="28" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="12.5" text-anchor="middle">15</text>
+          </svg>
+        </button>
+        <div class="play-wrapper">
+          <div class="spinner" id="clipSpinner"></div>
+          <button class="play-btn" id="clipPlayBtn" aria-label="Reproduir o pausar el tall">
+            <svg id="clipPlayIcon" width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M7.5 4.8C6.5 4.2 5.2 4.9 5.2 6.1V17.9C5.2 19.1 6.5 19.8 7.5 19.2L18.4 13.3C19.4 12.7 19.4 11.3 18.4 10.7L7.5 4.8Z"></path>
+            </svg>
+            <svg id="clipPauseIcon" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+              <rect x="6" y="4" width="4.5" height="16" rx="2"></rect>
+              <rect x="13.5" y="4" width="4.5" height="16" rx="2"></rect>
+            </svg>
+          </button>
+        </div>
+        <button class="skip-btn" id="clipFwd15Btn" aria-label="Endavant 15 segons">
+          <svg width="38" height="34" viewBox="0 0 38 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M29 11H13.5C8.8 11 5 14.8 5 19.5C5 24.2 8.8 28 13.5 28H16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M23.5 5.5L29.5 11L23.5 16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="26" y="28" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="12.5" text-anchor="middle">15</text>
+          </svg>
+        </button>
+      </div>
+    </div>
   </div>
+  </div>
+
+  <!-- Mini reproductor (quan la caixeta està abaixada) -->
+  <div class="mini-player" id="miniPlayer" role="button" aria-label="Obrir el reproductor">
+    <img class="mini-art" id="miniArt" alt="" />
+    <div class="mini-text">
+      <div class="mini-title" id="miniTitle">Catalunya Ràdio</div>
+      <div class="mini-sub" id="miniSub">Directe</div>
+    </div>
+    <button class="mini-play" id="miniPlayBtn" aria-label="Reproduir o pausar">
+      <svg id="miniPlayIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 4.8C6.5 4.2 5.2 4.9 5.2 6.1V17.9C5.2 19.1 6.5 19.8 7.5 19.2L18.4 13.3C19.4 12.7 19.4 11.3 18.4 10.7L7.5 4.8Z"></path></svg>
+      <svg id="miniPauseIcon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4.5" height="16" rx="2"></rect><rect x="13.5" y="4" width="4.5" height="16" rx="2"></rect></svg>
+    </button>
+    <div class="mini-progress"><span id="miniProgressBar"></span></div>
+  </div>
+
+  <audio id="clipAudio" preload="auto" playsinline x-webkit-airplay="allow"></audio>
 
   <!-- Reproductor natiu HTML5 (màxima estabilitat i suport d'AirPlay i fons) -->
   <audio id="audioPlayer" preload="auto" autoplay playsinline x-webkit-airplay="allow"></audio>
@@ -2023,6 +2525,7 @@
 
     function syncMediaSession(title, artist, artworkUrl) {
       if (!("mediaSession" in navigator)) return;
+      if (clipMode) return; // Mentre s'escolta un tall a la carta, la pantalla de bloqueig mostra el tall
       const cleanTitle = sanitizeProgramTitle(title);
       const defaultIconUrl = new URL("/catradio_player.jpg", window.location.origin).href;
       const art = artworkUrl || defaultIconUrl;
@@ -3388,7 +3891,7 @@
       playIcon.style.display = playing ? "none" : "block";
       pauseIcon.style.display = playing ? "block" : "none";
       updateArtworkScale();
-      if ("mediaSession" in navigator) {
+      if ("mediaSession" in navigator && !clipMode) {
         navigator.mediaSession.playbackState = playing ? "playing" : "paused";
       }
       if (changed) {
@@ -3475,6 +3978,8 @@
     }
 
     async function startPlayback(forceReload = false) {
+      // Qualsevol arrencada del directe tanca el tall a la carta
+      if (clipMode) stopClipMode();
       const baseUrl = getStreamUrl();
       statusMsg.textContent = "";
       userWantedPlaying = true;
@@ -3620,6 +4125,7 @@
         });
 
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, async () => {
+          if (clipMode) return;
           const hasTimeshiftPending = (pendingHourJumpTargetDateMs !== null || pendingResumeTargetDateMs !== null || pausedAtEmissionMs !== null || currentLagSeconds > 15);
           if (!hasTimeshiftPending) {
             seekToLiveEdge();
@@ -3754,6 +4260,7 @@
     // Controls des de la pantalla bloquejada i auriculars d'iOS
     if ("mediaSession" in navigator) {
       navigator.mediaSession.setActionHandler("play", () => {
+        if (clipMode) { clipMediaAction("play"); return; }
         userWantedPlaying = true;
         manualPauseRequested = false;
         wasInterruptedExternally = false;
@@ -3761,10 +4268,12 @@
       });
 
       navigator.mediaSession.setActionHandler("pause", () => {
+        if (clipMode) { clipMediaAction("pause"); return; }
         pausePlayback();
       });
 
       navigator.mediaSession.setActionHandler("seekbackward", (details) => {
+        if (clipMode) { clipMediaAction("seekbackward", details); return; }
         if (!isTimeshiftSupported()) return;
         initialLiveCushionApplied = true;
         const offset = details.seekOffset || 10;
@@ -3780,6 +4289,7 @@
       });
 
       navigator.mediaSession.setActionHandler("seekforward", (details) => {
+        if (clipMode) { clipMediaAction("seekforward", details); return; }
         if (!isTimeshiftSupported()) return;
         initialLiveCushionApplied = true;
         const offset = details.seekOffset || 10;
@@ -3818,7 +4328,7 @@
 
     // Esdeveniments d'àudio natius (sincronitza estat, aplica coixí anti-talls a l'inici i reprèn després d'interrupcions com WhatsApp)
     const tryPendingAutoplay = () => {
-      if (!autoplayPending || isPlaying || manualPauseRequested || !(audio.src || hlsInstance)) return;
+      if (clipMode || !autoplayPending || isPlaying || manualPauseRequested || !(audio.src || hlsInstance)) return;
       audio.play().then(() => {
         autoplayPending = false;
         setLoading(false);
@@ -3840,6 +4350,7 @@
       executePendingHourJumpIfPossible();
     });
     audio.addEventListener("play", () => {
+      if (clipMode) { try { audio.pause(); } catch (e) {} return; }
       autoplayPending = false;
       setPlayingState(true);
     });
@@ -4446,6 +4957,14 @@
         const tappedId = stationDragState.tappedId;
         stationDragState = null;
 
+        // Des d'un tall a la carta, tocar o arrossegar el selector torna al directe de l'emissora triada
+        if (clipMode && (wasDragged || tappedId)) {
+          const targetId = (!wasDragged && tappedId) ? tappedId : currentStation;
+          updateStationPillToCurrent(true, false);
+          exitClipToLive(targetId);
+          return;
+        }
+
         if (!wasDragged && tappedId) {
           if (tappedId !== lastCommittedStation || tappedId !== currentStation) {
             lastStationSwitchTimestamp = Date.now();
@@ -4494,6 +5013,601 @@
       fetchLiveProgramMetadata();
       startPlayback(true);
     });
+
+    // ===================== Caixeta lliscant + Talls a la carta =====================
+    var clipMode = false;
+    const clipAudio = document.getElementById("clipAudio");
+    const playerSheet = document.getElementById("playerSheet");
+    const sheetGrabber = document.getElementById("sheetGrabber");
+    const tallsPage = document.getElementById("tallsPage");
+    const tallsList = document.getElementById("tallsList");
+    const tallsStatus = document.getElementById("tallsStatus");
+    const tallsMore = document.getElementById("tallsMore");
+    const tallsChips = document.getElementById("tallsChips");
+    const miniPlayer = document.getElementById("miniPlayer");
+    const miniArt = document.getElementById("miniArt");
+    const miniTitle = document.getElementById("miniTitle");
+    const miniSub = document.getElementById("miniSub");
+    const miniPlayBtn = document.getElementById("miniPlayBtn");
+    const miniPlayIcon = document.getElementById("miniPlayIcon");
+    const miniPauseIcon = document.getElementById("miniPauseIcon");
+    const miniProgressBar = document.getElementById("miniProgressBar");
+    const clipArtworkWrapper = document.getElementById("clipArtworkWrapper");
+    const clipArtwork = document.getElementById("clipArtwork");
+    const clipTag = document.getElementById("clipTag");
+    const clipTitle = document.getElementById("clipTitle");
+    const clipProgram = document.getElementById("clipProgram");
+    const clipElapsed = document.getElementById("clipElapsed");
+    const clipRemaining = document.getElementById("clipRemaining");
+    const clipScrubber = document.getElementById("clipScrubber");
+    const clipPlayBtn = document.getElementById("clipPlayBtn");
+    const clipPlayIcon = document.getElementById("clipPlayIcon");
+    const clipPauseIcon = document.getElementById("clipPauseIcon");
+    const clipSpinner = document.getElementById("clipSpinner");
+    const clipBack15Btn = document.getElementById("clipBack15Btn");
+    const clipFwd15Btn = document.getElementById("clipFwd15Btn");
+    const clipLiveBtn = document.getElementById("clipLiveBtn");
+
+    const EMISSORA_INFO = {
+      PUC_CR: { station: "catradio", name: "Catalunya Ràdio" },
+      PUC_CI: { station: "catinfo", name: "3CatInfo" },
+      PUC_ICAT: { station: "icat", name: "iCat" },
+      PUC_CM: { station: "catmusica", name: "Catalunya Música" }
+    };
+    const STATION_TO_EMISSORA = { catradio: "PUC_CR", digital: "PUC_CR", catinfo: "PUC_CI", icat: "PUC_ICAT", catmusica: "PUC_CM" };
+    const LIGHT_ICON_STATIONS = ["catinfo", "icat", "catmusica"];
+    const CLIP_SKIP_SECONDS = 15;
+
+    let currentClip = null;
+    let clipScrubbing = false;
+    let sheetCollapsed = false;
+    let sheetDrag = null;
+    let suppressSheetClick = false;
+    let tallsManualChoice = false;
+    const tallsState = { emissora: null, pagina: 0, totalPagines: 1, loading: false, items: [], token: 0 };
+
+    function formatClipTime(sec) {
+      const total = Math.max(0, Math.floor(Number(sec) || 0));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = String(total % 60).padStart(2, "0");
+      return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+    }
+
+    function formatTallDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      const now = new Date();
+      const dayStart = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+      const diffDays = Math.round((dayStart(now) - dayStart(d)) / 86400000);
+      const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      if (diffDays === 0) return `Avui, ${hm}`;
+      if (diffDays === 1) return `Ahir, ${hm}`;
+      const dm = d.toLocaleDateString("ca-ES", { day: "numeric", month: "short" });
+      return d.getFullYear() !== now.getFullYear() ? `${dm} ${d.getFullYear()}` : dm;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    // ---------- Llista de talls ----------
+    function updateTallsChips() {
+      tallsChips.querySelectorAll(".talls-chip").forEach((chip) => {
+        const em = chip.dataset.emissora;
+        const station = EMISSORA_INFO[em].station;
+        chip.classList.toggle("is-active", em === tallsState.emissora);
+        chip.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(station));
+        chip.style.setProperty("--chip-accent", STREAMS[station].accent);
+      });
+    }
+
+    function markCurrentTall() {
+      tallsList.querySelectorAll(".tall-item").forEach((el) => {
+        el.classList.toggle("is-current", !!currentClip && String(currentClip.id) === el.dataset.id);
+      });
+    }
+
+    function renderTallsItems(items, append) {
+      const accent = STREAMS[EMISSORA_INFO[tallsState.emissora].station].accent;
+      const html = items.map((it, i) => {
+        const idx = append ? tallsState.items.length - items.length + i : i;
+        const img = it.miniatura || it.imatge || it.quadrada || "";
+        return `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
+          <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" />` : ""}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
+          <div class="tall-text">
+            <div class="tall-prog">${escapeHtml(it.programa)}</div>
+            <div class="tall-title">${escapeHtml(it.titol)}</div>
+            <div class="tall-date">${escapeHtml(formatTallDate(it.data))}</div>
+          </div>
+        </button>`;
+      }).join("");
+      if (append) tallsList.insertAdjacentHTML("beforeend", html);
+      else tallsList.innerHTML = html;
+      markCurrentTall();
+    }
+
+    async function loadTalls(emissora, reset = true) {
+      if (!EMISSORA_INFO[emissora]) emissora = "PUC_CR";
+      if (!reset && (tallsState.loading || tallsState.pagina >= tallsState.totalPagines)) return;
+      const token = ++tallsState.token;
+      if (reset) {
+        tallsState.emissora = emissora;
+        tallsState.pagina = 0;
+        tallsState.totalPagines = 1;
+        tallsState.items = [];
+        tallsList.innerHTML = "";
+        tallsPage.scrollTop = 0;
+      }
+      updateTallsChips();
+      tallsState.loading = true;
+      tallsStatus.style.display = "block";
+      tallsStatus.textContent = "Carregant talls…";
+      tallsMore.style.display = "none";
+      try {
+        const nextPage = tallsState.pagina + 1;
+        const resp = await fetch(`/api/talls?emissora=${encodeURIComponent(emissora)}&pagina=${nextPage}`);
+        const data = await resp.json();
+        if (token !== tallsState.token) return;
+        const items = Array.isArray(data.items) ? data.items : [];
+        tallsState.pagina = nextPage;
+        tallsState.totalPagines = data.totalPagines || 1;
+        tallsState.items = tallsState.items.concat(items);
+        renderTallsItems(items, !reset);
+        tallsStatus.style.display = tallsState.items.length ? "none" : "block";
+        tallsStatus.textContent = tallsState.items.length ? "" : "No hi ha talls disponibles";
+        tallsMore.style.display = tallsState.pagina < tallsState.totalPagines ? "block" : "none";
+      } catch (e) {
+        if (token !== tallsState.token) return;
+        tallsStatus.style.display = "block";
+        tallsStatus.textContent = "No s'han pogut carregar els talls";
+      } finally {
+        if (token === tallsState.token) tallsState.loading = false;
+      }
+    }
+
+    function ensureTallsForCurrentStation() {
+      const wanted = STATION_TO_EMISSORA[currentStation] || "PUC_CR";
+      if (!tallsState.emissora || (!tallsManualChoice && tallsState.emissora !== wanted)) {
+        loadTalls(wanted, true);
+      }
+    }
+
+    tallsChips.addEventListener("click", (e) => {
+      const chip = e.target.closest(".talls-chip");
+      if (!chip) return;
+      tallsManualChoice = true;
+      if (chip.dataset.emissora !== tallsState.emissora) loadTalls(chip.dataset.emissora, true);
+    });
+
+    tallsMore.addEventListener("click", () => loadTalls(tallsState.emissora, false));
+
+    tallsPage.addEventListener("scroll", () => {
+      if (tallsPage.scrollTop + tallsPage.clientHeight > tallsPage.scrollHeight - 400) {
+        loadTalls(tallsState.emissora, false);
+      }
+    }, { passive: true });
+
+    tallsList.addEventListener("click", (e) => {
+      const el = e.target.closest(".tall-item");
+      if (!el) return;
+      const item = tallsState.items[Number(el.dataset.idx)];
+      if (!item) return;
+      if (currentClip && String(currentClip.id) === String(item.id)) {
+        openSheet();
+        return;
+      }
+      playClip(item, tallsState.emissora);
+    });
+
+    // ---------- Reproductor de talls ----------
+    function setClipLoading(loading) {
+      clipSpinner.style.display = loading ? "block" : "none";
+      clipPlayBtn.style.display = loading ? "none" : "flex";
+    }
+
+    function updateClipPlayingUI() {
+      const playing = clipMode && !clipAudio.paused && !clipAudio.ended;
+      clipPlayIcon.style.display = playing ? "none" : "block";
+      clipPauseIcon.style.display = playing ? "block" : "none";
+      clipArtworkWrapper.classList.toggle("is-shrunk", !playing);
+      if ("mediaSession" in navigator && clipMode) {
+        navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+      }
+      updateMiniPlayer();
+    }
+
+    function updateClipProgressUI() {
+      const dur = isFinite(clipAudio.duration) && clipAudio.duration > 0 ? clipAudio.duration : (currentClip?.durada || 0);
+      const pos = clipScrubbing ? (Number(clipScrubber.value) / 1000) * dur : (clipAudio.currentTime || 0);
+      const pct = dur > 0 ? Math.min(100, Math.max(0, (pos / dur) * 100)) : 0;
+      if (!clipScrubbing) clipScrubber.value = String(Math.round(pct * 10));
+      clipScrubber.style.setProperty("--scrub-progress", `${pct.toFixed(1)}%`);
+      clipElapsed.textContent = formatClipTime(pos);
+      clipRemaining.textContent = `-${formatClipTime(Math.max(0, dur - pos))}`;
+      if (miniProgressBar) miniProgressBar.style.width = `${pct.toFixed(1)}%`;
+    }
+
+    function syncClipMediaSession() {
+      if (!("mediaSession" in navigator) || !currentClip) return;
+      const fallback = new URL("/catradio_player.jpg", window.location.origin).href;
+      const art = currentClip.imatge || currentClip.quadrada || fallback;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: currentClip.titol,
+          artist: currentClip.programa,
+          album: `${EMISSORA_INFO[currentClip.emissora]?.name || "3Cat"} · A la carta`,
+          artwork: [
+            { src: art, sizes: "670x378", type: "image/jpeg" },
+            { src: fallback, sizes: "512x512", type: "image/jpeg" }
+          ]
+        });
+        navigator.mediaSession.setActionHandler("seekto", (details) => {
+          if (!clipMode || details?.seekTime == null) return;
+          try { clipAudio.currentTime = details.seekTime; } catch (e) {}
+          updateClipProgressUI();
+          updateClipPositionState();
+        });
+      } catch (e) {}
+    }
+
+    function updateClipPositionState() {
+      if (!clipMode || !("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+      const dur = clipAudio.duration;
+      if (!isFinite(dur) || dur <= 0) return;
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: dur,
+          playbackRate: clipAudio.playbackRate || 1,
+          position: Math.min(dur, Math.max(0, clipAudio.currentTime || 0))
+        });
+      } catch (e) {}
+    }
+
+    function seekClipBy(deltaSec) {
+      if (!clipMode) return;
+      const dur = isFinite(clipAudio.duration) ? clipAudio.duration : Infinity;
+      try { clipAudio.currentTime = Math.min(dur, Math.max(0, (clipAudio.currentTime || 0) + deltaSec)); } catch (e) {}
+      updateClipProgressUI();
+      updateClipPositionState();
+    }
+
+    function animateClipSkip(btn, direction) {
+      btn.classList.remove("skip-anim-back", "skip-anim-fwd");
+      void btn.offsetWidth;
+      btn.classList.add(direction === "back" ? "skip-anim-back" : "skip-anim-fwd");
+    }
+
+    function toggleClipPlayback() {
+      if (!clipMode) return;
+      if (clipAudio.paused || clipAudio.ended) {
+        if (clipAudio.ended) { try { clipAudio.currentTime = 0; } catch (e) {} }
+        clipAudio.play().catch(() => {});
+      } else {
+        clipAudio.pause();
+      }
+    }
+
+    function clipMediaAction(action, details) {
+      if (action === "play") clipAudio.play().catch(() => {});
+      else if (action === "pause") clipAudio.pause();
+      else if (action === "seekbackward") seekClipBy(-(details?.seekOffset || CLIP_SKIP_SECONDS));
+      else if (action === "seekforward") seekClipBy(details?.seekOffset || CLIP_SKIP_SECONDS);
+    }
+
+    function playClip(item, emissora) {
+      const info = EMISSORA_INFO[emissora] || EMISSORA_INFO.PUC_CR;
+      const accent = STREAMS[info.station].accent;
+
+      if (!clipMode) {
+        // Aturem el directe (sense perdre l'estat) i deixem de descarregar segments HLS
+        autoplayPending = false;
+        pausePlayback();
+        if (hlsInstance) {
+          try { hlsInstance.stopLoad(); } catch (e) {}
+        }
+      }
+
+      clipMode = true;
+      currentClip = Object.assign({}, item, { emissora, accent, station: info.station });
+      document.body.classList.add("clip-mode");
+      document.body.classList.remove("is-live-only");
+      if (appShell) appShell.classList.remove("is-live-only");
+      document.documentElement.style.setProperty("--clip-accent", accent);
+
+      clipTag.textContent = `A LA CARTA · ${info.name.toUpperCase()}`;
+      clipTitle.textContent = item.titol;
+      clipProgram.textContent = [item.programa, formatTallDate(item.data)].filter(Boolean).join(" · ");
+      clipArtwork.src = item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo;
+      clipPlayBtn.classList.toggle("light-icon", LIGHT_ICON_STATIONS.includes(info.station));
+
+      clipScrubbing = false;
+      clipAudio.src = item.mp3;
+      try { clipAudio.load(); } catch (e) {}
+      setClipLoading(true);
+      updateClipProgressUI();
+      syncClipMediaSession();
+      clipAudio.play().then(() => {
+        setClipLoading(false);
+      }).catch(() => {
+        setClipLoading(false);
+        updateClipPlayingUI();
+      });
+
+      updateClipPlayingUI();
+      markCurrentTall();
+      openSheet();
+    }
+
+    function stopClipMode() {
+      if (!clipMode) return;
+      clipMode = false;
+      currentClip = null;
+      try { clipAudio.pause(); } catch (e) {}
+      clipAudio.removeAttribute("src");
+      try { clipAudio.load(); } catch (e) {}
+      setClipLoading(false);
+      document.body.classList.remove("clip-mode");
+      if ("mediaSession" in navigator) {
+        try { navigator.mediaSession.setActionHandler("seekto", null); } catch (e) {}
+      }
+      updateTimeshiftVisibility();
+      markCurrentTall();
+      updateMiniPlayer();
+    }
+
+    function exitClipToLive(stationId = currentStation) {
+      stopClipMode();
+      pendingHourJumpTargetDateMs = null;
+      pendingResumeTargetDateMs = null;
+      pausedAudioCurrentTime = null;
+      pendingResumeTargetTime = null;
+      pausedAtEmissionMs = null;
+      currentLagSeconds = 0;
+      try {
+        localStorage.removeItem("catradio_timeshift_" + currentStation);
+        localStorage.removeItem("catradio_timeshift_" + stationId);
+      } catch (e) {}
+      lastCommittedStation = stationId;
+      lastRenderedProgramKey = "";
+      lastStationSwitchTimestamp = Date.now();
+      applyStationThemeAndMetadata(stationId, true);
+      updateTimeshiftVisibility();
+      updateDvrClockUI();
+      updateMiniPlayer();
+    }
+
+    clipAudio.addEventListener("playing", () => { setClipLoading(false); updateClipPlayingUI(); updateClipPositionState(); });
+    clipAudio.addEventListener("play", updateClipPlayingUI);
+    clipAudio.addEventListener("pause", updateClipPlayingUI);
+    clipAudio.addEventListener("ended", () => { updateClipPlayingUI(); updateClipProgressUI(); });
+    clipAudio.addEventListener("waiting", () => { if (clipMode) setClipLoading(true); });
+    clipAudio.addEventListener("canplay", () => setClipLoading(false));
+    clipAudio.addEventListener("loadedmetadata", () => { updateClipProgressUI(); updateClipPositionState(); });
+    clipAudio.addEventListener("timeupdate", () => { if (clipMode) updateClipProgressUI(); });
+    clipAudio.addEventListener("error", () => {
+      if (!clipMode || !clipAudio.getAttribute("src")) return;
+      setClipLoading(false);
+      clipTag.textContent = "NO S'HA POGUT CARREGAR EL TALL";
+      updateClipPlayingUI();
+    });
+
+    clipPlayBtn.addEventListener("click", toggleClipPlayback);
+    clipBack15Btn.addEventListener("click", () => {
+      seekClipBy(-CLIP_SKIP_SECONDS);
+      animateClipSkip(clipBack15Btn, "back");
+    });
+    clipFwd15Btn.addEventListener("click", () => {
+      seekClipBy(CLIP_SKIP_SECONDS);
+      animateClipSkip(clipFwd15Btn, "fwd");
+    });
+    clipLiveBtn.addEventListener("click", () => exitClipToLive(currentStation));
+
+    clipScrubber.addEventListener("pointerdown", () => { clipScrubbing = true; });
+    clipScrubber.addEventListener("touchstart", () => { clipScrubbing = true; }, { passive: true });
+    clipScrubber.addEventListener("input", () => { clipScrubbing = true; updateClipProgressUI(); });
+    const commitClipScrub = () => {
+      if (!clipScrubbing) return;
+      const dur = isFinite(clipAudio.duration) && clipAudio.duration > 0 ? clipAudio.duration : (currentClip?.durada || 0);
+      if (dur > 0) {
+        try { clipAudio.currentTime = (Number(clipScrubber.value) / 1000) * dur; } catch (e) {}
+      }
+      clipScrubbing = false;
+      updateClipProgressUI();
+      updateClipPositionState();
+    };
+    clipScrubber.addEventListener("change", commitClipScrub);
+    clipScrubber.addEventListener("pointerup", commitClipScrub);
+    clipScrubber.addEventListener("touchend", commitClipScrub);
+    clipScrubber.addEventListener("pointercancel", commitClipScrub);
+    clipScrubber.addEventListener("touchcancel", commitClipScrub);
+
+    // ---------- Mini reproductor ----------
+    function updateMiniPlayer() {
+      let art, title, sub, accent, playing, light, isLogo = false;
+      if (clipMode && currentClip) {
+        art = currentClip.miniatura || currentClip.imatge || currentClip.quadrada;
+        title = currentClip.titol;
+        sub = currentClip.programa || EMISSORA_INFO[currentClip.emissora]?.name || "";
+        accent = currentClip.accent;
+        playing = !clipAudio.paused && !clipAudio.ended;
+        light = LIGHT_ICON_STATIONS.includes(currentClip.station);
+      } else {
+        const st = STREAMS[currentStation];
+        const src = artwork?.getAttribute("src") || "";
+        if (!src || src.startsWith("data:") || artwork.classList.contains("is-logo-fallback")) {
+          art = st.logo;
+          isLogo = true;
+        } else {
+          art = src;
+        }
+        title = (programTitle?.textContent || st.name).trim();
+        sub = `${st.name} · Directe`;
+        accent = st.accent;
+        playing = isPlaying;
+        light = LIGHT_ICON_STATIONS.includes(currentStation);
+      }
+      if (art && miniArt.getAttribute("src") !== art) miniArt.setAttribute("src", art);
+      miniArt.classList.toggle("is-logo", isLogo);
+      if (miniTitle.textContent !== title) miniTitle.textContent = title;
+      if (miniSub.textContent !== sub) miniSub.textContent = sub;
+      miniPlayer.style.setProperty("--mini-accent", accent);
+      miniPlayBtn.classList.toggle("light-icon", light);
+      miniPlayIcon.style.display = playing ? "none" : "block";
+      miniPauseIcon.style.display = playing ? "block" : "none";
+    }
+
+    miniPlayBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (clipMode) {
+        toggleClipPlayback();
+      } else {
+        playBtn.click();
+      }
+      setTimeout(updateMiniPlayer, 50);
+    });
+
+    let miniPointer = null;
+    miniPlayer.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("#miniPlayBtn")) return;
+      miniPointer = { id: e.pointerId, y: e.clientY, x: e.clientX };
+    });
+    miniPlayer.addEventListener("pointerup", (e) => {
+      if (!miniPointer || e.pointerId !== miniPointer.id) return;
+      const dy = e.clientY - miniPointer.y;
+      const dx = e.clientX - miniPointer.x;
+      miniPointer = null;
+      if ((Math.abs(dy) < 10 && Math.abs(dx) < 10) || dy < -20) openSheet();
+    });
+    miniPlayer.addEventListener("pointercancel", () => { miniPointer = null; });
+
+    setInterval(() => { if (sheetCollapsed) updateMiniPlayer(); }, 1000);
+
+    // ---------- Caixeta lliscant ----------
+    function getSheetTravel() {
+      return window.innerHeight || document.documentElement.clientHeight || 800;
+    }
+
+    function setSheetAnimating(on) {
+      playerSheet.classList.toggle("is-animating", on);
+      miniPlayer.classList.toggle("is-animating", on);
+      tallsPage.classList.toggle("is-animating", on);
+    }
+
+    function setSheetOffset(px) {
+      const travel = getSheetTravel();
+      const progress = Math.min(1, Math.max(0, px / travel));
+      playerSheet.style.setProperty("--sheet-offset", `${px.toFixed(1)}px`);
+      document.documentElement.style.setProperty("--sheet-progress", progress.toFixed(4));
+    }
+
+    let sheetAnimTimer = null;
+    function animateSheetTo(collapsed) {
+      sheetCollapsed = collapsed;
+      if (sheetAnimTimer) clearTimeout(sheetAnimTimer);
+      setSheetAnimating(true);
+      void playerSheet.offsetWidth;
+      playerSheet.classList.toggle("is-collapsed", collapsed);
+      playerSheet.classList.remove("is-dragging");
+      tallsPage.setAttribute("aria-hidden", collapsed ? "false" : "true");
+      playerSheet.setAttribute("aria-hidden", collapsed ? "true" : "false");
+      setSheetOffset(collapsed ? getSheetTravel() : 0);
+      if (collapsed) {
+        updateMiniPlayer();
+        ensureTallsForCurrentStation();
+      }
+      sheetAnimTimer = setTimeout(() => {
+        setSheetAnimating(false);
+        sheetAnimTimer = null;
+        if (!collapsed) updateStationPillToCurrent(false, false);
+      }, 680);
+    }
+
+    function openSheet() { animateSheetTo(false); }
+    function collapseSheet() { animateSheetTo(true); }
+
+    playerSheet.addEventListener("pointerdown", (e) => {
+      if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
+      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap")) return;
+      sheetDrag = {
+        id: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastY: e.clientY,
+        lastT: performance.now(),
+        velocity: 0,
+        offset: 0,
+        active: false
+      };
+    });
+
+    playerSheet.addEventListener("pointermove", (e) => {
+      if (!sheetDrag || e.pointerId !== sheetDrag.id) return;
+      const dy = e.clientY - sheetDrag.startY;
+      const dx = e.clientX - sheetDrag.startX;
+      if (!sheetDrag.active) {
+        if (dy > 10 && dy > Math.abs(dx) * 1.2) {
+          sheetDrag.active = true;
+          sheetDrag.startY = e.clientY;
+          try { playerSheet.setPointerCapture(e.pointerId); } catch (err) {}
+          if (sheetAnimTimer) { clearTimeout(sheetAnimTimer); sheetAnimTimer = null; }
+          setSheetAnimating(false);
+          playerSheet.classList.add("is-dragging");
+          ensureTallsForCurrentStation();
+          updateMiniPlayer();
+        } else if (Math.abs(dx) > 14 || dy < -14) {
+          sheetDrag = null;
+        }
+        return;
+      }
+      const now = performance.now();
+      const dt = Math.max(1, now - sheetDrag.lastT);
+      const instVel = (e.clientY - sheetDrag.lastY) / dt;
+      sheetDrag.velocity = sheetDrag.velocity * 0.6 + instVel * 0.4;
+      sheetDrag.lastY = e.clientY;
+      sheetDrag.lastT = now;
+      sheetDrag.offset = Math.max(0, e.clientY - sheetDrag.startY);
+      setSheetOffset(sheetDrag.offset);
+    });
+
+    const finishSheetDrag = (e) => {
+      if (!sheetDrag || (e.pointerId !== undefined && e.pointerId !== sheetDrag.id)) return;
+      const drag = sheetDrag;
+      sheetDrag = null;
+      if (!drag.active) return;
+      suppressSheetClick = true;
+      setTimeout(() => { suppressSheetClick = false; }, 60);
+      const travel = getSheetTravel();
+      const shouldCollapse = drag.offset > travel * 0.2 || (drag.velocity > 0.45 && drag.offset > 30);
+      animateSheetTo(shouldCollapse);
+    };
+    playerSheet.addEventListener("pointerup", finishSheetDrag);
+    playerSheet.addEventListener("pointercancel", finishSheetDrag);
+    playerSheet.addEventListener("click", (e) => {
+      if (suppressSheetClick) {
+        e.stopPropagation();
+        e.preventDefault();
+        suppressSheetClick = false;
+      }
+    }, true);
+
+    if (sheetGrabber) {
+      sheetGrabber.addEventListener("click", (e) => {
+        e.stopPropagation();
+        collapseSheet();
+      });
+    }
+
+    window.addEventListener("resize", () => {
+      if (sheetCollapsed && !playerSheet.classList.contains("is-animating")) {
+        setSheetOffset(getSheetTravel());
+      }
+    });
+
+    setSheetOffset(0);
+    updateMiniPlayer();
+    setTimeout(ensureTallsForCurrentStation, 2500);
 
     // Inicialització
     applyStationThemeAndMetadata(currentStation, false);
