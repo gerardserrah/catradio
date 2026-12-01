@@ -2588,6 +2588,10 @@
         <div class="programs-grid is-strip" id="homeProgramsTrack"></div>
       </div>
       <h3 class="talls-subhead" id="tallsListHeading">Últims talls</h3>
+      <div class="talls-chips" id="programFilterChips" style="display:none;">
+        <button type="button" class="talls-chip" data-filter="sencers">Programes sencers</button>
+        <button type="button" class="talls-chip" data-filter="moments">Millors moments</button>
+      </div>
       <div class="talls-chips" id="tallsChips">
         <button class="talls-chip" data-emissora="PUC_CR">Catalunya Ràdio</button>
         <button class="talls-chip" data-emissora="PUC_CI">3CatInfo</button>
@@ -5605,6 +5609,7 @@
     const tallsSearchInput = document.getElementById("tallsSearchInput");
     const tallsSearchClear = document.getElementById("tallsSearchClear");
     const tallsListHeading = document.getElementById("tallsListHeading");
+    const programFilterChips = document.getElementById("programFilterChips");
     const tallsList = document.getElementById("tallsList");
     const tallsStatus = document.getElementById("tallsStatus");
     const tallsMore = document.getElementById("tallsMore");
@@ -5650,7 +5655,7 @@
     let suppressSheetClick = false;
     let tallsManualChoice = false;
     const tallsState = { emissora: null, pagina: 0, totalPagines: 1, loading: false, items: [], token: 0 };
-    const searchState = { open: false, browseMode: "home", prevBrowseMode: "home", query: "", selectedProgram: null, programs: [], pagina: 0, totalPagines: 1, loading: false, items: [], token: 0, timer: null };
+    const searchState = { open: false, browseMode: "home", prevBrowseMode: "home", query: "", selectedProgram: null, programFilter: "sencers", programs: [], pagina: 0, totalPagines: 1, loading: false, items: [], token: 0, timer: null };
     const suggestedProgramsState = { loaded: false, loading: false, items: [] };
     const sonsState = { loaded: false, loading: false, items: [] };
 
@@ -5871,6 +5876,22 @@
       markCurrentTall();
     }
 
+    function updateProgramFilterChips() {
+      if (!programFilterChips) return;
+      const prog = searchState.selectedProgram;
+      const visible = !!prog;
+      programFilterChips.style.display = visible ? "flex" : "none";
+      if (!visible) return;
+      const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
+      const accent = STREAMS[station]?.accent || "#ffd100";
+      const lightText = LIGHT_ICON_STATIONS.includes(station);
+      programFilterChips.querySelectorAll(".talls-chip").forEach((chip) => {
+        chip.classList.toggle("is-active", chip.dataset.filter === searchState.programFilter);
+        chip.classList.toggle("light-text", lightText);
+        chip.style.setProperty("--chip-accent", accent);
+      });
+    }
+
     function updateSearchChrome() {
       const open = searchState.open;
       const mode = searchState.browseMode;
@@ -5886,6 +5907,7 @@
       if (tallsChips) {
         tallsChips.style.display = isHome ? "flex" : "none";
       }
+      updateProgramFilterChips();
       if (browseBackBtn) {
         const showBack = !open && mode !== "home";
         browseBackBtn.style.display = showBack ? "inline-flex" : "none";
@@ -5995,49 +6017,72 @@
       });
     }
 
-    async function loadProgramClips(program, reset = true) {
+    async function loadProgramClips(program, reset = true, filterOverride = null) {
       if (!program?.id) return;
       if (!reset && (searchState.loading || searchState.pagina >= searchState.totalPagines)) return;
       const token = ++searchState.token;
+      const switchingProgram = !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id);
       if (reset) {
         searchState.selectedProgram = program;
+        if (filterOverride) searchState.programFilter = filterOverride;
+        else if (switchingProgram) searchState.programFilter = "sencers";
         searchState.pagina = 0;
         searchState.totalPagines = 1;
         searchState.items = [];
         tallsList.innerHTML = "";
-        tallsPage.scrollTop = 0;
+        if (switchingProgram) tallsPage.scrollTop = 0;
       }
+      const activeFilter = searchState.programFilter || "sencers";
       const progList = searchState.programs.length ? searchState.programs : [program];
       updateSearchChrome();
       renderProgramsCards(progList, true);
-      if (reset) {
-        animateViewEnter(browseBackBtn, programsSection, tallsListHeading);
+      if (reset && switchingProgram) {
+        animateViewEnter(browseBackBtn, programsSection, tallsListHeading, programFilterChips);
       }
       searchState.loading = true;
       tallsStatus.style.display = "block";
-      tallsStatus.textContent = "Carregant talls…";
+      tallsStatus.textContent = activeFilter === "sencers" ? "Carregant programes sencers…" : "Carregant millors moments…";
       tallsMore.style.display = "none";
       try {
         const nextPage = searchState.pagina + 1;
-        const resp = await fetch(`/api/talls?mode=program&id=${encodeURIComponent(program.id)}&pagina=${nextPage}`);
+        const resp = await fetch(`/api/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(activeFilter)}&pagina=${nextPage}`);
         const data = await resp.json();
         if (token !== searchState.token || !isSearchActive()) return;
         const items = Array.isArray(data.items) ? data.items : [];
+        // Si un programa no té capítols sencers en entrar per primer cop, passem automàticament a Millors moments
+        if (reset && nextPage === 1 && items.length === 0 && activeFilter === "sencers" && !filterOverride) {
+          searchState.loading = false;
+          loadProgramClips(program, true, "moments");
+          return;
+        }
         searchState.pagina = nextPage;
         searchState.totalPagines = data.totalPagines || 1;
         searchState.items = searchState.items.concat(items);
         renderTallsItems(items, !reset, searchState.items);
         if (reset) animateViewEnter(tallsList);
         tallsStatus.style.display = searchState.items.length ? "none" : "block";
-        tallsStatus.textContent = searchState.items.length ? "" : "No hi ha àudios disponibles d'aquest programa";
+        tallsStatus.textContent = searchState.items.length
+          ? ""
+          : (activeFilter === "sencers" ? "No hi ha programes sencers disponibles" : "No hi ha millors moments disponibles");
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
       } catch (e) {
         if (token !== searchState.token || !isSearchActive()) return;
         tallsStatus.style.display = "block";
-        tallsStatus.textContent = "No s'han pogut carregar els talls";
+        tallsStatus.textContent = "No s'han pogut carregar els àudios";
       } finally {
         if (token === searchState.token) searchState.loading = false;
       }
+    }
+
+    if (programFilterChips) {
+      programFilterChips.addEventListener("click", (e) => {
+        const chip = e.target.closest(".talls-chip");
+        if (!chip || !searchState.selectedProgram) return;
+        const nextFilter = chip.dataset.filter;
+        if (nextFilter && nextFilter !== searchState.programFilter) {
+          loadProgramClips(searchState.selectedProgram, true, nextFilter);
+        }
+      });
     }
 
     async function loadSearch(query, reset = true) {

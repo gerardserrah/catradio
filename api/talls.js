@@ -217,10 +217,14 @@ async function handleProgramsRanking(res) {
 async function handleProgramAudios(req, res) {
   const id = String(req.query.id || "").trim();
   const pagina = Math.max(1, Math.min(30, parseInt(req.query.pagina, 10) || 1));
+  const filter = String(req.query.filter || "all").toLowerCase();
   if (!id) return res.status(400).json({ error: "Missing program id" });
 
-  // Sense filtre de tipus_audio per retornar tant programes sencers (CRTAPROG) com talls (CRTATALL/CRTASEC)
-  const resp = await fetch(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&items_pagina=30&pagina=${pagina}`, {
+  let tipusParam = "";
+  if (filter === "sencers") tipusParam = "&tipus_audio=CRTAPROG";
+  else if (filter === "moments") tipusParam = "&tipus_audio=CRTATALL,CRTASEC";
+
+  const resp = await fetch(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=30&pagina=${pagina}`, {
     headers: FETCH_HEADERS
   });
   const data = await resp.json();
@@ -231,6 +235,7 @@ async function handleProgramAudios(req, res) {
   res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
   return res.status(200).json({
     id,
+    filter,
     pagina,
     totalPagines: data?.resposta?.paginacio?.total_pagines || 1,
     items
