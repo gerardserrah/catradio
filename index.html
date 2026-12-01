@@ -1772,14 +1772,98 @@
       padding: max(calc(env(safe-area-inset-top, 0px) + 7px), 12px) 18px 10px;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       gap: 12px;
     }
 
     .talls-logo {
       display: block;
-      height: 22px;
+      height: 21px;
       width: auto;
+      flex-shrink: 0;
+    }
+
+    .talls-search {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex: 1 1 auto;
+      max-width: 230px;
+      min-width: 0;
+      height: 34px;
+      padding: 0 10px 0 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .talls-search:focus-within {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .talls-search-icon {
+      width: 14px;
+      height: 14px;
+      color: #9ca3af;
+      flex-shrink: 0;
+      margin-right: 7px;
+      pointer-events: none;
+    }
+
+    .talls-search input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: 14px;
+      line-height: 1.2;
+      padding: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .talls-search input::placeholder {
+      color: #8b929c;
+    }
+
+    .talls-search input::-webkit-search-cancel-button {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .talls-search-clear {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      margin-left: 5px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .talls-search.has-value .talls-search-clear {
+      display: inline-flex;
+    }
+
+    @media (min-width: 600px) {
+      .talls-search {
+        max-width: 280px;
+      }
     }
 
     .talls-subhead {
@@ -2219,6 +2303,14 @@
     <header class="talls-header">
       <div class="talls-header-inner">
         <img class="talls-logo" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
+        <div class="talls-search" id="tallsSearchBox">
+          <svg class="talls-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+          </svg>
+          <input type="search" id="tallsSearchInput" placeholder="Cerca talls…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Cerca talls a la carta" />
+          <button type="button" class="talls-search-clear" id="tallsSearchClear" aria-label="Esborra la cerca">×</button>
+        </div>
       </div>
     </header>
     <div class="talls-inner">
@@ -2226,7 +2318,7 @@
         <h3 class="talls-subhead">Sons del dia</h3>
         <div class="sons-track" id="sonsTrack"></div>
       </div>
-      <h3 class="talls-subhead">Últims talls</h3>
+      <h3 class="talls-subhead" id="tallsListHeading">Últims talls</h3>
       <div class="talls-chips" id="tallsChips">
         <button class="talls-chip" data-emissora="PUC_CR">Catalunya Ràdio</button>
         <button class="talls-chip" data-emissora="PUC_CI">3CatInfo</button>
@@ -5229,6 +5321,10 @@
     const tallsPage = document.getElementById("tallsPage");
     const sonsSection = document.getElementById("sonsSection");
     const sonsTrack = document.getElementById("sonsTrack");
+    const tallsSearchBox = document.getElementById("tallsSearchBox");
+    const tallsSearchInput = document.getElementById("tallsSearchInput");
+    const tallsSearchClear = document.getElementById("tallsSearchClear");
+    const tallsListHeading = document.getElementById("tallsListHeading");
     const tallsList = document.getElementById("tallsList");
     const tallsStatus = document.getElementById("tallsStatus");
     const tallsMore = document.getElementById("tallsMore");
@@ -5274,6 +5370,7 @@
     let suppressSheetClick = false;
     let tallsManualChoice = false;
     const tallsState = { emissora: null, pagina: 0, totalPagines: 1, loading: false, items: [], token: 0 };
+    const searchState = { query: "", pagina: 0, totalPagines: 1, loading: false, items: [], token: 0, timer: null };
     const sonsState = { loaded: false, loading: false, items: [] };
 
     function formatClipTime(sec) {
@@ -5377,10 +5474,16 @@
       });
     }
 
-    function renderTallsItems(items, append) {
-      const accent = STREAMS[EMISSORA_INFO[tallsState.emissora].station].accent;
+    function isSearchActive() {
+      return searchState.query.trim().length >= 2;
+    }
+
+    function renderTallsItems(items, append, listSource = tallsState.items) {
       const html = items.map((it, i) => {
-        const idx = append ? tallsState.items.length - items.length + i : i;
+        const idx = append ? listSource.length - items.length + i : i;
+        const em = it.emissora || tallsState.emissora || "PUC_CR";
+        const st = EMISSORA_INFO[em]?.station || "catradio";
+        const accent = STREAMS[st]?.accent || "#ffd100";
         const img = it.miniatura || it.imatge || it.quadrada || "";
         return `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
           <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" />` : ""}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
@@ -5396,6 +5499,118 @@
       markCurrentTall();
     }
 
+    function updateSearchChrome() {
+      const searching = isSearchActive();
+      if (sonsSection) {
+        sonsSection.style.display = (!searching && sonsState.items.length) ? "block" : "none";
+      }
+      if (tallsChips) {
+        tallsChips.style.display = searching ? "none" : "flex";
+      }
+      if (tallsListHeading) {
+        tallsListHeading.textContent = searching ? `Resultats per «${searchState.query.trim()}»` : "Últims talls";
+      }
+    }
+
+    async function loadSearch(query, reset = true) {
+      const q = String(query || "").trim();
+      if (q.length < 2) return;
+      if (!reset && (searchState.loading || searchState.pagina >= searchState.totalPagines)) return;
+      const token = ++searchState.token;
+      if (reset) {
+        searchState.query = q;
+        searchState.pagina = 0;
+        searchState.totalPagines = 1;
+        searchState.items = [];
+        tallsList.innerHTML = "";
+        tallsPage.scrollTop = 0;
+      }
+      updateSearchChrome();
+      searchState.loading = true;
+      tallsStatus.style.display = "block";
+      tallsStatus.textContent = "Cercant talls…";
+      tallsMore.style.display = "none";
+      try {
+        const nextPage = searchState.pagina + 1;
+        const resp = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(q)}&pagina=${nextPage}`);
+        const data = await resp.json();
+        if (token !== searchState.token || !isSearchActive()) return;
+        const items = Array.isArray(data.items) ? data.items : [];
+        searchState.pagina = nextPage;
+        searchState.totalPagines = data.totalPagines || 1;
+        searchState.items = searchState.items.concat(items);
+        renderTallsItems(items, !reset, searchState.items);
+        tallsStatus.style.display = searchState.items.length ? "none" : "block";
+        tallsStatus.textContent = searchState.items.length ? "" : `Cap resultat per «${q}»`;
+        tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
+      } catch (e) {
+        if (token !== searchState.token || !isSearchActive()) return;
+        tallsStatus.style.display = "block";
+        tallsStatus.textContent = "No s'ha pogut fer la cerca";
+      } finally {
+        if (token === searchState.token) searchState.loading = false;
+      }
+    }
+
+    function clearTallsSearch(refocus = false) {
+      if (searchState.timer) {
+        clearTimeout(searchState.timer);
+        searchState.timer = null;
+      }
+      searchState.token++;
+      searchState.query = "";
+      searchState.pagina = 0;
+      searchState.totalPagines = 1;
+      searchState.items = [];
+      searchState.loading = false;
+      if (tallsSearchInput) tallsSearchInput.value = "";
+      if (tallsSearchBox) tallsSearchBox.classList.remove("has-value");
+      updateSearchChrome();
+      if (tallsState.items.length) {
+        renderTallsItems(tallsState.items, false, tallsState.items);
+        tallsStatus.style.display = "none";
+        tallsMore.style.display = tallsState.pagina < tallsState.totalPagines ? "block" : "none";
+      } else {
+        loadTalls(tallsState.emissora || STATION_TO_EMISSORA[currentStation] || "PUC_CR", true);
+      }
+      if (refocus && tallsSearchInput) tallsSearchInput.focus();
+    }
+
+    if (tallsSearchInput) {
+      tallsSearchInput.addEventListener("input", () => {
+        const val = tallsSearchInput.value;
+        if (tallsSearchBox) tallsSearchBox.classList.toggle("has-value", val.length > 0);
+        if (searchState.timer) clearTimeout(searchState.timer);
+        const trimmed = val.trim();
+        if (trimmed.length === 0) {
+          clearTallsSearch(false);
+          return;
+        }
+        if (trimmed.length < 2) return;
+        searchState.timer = setTimeout(() => {
+          loadSearch(trimmed, true);
+        }, 320);
+      });
+      tallsSearchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (searchState.timer) clearTimeout(searchState.timer);
+          const trimmed = tallsSearchInput.value.trim();
+          if (trimmed.length >= 2) {
+            loadSearch(trimmed, true);
+            tallsSearchInput.blur();
+          }
+        } else if (e.key === "Escape") {
+          clearTallsSearch(false);
+          tallsSearchInput.blur();
+        }
+      });
+    }
+
+    if (tallsSearchClear) {
+      tallsSearchClear.addEventListener("click", () => clearTallsSearch(true));
+    }
+
     async function loadTalls(emissora, reset = true) {
       if (!EMISSORA_INFO[emissora]) emissora = "PUC_CR";
       if (!reset && (tallsState.loading || tallsState.pagina >= tallsState.totalPagines)) return;
@@ -5405,14 +5620,18 @@
         tallsState.pagina = 0;
         tallsState.totalPagines = 1;
         tallsState.items = [];
-        tallsList.innerHTML = "";
-        tallsPage.scrollTop = 0;
+        if (!isSearchActive()) {
+          tallsList.innerHTML = "";
+          tallsPage.scrollTop = 0;
+        }
       }
       updateTallsChips();
       tallsState.loading = true;
-      tallsStatus.style.display = "block";
-      tallsStatus.textContent = "Carregant talls…";
-      tallsMore.style.display = "none";
+      if (!isSearchActive()) {
+        tallsStatus.style.display = "block";
+        tallsStatus.textContent = "Carregant talls…";
+        tallsMore.style.display = "none";
+      }
       try {
         const nextPage = tallsState.pagina + 1;
         const resp = await fetch(`/api/talls?emissora=${encodeURIComponent(emissora)}&pagina=${nextPage}`);
@@ -5422,14 +5641,18 @@
         tallsState.pagina = nextPage;
         tallsState.totalPagines = data.totalPagines || 1;
         tallsState.items = tallsState.items.concat(items);
-        renderTallsItems(items, !reset);
-        tallsStatus.style.display = tallsState.items.length ? "none" : "block";
-        tallsStatus.textContent = tallsState.items.length ? "" : "No hi ha talls disponibles";
-        tallsMore.style.display = tallsState.pagina < tallsState.totalPagines ? "block" : "none";
+        if (!isSearchActive()) {
+          renderTallsItems(items, !reset, tallsState.items);
+          tallsStatus.style.display = tallsState.items.length ? "none" : "block";
+          tallsStatus.textContent = tallsState.items.length ? "" : "No hi ha talls disponibles";
+          tallsMore.style.display = tallsState.pagina < tallsState.totalPagines ? "block" : "none";
+        }
       } catch (e) {
         if (token !== tallsState.token) return;
-        tallsStatus.style.display = "block";
-        tallsStatus.textContent = "No s'han pogut carregar els talls";
+        if (!isSearchActive()) {
+          tallsStatus.style.display = "block";
+          tallsStatus.textContent = "No s'han pogut carregar els talls";
+        }
       } finally {
         if (token === tallsState.token) tallsState.loading = false;
       }
@@ -5450,24 +5673,30 @@
       if (chip.dataset.emissora !== tallsState.emissora) loadTalls(chip.dataset.emissora, true);
     });
 
-    tallsMore.addEventListener("click", () => loadTalls(tallsState.emissora, false));
+    tallsMore.addEventListener("click", () => {
+      if (isSearchActive()) loadSearch(searchState.query, false);
+      else loadTalls(tallsState.emissora, false);
+    });
 
     tallsPage.addEventListener("scroll", () => {
       if (tallsPage.scrollTop + tallsPage.clientHeight > tallsPage.scrollHeight - 400) {
-        loadTalls(tallsState.emissora, false);
+        if (isSearchActive()) loadSearch(searchState.query, false);
+        else loadTalls(tallsState.emissora, false);
       }
     }, { passive: true });
 
     tallsList.addEventListener("click", (e) => {
       const el = e.target.closest(".tall-item");
       if (!el) return;
-      const item = tallsState.items[Number(el.dataset.idx)];
+      const list = isSearchActive() ? searchState.items : tallsState.items;
+      const item = list[Number(el.dataset.idx)];
       if (!item) return;
+      if (tallsSearchInput) tallsSearchInput.blur();
       if (currentClip && String(currentClip.id) === String(item.id)) {
         openSheet();
         return;
       }
-      playClip(item, tallsState.emissora);
+      playClip(item, item.emissora || tallsState.emissora || "PUC_CR");
     });
 
     // ---------- Reproductor de talls ----------
@@ -5648,21 +5877,55 @@
       clipPlayBtn.classList.toggle("light-icon", LIGHT_ICON_STATIONS.includes(info.station));
 
       clipScrubbing = false;
-      clipAudio.src = item.mp3;
-      try { clipAudio.load(); } catch (e) {}
       setClipLoading(true);
       updateClipProgressUI();
       syncClipMediaSession();
-      clipAudio.play().then(() => {
-        setClipLoading(false);
-      }).catch(() => {
-        setClipLoading(false);
-        updateClipPlayingUI();
-      });
-
       updateClipPlayingUI();
       markCurrentTall();
       openSheet();
+
+      const startClipAudio = (mp3Url) => {
+        if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+        clipAudio.src = mp3Url;
+        try { clipAudio.load(); } catch (e) {}
+        clipAudio.play().then(() => {
+          setClipLoading(false);
+        }).catch(() => {
+          setClipLoading(false);
+          updateClipPlayingUI();
+        });
+      };
+
+      if (item.mp3) {
+        startClipAudio(item.mp3);
+      } else {
+        fetch(`/api/talls?mode=resolve&id=${encodeURIComponent(item.id)}`)
+          .then((r) => r.json())
+          .then((resolved) => {
+            if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+            if (!resolved?.mp3) {
+              setClipLoading(false);
+              clipTag.textContent = "NO S'HA POGUT CARREGAR EL TALL";
+              updateClipPlayingUI();
+              return;
+            }
+            item.mp3 = resolved.mp3;
+            currentClip.mp3 = resolved.mp3;
+            if (resolved.imatge && !item.imatge) {
+              item.imatge = resolved.imatge;
+              currentClip.imatge = resolved.imatge;
+              clipArtwork.src = resolved.imatge;
+              syncClipMediaSession();
+            }
+            startClipAudio(resolved.mp3);
+          })
+          .catch(() => {
+            if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+            setClipLoading(false);
+            clipTag.textContent = "NO S'HA POGUT CARREGAR EL TALL";
+            updateClipPlayingUI();
+          });
+      }
     }
 
     function stopClipMode(skipPillReset = false) {
