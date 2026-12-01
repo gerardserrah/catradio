@@ -1725,8 +1725,8 @@
     .talls-page.is-animating {
       transition:
         transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.62s ease,
-        filter 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.72s ease-out,
+        filter 0.78s ease-out,
         border-radius 0.62s ease;
     }
 
@@ -1745,8 +1745,8 @@
       background: #0a0a0a;
       transform: scale(calc(0.93 + 0.07 * var(--sheet-progress, 0)));
       transform-origin: 50% 0%;
-      opacity: calc(0.35 + 0.65 * var(--sheet-progress, 0));
-      filter: blur(calc((1 - var(--sheet-progress, 0)) * 10px));
+      opacity: calc(0.4 + 0.6 * var(--sheet-progress, 0));
+      filter: blur(calc((1 - var(--sheet-progress, 0)) * 5.5px));
       border-radius: calc(22px * (1 - var(--sheet-progress, 0)));
       will-change: transform, opacity, filter;
       user-select: none;
