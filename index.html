@@ -333,14 +333,16 @@
 
       .next-pill {
         position: absolute;
-        top: 100%;
+        top: auto !important;
+        bottom: -2px !important;
         left: 50%;
         transform: translate(-50%, 4px) scale(0.96);
-        font-size: clamp(11.5px, min(2.3vh, 1.15vw), 15px) !important;
-        margin-top: 4px !important;
-        padding: clamp(3px, 0.6vh, 7px) clamp(10px, 1.5vw, 20px) !important;
-        height: auto !important;
+        font-size: clamp(11px, min(2.3vh, 1.15vw), 14px) !important;
+        margin-top: 0 !important;
+        padding: 3px 12px !important;
+        height: 24px !important;
         max-height: none !important;
+        max-width: 100% !important;
         white-space: nowrap !important;
       }
 
