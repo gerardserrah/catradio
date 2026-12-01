@@ -3296,6 +3296,130 @@
       display: none;
     }
 
+    .clip-desc-btn,
+    .clip-transcript-btn,
+    .clip-download-btn {
+      width: 30px !important;
+      min-width: 30px !important;
+      height: 26px !important;
+      padding: 0 !important;
+      justify-content: center;
+    }
+
+    .clip-desc-btn svg,
+    .clip-transcript-btn svg,
+    .clip-download-btn svg {
+      width: 14px !important;
+      height: 14px !important;
+    }
+
+    .transcript-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 4px 8px;
+      flex-shrink: 0;
+    }
+
+    .transcript-toolbar .transcript-search {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
+    }
+
+    .transcript-ai-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.10);
+      color: #f3f4f6;
+      font-family: var(--font-bold);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+    }
+
+    .transcript-ai-btn svg {
+      color: var(--clip-accent, var(--accent-color));
+      flex-shrink: 0;
+    }
+
+    .transcript-ai-btn.is-active {
+      background: var(--clip-accent, var(--accent-color));
+      border-color: var(--clip-accent, var(--accent-color));
+      color: #0a0a0a;
+    }
+
+    .transcript-ai-btn.is-active svg {
+      color: #0a0a0a;
+    }
+
+    .transcript-ai-btn.is-active.light-text,
+    .transcript-ai-btn.is-active.light-text svg {
+      color: #ffffff;
+    }
+
+    .transcript-ai-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .transcript-summary-card {
+      display: none;
+      margin: 0 4px 10px;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      text-align: left;
+      flex-shrink: 0;
+      max-height: 22dvh;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .transcript-summary-card::-webkit-scrollbar { display: none; }
+    .transcript-summary-card.is-open { display: block; }
+
+    .transcript-summary-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-family: var(--font-bold);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--clip-accent, var(--accent-color));
+    }
+
+    .transcript-summary-close {
+      background: none;
+      border: none;
+      color: #9ca3af;
+      font-size: 16px;
+      line-height: 1;
+      padding: 0 2px;
+      cursor: pointer;
+    }
+
+    .transcript-summary-body {
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #f3f4f6;
+      white-space: pre-line;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
     .clip-transcript-btn.is-available,
     .clip-desc-btn.is-available {
       display: inline-flex;
@@ -3744,14 +3868,30 @@
       </div>
       <div class="clip-desc-panel" id="clipDescPanel" aria-label="Descripció del tall"></div>
       <div class="clip-transcript-wrap" id="clipTranscriptWrap">
-        <div class="transcript-search" id="transcriptSearchBox">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7.5"></circle>
-            <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
-          </svg>
-          <input type="search" id="transcriptSearchInput" placeholder="Cerca a la transcripció…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Cerca a la transcripció" />
-          <span class="transcript-search-count" id="transcriptSearchCount"></span>
-          <button type="button" class="transcript-search-clear" id="transcriptSearchClear" aria-label="Esborra la cerca">×</button>
+        <div class="transcript-toolbar">
+          <div class="transcript-search" id="transcriptSearchBox">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7.5"></circle>
+              <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+            </svg>
+            <input type="search" id="transcriptSearchInput" placeholder="Cerca a la transcripció…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Cerca a la transcripció" />
+            <span class="transcript-search-count" id="transcriptSearchCount"></span>
+            <button type="button" class="transcript-search-clear" id="transcriptSearchClear" aria-label="Esborra la cerca">×</button>
+          </div>
+          <button type="button" class="transcript-ai-btn" id="transcriptSummaryBtn" aria-label="Resumir transcripció amb IA" aria-pressed="false">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"></path>
+              <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"></path>
+            </svg>
+            <span id="transcriptSummaryBtnLabel">Resum IA</span>
+          </button>
+        </div>
+        <div class="transcript-summary-card" id="transcriptSummaryCard" aria-live="polite">
+          <div class="transcript-summary-head">
+            <span id="transcriptSummaryTag">Resum IA</span>
+            <button type="button" class="transcript-summary-close" id="transcriptSummaryClose" aria-label="Tancar resum">×</button>
+          </div>
+          <div class="transcript-summary-body" id="transcriptSummaryBody"></div>
         </div>
         <div class="clip-transcript-panel" id="clipTranscriptPanel" aria-label="Transcripció sincronitzada"></div>
       </div>
@@ -3762,29 +3902,27 @@
         <div class="time-labels">
           <span class="clip-time" id="clipElapsed">0:00</span>
           <div class="time-actions">
-            <button class="jump-pill clip-desc-btn" id="clipDescBtn" aria-label="Veure la descripció" aria-pressed="false">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button class="jump-pill clip-desc-btn" id="clipDescBtn" title="Descripció" aria-label="Veure la descripció" aria-pressed="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9.5"></circle>
                 <line x1="12" y1="16" x2="12" y2="11.5"></line>
                 <circle cx="12" cy="8.2" r="0.8" fill="currentColor" stroke="none"></circle>
               </svg>
-              <span>Descripció</span>
             </button>
-            <button class="jump-pill clip-transcript-btn" id="clipTranscriptBtn" aria-label="Activar o desactivar la transcripció" aria-pressed="false">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button class="jump-pill clip-transcript-btn" id="clipTranscriptBtn" title="Transcripció" aria-label="Activar o desactivar la transcripció" aria-pressed="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 <line x1="8" y1="9" x2="16" y2="9"></line>
                 <line x1="8" y1="13" x2="13" y2="13"></line>
               </svg>
-              <span>Transcripció</span>
             </button>
-            <button class="jump-pill clip-download-btn" id="clipDownloadBtn" aria-label="Descarrega per escoltar sense connexió">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <button class="jump-pill clip-download-btn" id="clipDownloadBtn" title="Descarrega" aria-label="Descarrega per escoltar sense connexió">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <path d="M4 19h16"></path>
               </svg>
-              <span id="clipDownloadLabel">Descarrega</span>
+              <span id="clipDownloadLabel" style="display:none"></span>
             </button>
           </div>
           <span class="clip-time" id="clipRemaining">-0:00</span>
@@ -7643,13 +7781,16 @@
         clipDownloadLabel.style.display = "none";
         clipDownloadLabel.textContent = "";
         clipDownloadBtn.setAttribute("aria-label", "Descarregat (clica per eliminar)");
+        clipDownloadBtn.title = "Descarregat (clica per eliminar)";
       } else {
         if (iconEl) iconEl.outerHTML = DL_ICON_ARROW_SVG;
-        clipDownloadLabel.style.display = "";
-        clipDownloadLabel.textContent = active
-          ? (active.pct > 0 ? `${active.pct}%` : "Descarregant…")
-          : "Descarrega";
-        clipDownloadBtn.setAttribute("aria-label", active ? "Descarregant" : "Descarrega per escoltar sense connexió");
+        clipDownloadLabel.style.display = "none";
+        clipDownloadLabel.textContent = "";
+        const dlText = active
+          ? (active.pct > 0 ? `Descarregant ${active.pct}%` : "Descarregant…")
+          : "Descarrega per escoltar sense connexió";
+        clipDownloadBtn.setAttribute("aria-label", dlText);
+        clipDownloadBtn.title = dlText;
       }
     }
 
@@ -9091,6 +9232,18 @@
       if (transcriptSearchInput) transcriptSearchInput.value = "";
       if (transcriptSearchBox) transcriptSearchBox.classList.remove("has-value");
       if (transcriptSearchCount) transcriptSearchCount.textContent = "";
+      const sumCard = document.getElementById("transcriptSummaryCard");
+      const sumBody = document.getElementById("transcriptSummaryBody");
+      const sumBtn = document.getElementById("transcriptSummaryBtn");
+      const sumBtnLbl = document.getElementById("transcriptSummaryBtnLabel");
+      if (sumCard) sumCard.classList.remove("is-open");
+      if (sumBody) sumBody.textContent = "";
+      if (sumBtn) {
+        sumBtn.classList.remove("is-active", "light-text");
+        sumBtn.disabled = false;
+        sumBtn.setAttribute("aria-pressed", "false");
+      }
+      if (sumBtnLbl) sumBtnLbl.textContent = "Resum IA";
     }
 
     function syncTranscriptToTime(sec, forceScroll = false) {
@@ -9148,6 +9301,76 @@
     if (clipTranscriptBtn) {
       clipTranscriptBtn.addEventListener("click", () => {
         setTranscriptOpen(!transcriptState.open);
+      });
+    }
+
+    const transcriptSummaryBtn = document.getElementById("transcriptSummaryBtn");
+    const transcriptSummaryBtnLabel = document.getElementById("transcriptSummaryBtnLabel");
+    const transcriptSummaryCard = document.getElementById("transcriptSummaryCard");
+    const transcriptSummaryBody = document.getElementById("transcriptSummaryBody");
+    const transcriptSummaryTag = document.getElementById("transcriptSummaryTag");
+    const transcriptSummaryClose = document.getElementById("transcriptSummaryClose");
+    const transcriptSummaryCache = new Map();
+
+    if (transcriptSummaryClose && transcriptSummaryCard && transcriptSummaryBtn) {
+      transcriptSummaryClose.addEventListener("click", () => {
+        transcriptSummaryCard.classList.remove("is-open");
+        transcriptSummaryBtn.classList.remove("is-active");
+        transcriptSummaryBtn.setAttribute("aria-pressed", "false");
+      });
+    }
+
+    if (transcriptSummaryBtn) {
+      transcriptSummaryBtn.addEventListener("click", async () => {
+        if (!transcriptState.items.length || !currentClip) return;
+        const key = String(currentClip.id);
+        const isOpen = transcriptSummaryCard && transcriptSummaryCard.classList.contains("is-open");
+        if (isOpen) {
+          transcriptSummaryCard.classList.remove("is-open");
+          transcriptSummaryBtn.classList.remove("is-active");
+          transcriptSummaryBtn.setAttribute("aria-pressed", "false");
+          return;
+        }
+        transcriptSummaryBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(currentClip.station));
+        if (transcriptSummaryCache.has(key)) {
+          const cached = transcriptSummaryCache.get(key);
+          if (transcriptSummaryTag) transcriptSummaryTag.textContent = cached.mode === "ai" ? "Resum IA" : "Resum automàtic";
+          if (transcriptSummaryBody) transcriptSummaryBody.textContent = cached.summary;
+          if (transcriptSummaryCard) transcriptSummaryCard.classList.add("is-open");
+          transcriptSummaryBtn.classList.add("is-active");
+          transcriptSummaryBtn.setAttribute("aria-pressed", "true");
+          return;
+        }
+
+        const fullText = transcriptState.items.map((s) => s.text).join(" ");
+        transcriptSummaryBtn.disabled = true;
+        if (transcriptSummaryBtnLabel) transcriptSummaryBtnLabel.textContent = "Resumint…";
+        try {
+          const resp = await fetch("/api/resum", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title: currentClip.title || "",
+              program: currentClip.program || "",
+              text: fullText
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok || !data.summary) throw new Error(data.error || "Error resumint");
+          transcriptSummaryCache.set(key, data);
+          if (transcriptSummaryTag) transcriptSummaryTag.textContent = data.mode === "ai" ? "Resum IA" : "Resum automàtic";
+          if (transcriptSummaryBody) transcriptSummaryBody.textContent = data.summary;
+          if (transcriptSummaryCard) transcriptSummaryCard.classList.add("is-open");
+          transcriptSummaryBtn.classList.add("is-active");
+          transcriptSummaryBtn.setAttribute("aria-pressed", "true");
+        } catch (err) {
+          if (transcriptSummaryTag) transcriptSummaryTag.textContent = "Error";
+          if (transcriptSummaryBody) transcriptSummaryBody.textContent = "No s'ha pogut generar el resum ara mateix.";
+          if (transcriptSummaryCard) transcriptSummaryCard.classList.add("is-open");
+        } finally {
+          transcriptSummaryBtn.disabled = false;
+          if (transcriptSummaryBtnLabel) transcriptSummaryBtnLabel.textContent = "Resum IA";
+        }
       });
     }
 
