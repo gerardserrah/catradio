@@ -1726,6 +1726,7 @@
       transition:
         transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
         opacity 0.62s ease,
+        filter 0.62s cubic-bezier(0.22, 1, 0.36, 1),
         border-radius 0.62s ease;
     }
 
@@ -1745,7 +1746,9 @@
       transform: scale(calc(0.93 + 0.07 * var(--sheet-progress, 0)));
       transform-origin: 50% 0%;
       opacity: calc(0.35 + 0.65 * var(--sheet-progress, 0));
+      filter: blur(calc((1 - var(--sheet-progress, 0)) * 10px));
       border-radius: calc(22px * (1 - var(--sheet-progress, 0)));
+      will-change: transform, opacity, filter;
       user-select: none;
     }
 
@@ -1785,12 +1788,12 @@
       flex-shrink: 0;
       opacity: 1;
       transform: translateX(0);
-      transition: opacity 0.24s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.38s ease, transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .talls-search-toggle {
-      width: 34px;
-      height: 34px;
+      width: 38px;
+      height: 38px;
       border: none;
       background: transparent;
       color: #f3f4f6;
@@ -1802,7 +1805,7 @@
       flex-shrink: 0;
       opacity: 1;
       transform: scale(1);
-      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.34s ease, transform 0.44s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .talls-search-toggle:active {
@@ -1823,8 +1826,8 @@
       transform-origin: right center;
       pointer-events: none;
       transition:
-        opacity 0.26s ease,
-        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.38s ease,
+        transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .talls-header.is-searching .talls-logo {
@@ -1996,7 +1999,7 @@
     }
 
     .view-enter {
-      animation: tallsViewEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: tallsViewEnter 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     .programs-grid {
@@ -2526,7 +2529,7 @@
       <div class="talls-header-inner">
         <img class="talls-logo" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
         <button type="button" class="talls-search-toggle" id="tallsSearchToggle" aria-label="Cerca programes o talls">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="11" cy="11" r="7.5"></circle>
             <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
           </svg>
