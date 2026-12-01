@@ -288,36 +288,88 @@ async function resolveVideoById(id) {
 async function handleProgramAudios(req, res) {
   const id = String(req.query.id || "").trim();
   const pagina = Math.max(1, Math.min(30, parseInt(req.query.pagina, 10) || 1));
-  const filter = String(req.query.filter || "sencers").toLowerCase();
+  const requestedFilter = String(req.query.filter || "sencers").toLowerCase();
   if (!id) return res.status(400).json({ error: "Missing program id" });
 
-  let mainUrl;
-  if (filter === "videos") {
-    mainUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=30&pagina=${pagina}`;
-  } else {
-    let tipusParam = "";
-    if (filter === "sencers") tipusParam = "&tipus_audio=CRTAPROG";
-    else if (filter === "moments") tipusParam = "&tipus_audio=CRTATALL,CRTASEC";
-    mainUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=30&pagina=${pagina}`;
-  }
-
   const probe = (url) => fetch(url, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null);
-  const sencersProbeUrl = (pagina === 1 && filter !== "sencers")
-    ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=1&pagina=1`
-    : null;
-  const momentsProbeUrl = (pagina === 1 && filter !== "moments")
-    ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1`
-    : null;
-  const videosProbeUrl = (pagina === 1 && filter !== "videos")
-    ? `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&items_pagina=1&pagina=1`
-    : null;
+  const toTs = (rawItem) => {
+    const iso = parseCcmaDate(rawItem?.data_publicacio);
+    if (!iso) return 0;
+    const ms = Date.parse(iso);
+    return Number.isFinite(ms) ? ms : 0;
+  };
 
-  const [mainData, sencersData, momentsData, videosData] = await Promise.all([
-    probe(mainUrl),
-    sencersProbeUrl ? probe(sencersProbeUrl) : Promise.resolve(null),
-    momentsProbeUrl ? probe(momentsProbeUrl) : Promise.resolve(null),
-    videosProbeUrl ? probe(videosProbeUrl) : Promise.resolve(null)
-  ]);
+  let filter = requestedFilter;
+  let mainData = null;
+  let sencersData = null;
+  let momentsData = null;
+  let videosData = null;
+
+  if (requestedFilter === "auto" && pagina === 1) {
+    const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=30&pagina=1`;
+    const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1`;
+    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=30&pagina=1`;
+
+    [sencersData, momentsData, videosData] = await Promise.all([
+      probe(sencersUrl),
+      probe(momentsProbeUrl),
+      probe(videosUrl)
+    ]);
+
+    const hasSencers = (sencersData?.resposta?.paginacio?.total_items || 0) > 0;
+    const hasMoments = (momentsData?.resposta?.paginacio?.total_items || 0) > 0;
+    const hasVideos = (videosData?.resposta?.paginacio?.total_items || 0) > 0;
+
+    const latestSencerTs = toTs(sencersData?.resposta?.items?.item?.[0]);
+    const latestMomentTs = toTs(momentsData?.resposta?.items?.item?.[0]);
+    const latestVideoTs = toTs(videosData?.resposta?.items?.item?.[0]);
+
+    // Si hi ha vídeos i el vídeo més recent és igual o més recent que l'àudio més recent, prioritzem vídeo
+    if (hasVideos && latestVideoTs >= Math.max(latestSencerTs, latestMomentTs)) {
+      filter = "videos";
+      mainData = videosData;
+    } else if (hasSencers) {
+      filter = "sencers";
+      mainData = sencersData;
+    } else if (hasMoments) {
+      filter = "moments";
+      mainData = await probe(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=30&pagina=1`);
+      momentsData = mainData;
+    } else if (hasVideos) {
+      filter = "videos";
+      mainData = videosData;
+    } else {
+      filter = "sencers";
+      mainData = sencersData;
+    }
+  } else {
+    let mainUrl;
+    if (filter === "videos") {
+      mainUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=30&pagina=${pagina}`;
+    } else {
+      let tipusParam = "";
+      if (filter === "sencers") tipusParam = "&tipus_audio=CRTAPROG";
+      else if (filter === "moments") tipusParam = "&tipus_audio=CRTATALL,CRTASEC";
+      mainUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=30&pagina=${pagina}`;
+    }
+
+    const sencersProbeUrl = (pagina === 1 && filter !== "sencers")
+      ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=1&pagina=1`
+      : null;
+    const momentsProbeUrl = (pagina === 1 && filter !== "moments")
+      ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1`
+      : null;
+    const videosProbeUrl = (pagina === 1 && filter !== "videos")
+      ? `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=1&pagina=1`
+      : null;
+
+    [mainData, sencersData, momentsData, videosData] = await Promise.all([
+      probe(mainUrl),
+      sencersProbeUrl ? probe(sencersProbeUrl) : Promise.resolve(null),
+      momentsProbeUrl ? probe(momentsProbeUrl) : Promise.resolve(null),
+      videosProbeUrl ? probe(videosProbeUrl) : Promise.resolve(null)
+    ]);
+  }
 
   const raw = mainData?.resposta?.items?.item || [];
   const items = filter === "videos"
@@ -326,12 +378,20 @@ async function handleProgramAudios(req, res) {
 
   const mainTotal = mainData?.resposta?.paginacio?.total_items || items.length;
   let categories = null;
+  let videoFirst = false;
   if (pagina === 1) {
+    const sData = filter === "sencers" ? mainData : sencersData;
+    const mData = filter === "moments" ? mainData : momentsData;
+    const vData = filter === "videos" ? mainData : videosData;
     categories = {
-      sencers: filter === "sencers" ? mainTotal > 0 : (sencersData?.resposta?.paginacio?.total_items || 0) > 0,
-      moments: filter === "moments" ? mainTotal > 0 : (momentsData?.resposta?.paginacio?.total_items || 0) > 0,
-      videos: filter === "videos" ? mainTotal > 0 : (videosData?.resposta?.paginacio?.total_items || 0) > 0
+      sencers: filter === "sencers" ? mainTotal > 0 : (sData?.resposta?.paginacio?.total_items || 0) > 0,
+      moments: filter === "moments" ? mainTotal > 0 : (mData?.resposta?.paginacio?.total_items || 0) > 0,
+      videos: filter === "videos" ? mainTotal > 0 : (vData?.resposta?.paginacio?.total_items || 0) > 0
     };
+    const latestSencerTs = toTs(sData?.resposta?.items?.item?.[0]);
+    const latestMomentTs = toTs(mData?.resposta?.items?.item?.[0]);
+    const latestVideoTs = toTs(vData?.resposta?.items?.item?.[0]);
+    videoFirst = categories.videos && latestVideoTs >= Math.max(latestSencerTs, latestMomentTs);
   }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -342,6 +402,7 @@ async function handleProgramAudios(req, res) {
     pagina,
     totalPagines: mainData?.resposta?.paginacio?.total_pagines || 1,
     categories,
+    videoFirst,
     items
   });
 }

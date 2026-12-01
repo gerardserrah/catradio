@@ -2554,16 +2554,16 @@
       display: block;
     }
 
-    .clip-fs-btn {
+    .clip-fs-btn,
+    .clip-pip-btn {
       display: none;
       position: absolute;
-      right: 8px;
-      bottom: 8px;
+      bottom: 10px;
       z-index: 4;
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
       background: rgba(0, 0, 0, 0.62);
       color: #ffffff;
       align-items: center;
@@ -2572,10 +2572,32 @@
       cursor: pointer;
     }
 
-    .clip-fs-btn:active { transform: scale(0.92); }
+    .clip-fs-btn { right: 10px; }
+    .clip-pip-btn { right: 52px; }
+
+    .clip-fs-btn:active,
+    .clip-pip-btn:active { transform: scale(0.92); }
 
     body.clip-video-mode .clip-fs-btn {
       display: inline-flex;
+    }
+
+    body.clip-video-mode .clip-pip-btn.is-supported {
+      display: inline-flex;
+    }
+
+    @media (orientation: portrait) and (max-width: 959px) {
+      body.clip-video-mode .clip-stage .artwork-wrapper {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        border-radius: 0 !important;
+        transform: none !important;
+      }
+      body.clip-video-mode .clip-stage .artwork-wrapper.is-shrunk {
+        transform: none !important;
+      }
     }
 
     .clip-stage .program-meta-box {
@@ -3103,7 +3125,13 @@
     <div class="center-stage clip-stage clip-el">
       <div class="artwork-wrapper" id="clipArtworkWrapper">
         <img id="clipArtwork" class="artwork artwork-current is-loaded" alt="Tall" />
-        <video id="clipVideo" class="clip-video" playsinline preload="auto" x-webkit-airplay="allow"></video>
+        <video id="clipVideo" class="clip-video" playsinline autopictureinpicture preload="auto" x-webkit-airplay="allow"></video>
+        <button type="button" class="clip-pip-btn" id="clipPipBtn" aria-label="Picture in Picture">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+            <rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"></rect>
+          </svg>
+        </button>
         <button type="button" class="clip-fs-btn" id="clipFsBtn" aria-label="Pantalla completa">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="15 3 21 3 21 9"></polyline>
@@ -6012,8 +6040,50 @@
     const clipAudio = document.getElementById("clipAudio");
     const clipVideo = document.getElementById("clipVideo");
     const clipFsBtn = document.getElementById("clipFsBtn");
+    const clipPipBtn = document.getElementById("clipPipBtn");
     function getActiveClipMedia() {
       return (clipIsVideo && clipVideo) ? clipVideo : clipAudio;
+    }
+    function supportsVideoPiP() {
+      if (!clipVideo) return false;
+      if (document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture) return true;
+      if (typeof clipVideo.webkitSupportsPresentationMode === "function") {
+        try { return !!clipVideo.webkitSupportsPresentationMode("picture-in-picture"); } catch (e) {}
+      }
+      return false;
+    }
+    async function enterVideoPiP() {
+      if (!clipMode || !clipIsVideo || !clipVideo || clipVideo.paused || clipVideo.ended) return false;
+      try {
+        if (document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture) {
+          if (document.pictureInPictureElement !== clipVideo) {
+            await clipVideo.requestPictureInPicture();
+          }
+          return true;
+        }
+      } catch (e) {}
+      try {
+        if (typeof clipVideo.webkitSupportsPresentationMode === "function" &&
+            clipVideo.webkitSupportsPresentationMode("picture-in-picture") &&
+            clipVideo.webkitPresentationMode !== "picture-in-picture") {
+          clipVideo.webkitSetPresentationMode("picture-in-picture");
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+    function exitVideoPiP() {
+      try {
+        if (document.pictureInPictureElement) {
+          document.exitPictureInPicture().catch(() => {});
+        }
+      } catch (e) {}
+      try {
+        if (clipVideo && clipVideo.webkitPresentationMode === "picture-in-picture" &&
+            typeof clipVideo.webkitSetPresentationMode === "function") {
+          clipVideo.webkitSetPresentationMode("inline");
+        }
+      } catch (e) {}
     }
     const playerSheet = document.getElementById("playerSheet");
     const sheetGrabber = document.getElementById("sheetGrabber");
@@ -6345,9 +6415,13 @@
       const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
       const accent = STREAMS[station]?.accent || "#ffd100";
       const lightText = LIGHT_ICON_STATIONS.includes(station);
+      const orderMap = searchState.programVideoFirst
+        ? { videos: 0, sencers: 1, moments: 2 }
+        : { sencers: 0, moments: 1, videos: 2 };
       programFilterChips.querySelectorAll(".talls-chip").forEach((chip) => {
         const f = chip.dataset.filter;
         chip.style.display = cats[f] ? "" : "none";
+        chip.style.order = String(orderMap[f] ?? 3);
         chip.classList.toggle("is-active", f === searchState.programFilter);
         chip.classList.toggle("light-text", lightText);
         chip.style.setProperty("--chip-accent", accent);
@@ -6564,7 +6638,8 @@
         if (filterOverride) {
           searchState.programFilter = filterOverride;
         } else if (switchingProgram) {
-          searchState.programFilter = "sencers";
+          searchState.programFilter = "auto";
+          searchState.programVideoFirst = false;
           searchState.programCategories = { sencers: false, moments: false, videos: false };
         }
         searchState.pagina = 0;
@@ -6573,7 +6648,7 @@
         tallsList.innerHTML = "";
         if (switchingProgram) tallsPage.scrollTop = 0;
       }
-      const activeFilter = searchState.programFilter || "sencers";
+      const activeFilter = searchState.programFilter || "auto";
       const progList = searchState.programs.length ? searchState.programs : [program];
       updateSearchChrome();
       renderProgramsCards(progList, true);
@@ -6584,7 +6659,7 @@
       tallsStatus.style.display = "block";
       tallsStatus.textContent = activeFilter === "videos"
         ? "Carregant vídeos…"
-        : (activeFilter === "sencers" ? "Carregant programes sencers…" : "Carregant millors moments…");
+        : (activeFilter === "moments" ? "Carregant millors moments…" : "Carregant programa…");
       tallsMore.style.display = "none";
       try {
         const nextPage = searchState.pagina + 1;
@@ -6592,19 +6667,17 @@
         const data = await resp.json();
         if (token !== searchState.token || !isSearchActive()) return;
         const items = Array.isArray(data.items) ? data.items : [];
+        if (data.filter && (activeFilter === "auto" || nextPage === 1)) {
+          searchState.programFilter = data.filter;
+        }
+        if (typeof data.videoFirst === "boolean" && nextPage === 1) {
+          searchState.programVideoFirst = data.videoFirst;
+        }
         if (data.categories && typeof data.categories === "object") {
           searchState.programCategories = data.categories;
           updateProgramFilterChips();
         }
-        // Si un programa no té capítols sencers en entrar per primer cop, saltem a la primera categoria disponible
-        if (reset && nextPage === 1 && items.length === 0 && activeFilter === "sencers" && !filterOverride) {
-          const fallbackFilter = searchState.programCategories?.moments ? "moments" : (searchState.programCategories?.videos ? "videos" : null);
-          if (fallbackFilter) {
-            searchState.loading = false;
-            loadProgramClips(program, true, fallbackFilter);
-            return;
-          }
-        }
+        const resolvedFilter = searchState.programFilter || "sencers";
         searchState.pagina = nextPage;
         searchState.totalPagines = data.totalPagines || 1;
         searchState.items = searchState.items.concat(items);
@@ -6613,7 +6686,7 @@
         tallsStatus.style.display = searchState.items.length ? "none" : "block";
         tallsStatus.textContent = searchState.items.length
           ? ""
-          : (activeFilter === "videos" ? "No hi ha vídeos disponibles" : (activeFilter === "sencers" ? "No hi ha programes sencers disponibles" : "No hi ha millors moments disponibles"));
+          : (resolvedFilter === "videos" ? "No hi ha vídeos disponibles" : (resolvedFilter === "sencers" ? "No hi ha programes sencers disponibles" : "No hi ha millors moments disponibles"));
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
       } catch (e) {
         if (token !== searchState.token || !isSearchActive()) return;
@@ -7232,6 +7305,9 @@
             updateClipProgressUI();
             updateClipPositionState();
           });
+          try {
+            navigator.mediaSession.setActionHandler("enterpictureinpicture", clipIsVideo ? () => { enterVideoPiP(); } : null);
+          } catch (e) {}
         } catch (e) {}
       };
       applyMeta(art, false);
@@ -7304,6 +7380,7 @@
       }
 
       // Aturem el medi inactiu quan canviem entre àudio i vídeo
+      if (!isVideo) exitVideoPiP();
       const inactiveMedia = isVideo ? clipAudio : clipVideo;
       if (inactiveMedia) {
         try { inactiveMedia.pause(); } catch (e) {}
@@ -7434,6 +7511,7 @@
 
     function stopClipMode(skipPillReset = false) {
       if (!clipMode) return;
+      exitVideoPiP();
       resetTranscriptUI();
       clipMode = false;
       clipIsVideo = false;
@@ -7457,6 +7535,7 @@
       }
       if ("mediaSession" in navigator) {
         try { navigator.mediaSession.setActionHandler("seekto", null); } catch (e) {}
+        try { navigator.mediaSession.setActionHandler("enterpictureinpicture", null); } catch (e) {}
       }
       updateTimeshiftVisibility();
       markCurrentTall();
@@ -7499,6 +7578,29 @@
         clipTag.textContent = clipIsVideo ? "NO S'HA POGUT CARREGAR EL VÍDEO" : "NO S'HA POGUT CARREGAR EL TALL";
         updateClipPlayingUI();
       });
+    });
+
+    if (clipPipBtn && clipVideo) {
+      if (supportsVideoPiP()) clipPipBtn.classList.add("is-supported");
+      clipPipBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!clipIsVideo) return;
+        const inPip = document.pictureInPictureElement === clipVideo || clipVideo.webkitPresentationMode === "picture-in-picture";
+        if (inPip) exitVideoPiP();
+        else enterVideoPiP();
+      });
+    }
+
+    // Picture-in-Picture automàtic en sortir de la webapp mentre es reprodueix un vídeo
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden" && clipMode && clipIsVideo && clipVideo && !clipVideo.paused && !clipVideo.ended) {
+        enterVideoPiP();
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      if (clipMode && clipIsVideo && clipVideo && !clipVideo.paused && !clipVideo.ended) {
+        enterVideoPiP();
+      }
     });
 
     if (clipFsBtn && clipVideo) {
@@ -7663,7 +7765,7 @@
 
     playerSheet.addEventListener("pointerdown", (e) => {
       if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
-      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-desc-panel, .clip-fs-btn")) return;
+      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-desc-panel, .clip-fs-btn, .clip-pip-btn")) return;
       sheetDrag = {
         id: e.pointerId,
         startX: e.clientX,
