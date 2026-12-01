@@ -7157,7 +7157,32 @@
       }
     }
 
+    let downloadWakeLock = null;
+    async function syncDownloadWakeLock() {
+      if (!("wakeLock" in navigator)) return;
+      if (activeDownloads.size > 0 && document.visibilityState === "visible") {
+        if (!downloadWakeLock) {
+          try {
+            downloadWakeLock = await navigator.wakeLock.request("screen");
+            downloadWakeLock.addEventListener("release", () => {
+              downloadWakeLock = null;
+            });
+          } catch (e) {}
+        }
+      } else if (activeDownloads.size === 0 && downloadWakeLock) {
+        try { await downloadWakeLock.release(); } catch (e) {}
+        downloadWakeLock = null;
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && activeDownloads.size > 0) {
+        syncDownloadWakeLock();
+      }
+    });
+
     function updateDownloadsHeaderIcon() {
+      syncDownloadWakeLock();
       if (!tallsDownloadsToggle) return;
       const count = downloadsList.length;
       const hasAny = count > 0 || activeDownloads.size > 0;
