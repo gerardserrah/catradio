@@ -6888,7 +6888,11 @@
       });
       const endLogoSwipe = (e) => {
         if (!logoSwipe || (e.pointerId !== undefined && e.pointerId !== logoSwipe.id)) return;
+        const wasTap = e.type === "pointerup" && !logoSwipe.done && Math.hypot(e.clientX - logoSwipe.x, e.clientY - logoSwipe.y) < 10;
         logoSwipe = null;
+        if (wasTap && !searchState.open && tallsPage) {
+          tallsPage.scrollTo({ top: 0, behavior: "smooth" });
+        }
       };
       tallsLogoWrap.addEventListener("pointerup", endLogoSwipe);
       tallsLogoWrap.addEventListener("pointercancel", endLogoSwipe);
@@ -8137,14 +8141,14 @@
       if (now < wheelCooldownUntil) return;
 
       if (!wheelDrag) {
+        // Només permet baixar la caixeta en fer scroll avall amb dos dits (deltaY < 0 a macOS)
+        if (e.deltaY >= 0) return;
         if (sheetAnimTimer) { clearTimeout(sheetAnimTimer); sheetAnimTimer = null; }
         setSheetAnimating(false);
         playerSheet.classList.add("is-dragging");
         ensureTallsForCurrentStation();
         updateMiniPlayer();
         wheelDrag = {
-          // Accepta tant desplaçament natural de macOS (dos dits avall -> deltaY < 0) com invertit
-          sign: e.deltaY < 0 ? -1 : 1,
           offset: 0,
           velocity: 0,
           lastT: now,
@@ -8153,7 +8157,7 @@
       }
 
       const dt = Math.max(1, now - wheelDrag.lastT);
-      const deltaPx = e.deltaY * wheelDrag.sign * 1.25;
+      const deltaPx = -e.deltaY * 1.25;
       const nextOffset = Math.max(0, wheelDrag.offset + deltaPx);
       const instVel = (nextOffset - wheelDrag.offset) / dt;
       wheelDrag.velocity = wheelDrag.velocity * 0.55 + instVel * 0.45;
