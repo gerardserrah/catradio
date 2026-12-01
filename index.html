@@ -6570,11 +6570,33 @@
       });
     }
 
+    function getClipProgramArtwork(clip) {
+      if (!clip) return null;
+      if (clip.quadrada) return clip.quadrada;
+      const pid = clip.programaId ? String(clip.programaId) : null;
+      const pname = String(clip.programa || "").trim().toLowerCase();
+      if (suggestedProgramsState?.items?.length) {
+        const match = suggestedProgramsState.items.find((p) =>
+          (pid && String(p.id) === pid) || (pname && String(p.titol || "").trim().toLowerCase() === pname)
+        );
+        if (match?.imatge) return match.imatge;
+      }
+      if (allChannelsData && pname) {
+        for (const ch of Object.values(allChannelsData)) {
+          if (ch?.artwork && String(ch.title || "").trim().toLowerCase() === pname) return ch.artwork;
+          if (Array.isArray(ch?.schedule)) {
+            const s = ch.schedule.find((x) => x?.artwork && String(x.title || "").trim().toLowerCase() === pname);
+            if (s?.artwork) return s.artwork;
+          }
+        }
+      }
+      return getStationFallbackArtwork(clip.station || "catradio");
+    }
+
     function syncClipMediaSession() {
       if (!("mediaSession" in navigator) || !currentClip) return;
       const clipId = currentClip.id;
-      const stationArt = getStationFallbackArtwork(currentClip.station || "catradio");
-      const art = currentClip.imatge || currentClip.quadrada || currentClip.miniatura || stationArt;
+      const art = getClipProgramArtwork(currentClip) || currentClip.imatge || getStationFallbackArtwork(currentClip.station || "catradio");
       const title = currentClip.titol;
       const artist = currentClip.programa || EMISSORA_INFO[currentClip.emissora]?.name || "CatRàdio";
       const album = `${EMISSORA_INFO[currentClip.emissora]?.name || "3Cat"} · A la carta`;
@@ -6828,7 +6850,7 @@
     function updateMiniPlayer() {
       let art, title, sub, accent, playing, light, isLogo = false;
       if (clipMode && currentClip) {
-        art = currentClip.miniatura || currentClip.imatge || currentClip.quadrada;
+        art = getClipProgramArtwork(currentClip) || currentClip.miniatura || currentClip.imatge;
         title = currentClip.titol;
         sub = currentClip.programa || EMISSORA_INFO[currentClip.emissora]?.name || "";
         accent = currentClip.accent;

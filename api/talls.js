@@ -91,6 +91,7 @@ async function resolveAudioById(id) {
     titol: info.titol || "",
     entradeta: info.descripcio || "",
     programa: info.programa || "Catalunya Ràdio",
+    programaId: info.programa_id ? String(info.programa_id) : null,
     emissora: EMISSORES.has(info.emissora) ? info.emissora : "PUC_CR",
     data: info.data_emissio?.utc || null,
     durada: info.durada?.milisegons ? Math.round(info.durada.milisegons / 1000) : 0,
