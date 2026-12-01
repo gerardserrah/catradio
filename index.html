@@ -3247,16 +3247,13 @@
             if (Array.isArray(allChannelsData.icat?.songs)) {
               allChannelsData.icat.songs.forEach(recordIcatSong);
             }
-            // Pre-carreguem i actualitzem caràtules de les altres emissores al carrusel
+            // Pre-carreguem en segon pla a la memòria cau les caràtules de la resta d'emissores (sense tocar la caràtula activa)
             for (const stKey of STATION_KEYS) {
               if (stKey === currentStation) continue;
               const chInfo = allChannelsData[stKey];
-              const stCfg = STREAMS[stKey];
               if (chInfo?.artwork) {
-                setArtworkSafe(chInfo.artwork, stCfg.logo, 0.4, stKey);
-              } else if (stCfg) {
-                const defaultCover = stKey === "catinfo" ? "/catinfo_cover.png" : (stKey === "icat" ? null : "/catradio_player.jpg");
-                setArtworkSafe(defaultCover, stCfg.logo, 0.4, stKey);
+                const preloadImg = new Image();
+                preloadImg.src = chInfo.artwork;
               }
             }
           }
