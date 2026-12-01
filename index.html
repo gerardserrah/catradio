@@ -1708,18 +1708,16 @@
 
     .talls-header {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
 
-    .talls-header h2 {
-      margin: 0;
-      font-family: var(--font-black);
-      font-weight: 900;
-      font-size: 28px;
-      letter-spacing: -0.02em;
+    .talls-logo {
+      display: block;
+      height: 26px;
+      width: auto;
     }
 
     .talls-subhead {
@@ -1742,6 +1740,8 @@
       overflow-x: auto;
       overflow-y: hidden;
       scroll-snap-type: x proximity;
+      scroll-padding-left: 18px;
+      scroll-padding-right: 18px;
       scrollbar-width: none;
       margin: 0 -18px;
       padding: 2px 18px 4px;
@@ -1965,9 +1965,9 @@
       gap: 12px;
       padding: 8px 10px 8px 8px;
       border-radius: 16px;
-      background: rgba(30, 30, 30, 0.86);
-      -webkit-backdrop-filter: blur(22px) saturate(1.6);
-      backdrop-filter: blur(22px) saturate(1.6);
+      background: rgba(28, 28, 28, 0.68);
+      -webkit-backdrop-filter: blur(22px) saturate(1.7);
+      backdrop-filter: blur(22px) saturate(1.7);
       border: 1px solid rgba(255, 255, 255, 0.08);
       box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
       transform: translate3d(-50%, calc(140% * (1 - var(--sheet-progress, 0))), 0);
@@ -2063,12 +2063,17 @@
       height: auto;
       aspect-ratio: 16 / 9 !important;
       border-radius: 16px;
+      margin-bottom: clamp(14px, 2vh, 20px);
       transform: scale(1);
     }
     .clip-stage .artwork-wrapper.is-shrunk { transform: scale(0.92); }
     .clip-stage .artwork {
       aspect-ratio: 16 / 9 !important;
       object-fit: cover;
+    }
+
+    .clip-stage .program-meta-box {
+      z-index: 3;
     }
 
     @media (max-height: 720px) and (orientation: portrait) {
@@ -2087,11 +2092,13 @@
       }
     }
     .clip-stage .clip-tag {
+      position: relative;
+      z-index: 3;
       font-family: var(--font-bold);
-      font-size: 11.5px;
+      font-size: 13px;
       color: var(--clip-accent, var(--accent-color));
-      margin: 0 0 4px 0;
-      letter-spacing: 0.02em;
+      margin: 0 0 5px 0;
+      letter-spacing: 0;
     }
 
     .clip-stage .program-title {
@@ -2135,7 +2142,7 @@
   <div class="talls-page" id="tallsPage" aria-hidden="true">
     <div class="talls-inner">
       <div class="talls-header">
-        <h2>A la carta</h2>
+        <img class="talls-logo" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
       </div>
       <div class="sons-section" id="sonsSection" style="display:none;">
         <h3 class="talls-subhead">Sons del dia</h3>
@@ -2544,7 +2551,8 @@
 
     function updateStationPillToCurrent(animated = false, allowBlur = false) {
       if (!stationsGrid || !stationSliderPill) return;
-      const activeBtn = stationsGrid.querySelector(`.station-btn[data-id="${currentStation}"]`) ||
+      const visualStation = (typeof clipMode !== "undefined" && clipMode && currentClip?.station) ? currentClip.station : currentStation;
+      const activeBtn = stationsGrid.querySelector(`.station-btn[data-id="${visualStation}"]`) ||
         stationsGrid.querySelector(".station-btn.active");
       if (!activeBtn) return;
       const rect = activeBtn.getBoundingClientRect();
@@ -2562,14 +2570,14 @@
       stationSliderPill.style.width = `${side}px`;
       stationSliderPill.style.height = `${side}px`;
       stationSliderPill.style.transform = `translate3d(${relX}px, ${relY}px, 0)`;
-      stationSliderPill.style.backgroundColor = STREAMS[currentStation].accent;
-      stationSliderPill.style.borderColor = STREAMS[currentStation].accent;
+      stationSliderPill.style.backgroundColor = STREAMS[visualStation].accent;
+      stationSliderPill.style.borderColor = STREAMS[visualStation].accent;
 
       stationSliderPill.style.setProperty("--pill-w", `${side}px`);
       stationSliderPill.style.setProperty("--pill-h", `${side}px`);
       stationSliderPill.style.setProperty("--pill-x", `${relX}px`);
       stationSliderPill.style.setProperty("--pill-y", `${relY}px`);
-      stationSliderPill.style.setProperty("--pill-color", STREAMS[currentStation].accent);
+      stationSliderPill.style.setProperty("--pill-color", STREAMS[visualStation].accent);
 
       if (!animated) {
         void stationSliderPill.offsetWidth;
@@ -5489,10 +5497,16 @@
       document.body.classList.remove("is-live-only");
       if (appShell) appShell.classList.remove("is-live-only");
       document.documentElement.style.setProperty("--clip-accent", accent);
+      document.documentElement.style.setProperty("--ambient-color", STREAMS[info.station].ambient);
+      document.body.style.setProperty("--ambient-color", STREAMS[info.station].ambient);
+      document.querySelectorAll(".station-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.id === info.station);
+      });
+      updateStationPillToCurrent(false, false);
 
-      clipTag.textContent = `A LA CARTA · ${info.name.toUpperCase()}`;
+      clipTag.textContent = item.programa || info.name;
       clipTitle.textContent = item.titol;
-      clipProgram.textContent = [item.programa, formatTallDate(item.data)].filter(Boolean).join(" · ");
+      clipProgram.textContent = formatTallDate(item.data);
       clipArtwork.src = item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo;
       clipPlayBtn.classList.toggle("light-icon", LIGHT_ICON_STATIONS.includes(info.station));
 
@@ -5523,6 +5537,12 @@
       try { clipAudio.load(); } catch (e) {}
       setClipLoading(false);
       document.body.classList.remove("clip-mode");
+      document.documentElement.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
+      document.body.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
+      document.querySelectorAll(".station-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.id === currentStation);
+      });
+      updateStationPillToCurrent(false, false);
       if ("mediaSession" in navigator) {
         try { navigator.mediaSession.setActionHandler("seekto", null); } catch (e) {}
       }
@@ -5576,7 +5596,7 @@
       seekClipBy(CLIP_SKIP_SECONDS);
       animateClipSkip(clipFwd15Btn, "fwd");
     });
-    clipLiveBtn.addEventListener("click", () => exitClipToLive(currentStation));
+    clipLiveBtn.addEventListener("click", () => exitClipToLive(currentClip?.station || currentStation));
 
     clipScrubber.addEventListener("pointerdown", () => { clipScrubbing = true; });
     clipScrubber.addEventListener("touchstart", () => { clipScrubbing = true; }, { passive: true });
