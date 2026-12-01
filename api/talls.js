@@ -332,12 +332,67 @@ async function handleSearch(req, res) {
   });
 }
 
+async function handleTranscript(req, res) {
+  const id = String(req.query.id || "").trim();
+  if (!id) return res.status(400).json({ error: "Missing id" });
+
+  const mediaResp = await fetch(`https://dinamics.3cat.cat/pvideo/media.jsp?media=audio&idint=${encodeURIComponent(id)}`, {
+    headers: FETCH_HEADERS
+  });
+  const mediaJson = await mediaResp.json();
+  const permalink = mediaJson?.informacio?.permalink;
+  if (!permalink) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "s-maxage=600");
+    return res.status(200).json({ id, items: [] });
+  }
+
+  const pageResp = await fetch(permalink, { headers: FETCH_HEADERS });
+  if (!pageResp.ok) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "s-maxage=600");
+    return res.status(200).json({ id, items: [] });
+  }
+  const html = await pageResp.text();
+  const nextMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  let events = null;
+  if (nextMatch) {
+    try {
+      const nextJson = JSON.parse(nextMatch[1]);
+      const walk = (obj) => {
+        if (!obj || typeof obj !== "object" || events) return;
+        if (Array.isArray(obj.eventsTranscripcio)) {
+          events = obj.eventsTranscripcio;
+          return;
+        }
+        for (const v of Object.values(obj)) walk(v);
+      };
+      walk(nextJson);
+    } catch (e) {}
+  }
+
+  const items = Array.isArray(events)
+    ? events
+      .filter((e) => e && typeof e.text === "string" && e.text.trim())
+      .map((e) => ({
+        start: Math.max(0, (Number(e.startmillis) || 0) / 1000),
+        end: Math.max(0, (Number(e.endmillis) || 0) / 1000),
+        text: e.text.trim()
+      }))
+    : [];
+
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=86400");
+  return res.status(200).json({ id, items });
+}
+
 export default async function handler(req, res) {
   try {
     if (req.query.mode === "sons") return await handleSonsDelDia(res);
     if (req.query.mode === "programs") return await handleProgramsRanking(res);
     if (req.query.mode === "program") return await handleProgramAudios(req, res);
     if (req.query.mode === "search") return await handleSearch(req, res);
+    if (req.query.mode === "transcript") return await handleTranscript(req, res);
 
     if (req.query.mode === "resolve") {
       const id = String(req.query.id || "").trim();

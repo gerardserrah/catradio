@@ -2577,6 +2577,111 @@
     }
 
     .clip-controls .jump-pill svg { color: var(--clip-accent, var(--accent-color)); }
+
+    .clip-transcript-btn {
+      display: none;
+    }
+
+    .clip-transcript-btn.is-available {
+      display: inline-flex;
+    }
+
+    .clip-transcript-btn.is-active {
+      background: var(--clip-accent, var(--accent-color));
+      border-color: var(--clip-accent, var(--accent-color));
+      color: #0a0a0a;
+    }
+
+    .clip-transcript-btn.is-active svg {
+      color: #0a0a0a;
+    }
+
+    .clip-transcript-btn.is-active.light-text,
+    .clip-transcript-btn.is-active.light-text svg {
+      color: #ffffff;
+    }
+
+    .clip-transcript-panel {
+      display: none;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: 48dvh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      text-align: left;
+      padding: 18px 4px 28px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%);
+      scrollbar-width: none;
+    }
+
+    .clip-transcript-panel::-webkit-scrollbar { display: none; }
+
+    body.transcript-open .clip-stage .artwork-wrapper,
+    body.transcript-open .clip-stage .program-meta-box {
+      display: none !important;
+    }
+
+    body.transcript-open .clip-stage .clip-transcript-panel {
+      display: block;
+      animation: tallsViewEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .transcript-note {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.38);
+      margin: 0 0 14px 0;
+    }
+
+    .transcript-seg {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 8px 10px;
+      margin: 0 0 6px 0;
+      border-radius: 10px;
+      color: rgba(255, 255, 255, 0.38);
+      font-family: var(--font-bold);
+      font-size: 16px;
+      line-height: 1.45;
+      cursor: pointer;
+      transition: color 0.32s ease, background-color 0.32s ease, transform 0.25s ease;
+    }
+
+    .transcript-seg .transcript-ts {
+      display: inline-block;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.32);
+      margin-right: 7px;
+      vertical-align: 1px;
+      transition: color 0.32s ease;
+    }
+
+    .transcript-seg.is-active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .transcript-seg.is-active .transcript-ts {
+      color: var(--clip-accent, var(--accent-color));
+    }
+
+    .transcript-seg:active {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
+      .clip-transcript-panel {
+        max-height: 62dvh;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2789,6 +2894,7 @@
         <h1 class="program-title" id="clipTitle"></h1>
         <p class="program-host" id="clipProgram"></p>
       </div>
+      <div class="clip-transcript-panel" id="clipTranscriptPanel" aria-label="Transcripció sincronitzada"></div>
     </div>
 
     <div class="bottom-controls clip-controls clip-el">
@@ -2796,6 +2902,14 @@
         <div class="time-labels">
           <span class="clip-time" id="clipElapsed">0:00</span>
           <div class="time-actions">
+            <button class="jump-pill clip-transcript-btn" id="clipTranscriptBtn" aria-label="Activar o desactivar la transcripció" aria-pressed="false">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                <line x1="8" y1="9" x2="16" y2="9"></line>
+                <line x1="8" y1="13" x2="13" y2="13"></line>
+              </svg>
+              <span>Transcripció</span>
+            </button>
             <button class="jump-pill" id="clipLiveBtn" aria-label="Tornar al directe">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6"></circle></svg>
               <span>Torna al directe</span>
@@ -5695,6 +5809,8 @@
     const clipBack15Btn = document.getElementById("clipBack15Btn");
     const clipFwd15Btn = document.getElementById("clipFwd15Btn");
     const clipLiveBtn = document.getElementById("clipLiveBtn");
+    const clipTranscriptBtn = document.getElementById("clipTranscriptBtn");
+    const clipTranscriptPanel = document.getElementById("clipTranscriptPanel");
 
     const EMISSORA_INFO = {
       PUC_CR: { station: "catradio", name: "Catalunya Ràdio" },
@@ -5708,6 +5824,7 @@
 
     let currentClip = null;
     let clipScrubbing = false;
+    const transcriptState = { open: false, clipId: null, items: [], activeIdx: -1, token: 0, userScrollUntil: 0 };
     let sheetCollapsed = false;
     let sheetDrag = null;
     let suppressSheetClick = false;
@@ -6539,6 +6656,113 @@
       clipElapsed.textContent = formatClipTime(pos);
       clipRemaining.textContent = `-${formatClipTime(Math.max(0, dur - pos))}`;
       if (miniProgressBar) miniProgressBar.style.width = `${pct.toFixed(1)}%`;
+      if (transcriptState.open && transcriptState.items.length) {
+        syncTranscriptToTime(pos, false);
+      }
+    }
+
+    function setTranscriptOpen(open) {
+      transcriptState.open = !!open && transcriptState.items.length > 0;
+      document.body.classList.toggle("transcript-open", transcriptState.open);
+      if (clipTranscriptBtn) {
+        clipTranscriptBtn.classList.toggle("is-active", transcriptState.open);
+        clipTranscriptBtn.setAttribute("aria-pressed", transcriptState.open ? "true" : "false");
+      }
+      if (transcriptState.open) {
+        transcriptState.activeIdx = -1;
+        syncTranscriptToTime(clipAudio.currentTime || 0, true);
+      }
+    }
+
+    function resetTranscriptUI() {
+      transcriptState.token++;
+      transcriptState.open = false;
+      transcriptState.clipId = null;
+      transcriptState.items = [];
+      transcriptState.activeIdx = -1;
+      document.body.classList.remove("transcript-open");
+      if (clipTranscriptBtn) {
+        clipTranscriptBtn.classList.remove("is-available", "is-active", "light-text");
+        clipTranscriptBtn.setAttribute("aria-pressed", "false");
+      }
+      if (clipTranscriptPanel) clipTranscriptPanel.innerHTML = "";
+    }
+
+    function syncTranscriptToTime(sec, forceScroll = false) {
+      const items = transcriptState.items;
+      if (!items.length || !clipTranscriptPanel) return;
+      let idx = -1;
+      for (let i = 0; i < items.length; i++) {
+        const nextStart = i + 1 < items.length ? items[i + 1].start : Infinity;
+        if (sec >= items[i].start && (sec < items[i].end || sec < nextStart)) {
+          idx = i;
+          break;
+        }
+      }
+      if (idx === -1 && sec >= items[items.length - 1].start) idx = items.length - 1;
+      if (idx === transcriptState.activeIdx && !forceScroll) return;
+      const prevEl = transcriptState.activeIdx >= 0
+        ? clipTranscriptPanel.querySelector(`.transcript-seg[data-idx="${transcriptState.activeIdx}"]`)
+        : null;
+      if (prevEl) prevEl.classList.remove("is-active");
+      transcriptState.activeIdx = idx;
+      if (idx < 0) return;
+      const activeEl = clipTranscriptPanel.querySelector(`.transcript-seg[data-idx="${idx}"]`);
+      if (!activeEl) return;
+      activeEl.classList.add("is-active");
+      if (forceScroll || performance.now() > transcriptState.userScrollUntil) {
+        activeEl.scrollIntoView({ behavior: forceScroll ? "auto" : "smooth", block: "center" });
+      }
+    }
+
+    async function loadTranscriptForClip(clipId, stationId) {
+      resetTranscriptUI();
+      if (!clipId) return;
+      const token = ++transcriptState.token;
+      transcriptState.clipId = String(clipId);
+      try {
+        const resp = await fetch(`/api/talls?mode=transcript&id=${encodeURIComponent(clipId)}`);
+        const data = await resp.json();
+        if (token !== transcriptState.token || !clipMode || !currentClip || String(currentClip.id) !== String(clipId)) return;
+        const items = Array.isArray(data.items) ? data.items : [];
+        if (!items.length) return;
+        transcriptState.items = items;
+        if (clipTranscriptPanel) {
+          clipTranscriptPanel.innerHTML =
+            `<p class="transcript-note">Transcripció automàtica de 3Cat · Toca qualsevol paràgraf per saltar-hi</p>` +
+            items.map((seg, i) =>
+              `<button type="button" class="transcript-seg" data-idx="${i}"><span class="transcript-ts">${formatClipTime(seg.start)}</span>${escapeHtml(seg.text)}</button>`
+            ).join("");
+        }
+        if (clipTranscriptBtn) {
+          clipTranscriptBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(stationId));
+          clipTranscriptBtn.classList.add("is-available");
+        }
+      } catch (e) {}
+    }
+
+    if (clipTranscriptBtn) {
+      clipTranscriptBtn.addEventListener("click", () => {
+        setTranscriptOpen(!transcriptState.open);
+      });
+    }
+
+    if (clipTranscriptPanel) {
+      const pauseAutoScroll = () => { transcriptState.userScrollUntil = performance.now() + 4500; };
+      clipTranscriptPanel.addEventListener("wheel", pauseAutoScroll, { passive: true });
+      clipTranscriptPanel.addEventListener("touchstart", pauseAutoScroll, { passive: true });
+      clipTranscriptPanel.addEventListener("click", (e) => {
+        const segEl = e.target.closest(".transcript-seg");
+        if (!segEl) return;
+        const seg = transcriptState.items[Number(segEl.dataset.idx)];
+        if (!seg) return;
+        transcriptState.userScrollUntil = 0;
+        try { clipAudio.currentTime = seg.start; } catch (err) {}
+        if (clipAudio.paused) clipAudio.play().catch(() => {});
+        updateClipProgressUI();
+        syncTranscriptToTime(seg.start, true);
+        updateClipPositionState();
+      });
     }
 
     function getStationFallbackArtwork(stationId) {
@@ -6718,6 +6942,7 @@
       syncClipMediaSession();
       updateClipPlayingUI();
       markCurrentTall();
+      loadTranscriptForClip(item.id, info.station);
       openSheet();
 
       const startClipAudio = (mp3Url) => {
@@ -6766,6 +6991,7 @@
 
     function stopClipMode(skipPillReset = false) {
       if (!clipMode) return;
+      resetTranscriptUI();
       clipMode = false;
       currentClip = null;
       try { clipAudio.pause(); } catch (e) {}
@@ -6968,7 +7194,7 @@
 
     playerSheet.addEventListener("pointerdown", (e) => {
       if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
-      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap")) return;
+      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-panel")) return;
       sheetDrag = {
         id: e.pointerId,
         startX: e.clientX,
@@ -7044,6 +7270,7 @@
     let wheelCooldownUntil = 0;
     playerSheet.addEventListener("wheel", (e) => {
       if (sheetCollapsed) return;
+      if (e.target.closest(".clip-transcript-panel")) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || Math.abs(e.deltaY) < 1) return;
       e.preventDefault();
       const now = performance.now();
