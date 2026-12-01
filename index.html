@@ -1984,6 +1984,21 @@
       margin-bottom: 20px;
     }
 
+    @keyframes tallsViewEnter {
+      0% {
+        opacity: 0;
+        transform: translateY(14px) scale(0.985);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .view-enter {
+      animation: tallsViewEnter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     .programs-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1992,12 +2007,10 @@
 
     .programs-grid.is-strip {
       display: flex;
-      gap: 12px;
+      gap: 11px;
       overflow-x: auto;
       overflow-y: hidden;
-      scroll-snap-type: x proximity;
-      scroll-padding-left: 18px;
-      scroll-padding-right: 18px;
+      overscroll-behavior-x: contain;
       scrollbar-width: none;
       margin: 0 -18px;
       padding: 2px 18px 4px;
@@ -2008,23 +2021,19 @@
     .programs-grid.is-strip::-webkit-scrollbar { display: none; }
 
     .program-card {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
+      display: block;
       padding: 0;
       border: none;
       background: none;
       color: inherit;
       font-family: inherit;
-      text-align: left;
       cursor: pointer;
       min-width: 0;
-      transition: transform 0.15s ease, opacity 0.2s ease;
+      transition: transform 0.16s ease, opacity 0.2s ease;
     }
 
     .programs-grid.is-strip .program-card {
       flex: 0 0 108px;
-      scroll-snap-align: start;
     }
 
     .program-card:active {
@@ -2101,9 +2110,7 @@
       gap: 10px;
       overflow-x: auto;
       overflow-y: hidden;
-      scroll-snap-type: x proximity;
-      scroll-padding-left: 18px;
-      scroll-padding-right: 18px;
+      overscroll-behavior-x: contain;
       scrollbar-width: none;
       margin: 0 -18px;
       padding: 2px 18px 4px;
@@ -2123,7 +2130,6 @@
       border: none;
       padding: 0;
       cursor: pointer;
-      scroll-snap-align: start;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       transition: transform 0.16s ease, opacity 0.2s ease;
     }
@@ -5738,14 +5744,22 @@
       return searchState.selectedProgram !== null || searchState.query.trim().length >= 2;
     }
 
+    function animateViewEnter(...els) {
+      els.forEach((el) => {
+        if (!el) return;
+        el.classList.remove("view-enter");
+        void el.offsetWidth;
+        el.classList.add("view-enter");
+      });
+    }
+
     function buildProgramCardsHtml(programs, selectedId = null) {
       return programs.map((p, idx) => {
         const st = EMISSORA_INFO[p.emissora]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
         const isSel = selectedId && selectedId === String(p.id);
-        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent}">
+        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(p.titol)}" title="${escapeHtml(p.titol)}">
           <div class="program-card-art"><img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" /></div>
-          <div class="program-card-title">${escapeHtml(p.titol)}</div>
         </button>`;
       }).join("");
     }
@@ -5807,6 +5821,7 @@
     }
 
     function renderTallsItems(items, append, listSource = tallsState.items) {
+      const hideProgramLabel = !!searchState.selectedProgram;
       const html = items.map((it, i) => {
         const idx = append ? listSource.length - items.length + i : i;
         const em = it.emissora || tallsState.emissora || "PUC_CR";
@@ -5816,7 +5831,7 @@
         return `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
           <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" />` : ""}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
           <div class="tall-text">
-            <div class="tall-prog">${escapeHtml(it.programa)}</div>
+            ${hideProgramLabel ? "" : `<div class="tall-prog">${escapeHtml(it.programa)}</div>`}
             <div class="tall-title">${escapeHtml(it.titol)}</div>
             <div class="tall-date">${escapeHtml(formatTallDate(it.data))}</div>
           </div>
@@ -5900,6 +5915,7 @@
       tallsPage.scrollTop = 0;
       updateSearchChrome();
       loadSuggestedPrograms();
+      animateViewEnter(browseBackBtn, programsSection);
     }
 
     function returnToTallsHome() {
@@ -5919,6 +5935,7 @@
       } else {
         loadTalls(tallsState.emissora || STATION_TO_EMISSORA[currentStation] || "PUC_CR", true);
       }
+      animateViewEnter(sonsSection, homeProgramsSection, tallsListHeading, tallsChips, tallsList);
     }
 
     if (openAllProgramsBtn) {
@@ -5963,6 +5980,9 @@
       const progList = searchState.programs.length ? searchState.programs : [program];
       updateSearchChrome();
       renderProgramsCards(progList, true);
+      if (reset) {
+        animateViewEnter(browseBackBtn, programsSection, tallsListHeading);
+      }
       searchState.loading = true;
       tallsStatus.style.display = "block";
       tallsStatus.textContent = "Carregant talls…";
@@ -5977,6 +5997,7 @@
         searchState.totalPagines = data.totalPagines || 1;
         searchState.items = searchState.items.concat(items);
         renderTallsItems(items, !reset, searchState.items);
+        if (reset) animateViewEnter(tallsList);
         tallsStatus.style.display = searchState.items.length ? "none" : "block";
         tallsStatus.textContent = searchState.items.length ? "" : "No hi ha àudios disponibles d'aquest programa";
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
@@ -6023,6 +6044,7 @@
         searchState.totalPagines = data.totalPagines || 1;
         searchState.items = searchState.items.concat(items);
         renderTallsItems(items, !reset, searchState.items);
+        if (reset) animateViewEnter(tallsList);
         tallsStatus.style.display = (searchState.items.length || searchState.programs.length) ? "none" : "block";
         tallsStatus.textContent = (searchState.items.length || searchState.programs.length) ? "" : `Cap resultat per «${q}»`;
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
@@ -6040,6 +6062,7 @@
       tallsPage.scrollTop = 0;
       updateSearchChrome();
       loadSuggestedPrograms();
+      animateViewEnter(programsSection);
       if (tallsSearchInput) {
         setTimeout(() => tallsSearchInput.focus(), 20);
       }
