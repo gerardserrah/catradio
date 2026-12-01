@@ -440,7 +440,8 @@
     @media (orientation: landscape) and (max-height: 550px) {
       .app-shell {
         max-width: min(94vw, 820px) !important;
-        grid-template-columns: auto minmax(0, 1fr) !important;
+        grid-template-columns: auto min(48vw, 360px) !important;
+        justify-content: center !important;
         column-gap: clamp(24px, 4vw, 44px) !important;
         row-gap: clamp(10px, 2.6vh, 18px) !important;
         padding-top: max(env(safe-area-inset-top, 0px), 12px) !important;
@@ -1771,7 +1772,7 @@
       padding: max(calc(env(safe-area-inset-top, 0px) + 7px), 12px) 18px 10px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
       gap: 12px;
     }
 
@@ -2019,7 +2020,7 @@
       position: fixed;
       left: 50%;
       bottom: max(calc(env(safe-area-inset-bottom, 0px) - 10px), 12px);
-      width: min(calc(100% - 20px), 520px);
+      width: min(calc(100% - 48px), 460px);
       z-index: 15;
       display: flex;
       align-items: center;
