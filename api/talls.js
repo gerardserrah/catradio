@@ -19,7 +19,7 @@ function parseCcmaDate(str) {
 
 function durationToSeconds(str) {
   const parts = String(str || "").split(":").map((n) => parseInt(n, 10) || 0);
-  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length >= 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
   if (parts.length === 2) return parts[0] * 60 + parts[1];
   return 0;
 }
@@ -226,35 +226,112 @@ async function handleProgramsRanking(res) {
   return res.status(200).json({ programs: [...seen.values()] });
 }
 
+function mapVideoItem(x, fallbackEmissora = "PUC_CR") {
+  const images = Array.isArray(x.imatges) ? x.imatges : (x?.imatges?.imatge || []);
+  const prog = x?.programes_radio?.[0] || x?.programes?.programa?.[0] || {};
+  const domini = String(prog.domini || "").toUpperCase();
+  const emissora = DOMINI_TO_EMISSORA[domini] || fallbackEmissora;
+  const imgLarge =
+    (images.find((i) => i.mida === "1014x570") ||
+      images.find((i) => i.mida === "670x378") ||
+      images.find((i) => i.mida === "326x184") ||
+      images[0] || {}).text || null;
+  const imgSmall =
+    (images.find((i) => i.mida === "326x184") ||
+      images.find((i) => i.mida === "670x378") ||
+      images.find((i) => i.mida === "1014x570") ||
+      images[0] || {}).text || null;
+  return {
+    id: x.id,
+    titol: x.titol || x.permatitle || "",
+    entradeta: x.entradeta || "",
+    programa: prog.desc || prog.titol || x.programa || "Catalunya Ràdio",
+    programaId: prog.id ? String(prog.id) : null,
+    tipus: "VIDEO",
+    isVideo: true,
+    emissora,
+    data: parseCcmaDate(x.data_publicacio),
+    durada: durationToSeconds(x.durada),
+    imatge: imgLarge,
+    miniatura: imgSmall,
+    quadrada: pickSquareCover(prog.imatges || images),
+    mp3: null,
+    mp4: null
+  };
+}
+
+async function resolveVideoById(id) {
+  const r = await fetch(`https://dinamics.3cat.cat/pvideo/media.jsp?media=video&version=0s&idint=${encodeURIComponent(id)}`, {
+    headers: FETCH_HEADERS
+  });
+  const j = await r.json();
+  const info = j?.informacio || {};
+  const mediaUrls = Array.isArray(j?.media?.url) ? j.media.url : (j?.media?.url ? [{ file: j.media.url }] : []);
+  const chosen =
+    mediaUrls.find((u) => u.active && /\.mp4/i.test(u.file || "")) ||
+    mediaUrls.find((u) => /\.mp4/i.test(u.file || "")) ||
+    mediaUrls[0];
+  return {
+    id: Number(id) || id,
+    titol: info.titol || "",
+    entradeta: info.descripcio || "",
+    programa: info.programa || "Catalunya Ràdio",
+    programaId: info.programa_id ? String(info.programa_id) : null,
+    emissora: EMISSORES.has(info.emissora) ? info.emissora : "PUC_CR",
+    data: info.data_emissio?.utc || null,
+    durada: info.durada?.milisegons ? Math.round(info.durada.milisegons / 1000) : 0,
+    imatge: j?.imatges?.url || j?.keyframes?.[0]?.url || null,
+    mp4: chosen?.file || null
+  };
+}
+
 async function handleProgramAudios(req, res) {
   const id = String(req.query.id || "").trim();
   const pagina = Math.max(1, Math.min(30, parseInt(req.query.pagina, 10) || 1));
-  const filter = String(req.query.filter || "all").toLowerCase();
+  const filter = String(req.query.filter || "sencers").toLowerCase();
   if (!id) return res.status(400).json({ error: "Missing program id" });
 
-  let tipusParam = "";
-  if (filter === "sencers") tipusParam = "&tipus_audio=CRTAPROG";
-  else if (filter === "moments") tipusParam = "&tipus_audio=CRTATALL,CRTASEC";
+  let mainUrl;
+  if (filter === "videos") {
+    mainUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=30&pagina=${pagina}`;
+  } else {
+    let tipusParam = "";
+    if (filter === "sencers") tipusParam = "&tipus_audio=CRTAPROG";
+    else if (filter === "moments") tipusParam = "&tipus_audio=CRTATALL,CRTASEC";
+    mainUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=30&pagina=${pagina}`;
+  }
 
-  const mainUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=30&pagina=${pagina}`;
-  const otherTipus = filter === "sencers" ? "CRTATALL,CRTASEC" : (filter === "moments" ? "CRTAPROG" : null);
-  const probeUrl = (pagina === 1 && otherTipus)
-    ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=${otherTipus}&items_pagina=1&pagina=1`
+  const probe = (url) => fetch(url, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null);
+  const sencersProbeUrl = (pagina === 1 && filter !== "sencers")
+    ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=1&pagina=1`
+    : null;
+  const momentsProbeUrl = (pagina === 1 && filter !== "moments")
+    ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1`
+    : null;
+  const videosProbeUrl = (pagina === 1 && filter !== "videos")
+    ? `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&items_pagina=1&pagina=1`
     : null;
 
-  const [mainData, probeData] = await Promise.all([
-    fetch(mainUrl, { headers: FETCH_HEADERS }).then((r) => r.json()),
-    probeUrl ? fetch(probeUrl, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null) : Promise.resolve(null)
+  const [mainData, sencersData, momentsData, videosData] = await Promise.all([
+    probe(mainUrl),
+    sencersProbeUrl ? probe(sencersProbeUrl) : Promise.resolve(null),
+    momentsProbeUrl ? probe(momentsProbeUrl) : Promise.resolve(null),
+    videosProbeUrl ? probe(videosProbeUrl) : Promise.resolve(null)
   ]);
 
   const raw = mainData?.resposta?.items?.item || [];
-  const items = raw.map((x) => mapAudioItem(x)).filter((i) => i.mp3);
-  const mainTotal = mainData?.resposta?.paginacio?.total_items || items.length;
-  const otherTotal = probeData?.resposta?.paginacio?.total_items || 0;
+  const items = filter === "videos"
+    ? raw.map((x) => mapVideoItem(x)).filter((i) => i.id && i.titol)
+    : raw.map((x) => mapAudioItem(x)).filter((i) => i.mp3);
 
-  let hasBoth = null;
-  if (pagina === 1 && otherTipus) {
-    hasBoth = mainTotal > 0 && otherTotal > 0;
+  const mainTotal = mainData?.resposta?.paginacio?.total_items || items.length;
+  let categories = null;
+  if (pagina === 1) {
+    categories = {
+      sencers: filter === "sencers" ? mainTotal > 0 : (sencersData?.resposta?.paginacio?.total_items || 0) > 0,
+      moments: filter === "moments" ? mainTotal > 0 : (momentsData?.resposta?.paginacio?.total_items || 0) > 0,
+      videos: filter === "videos" ? mainTotal > 0 : (videosData?.resposta?.paginacio?.total_items || 0) > 0
+    };
   }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -264,7 +341,7 @@ async function handleProgramAudios(req, res) {
     filter,
     pagina,
     totalPagines: mainData?.resposta?.paginacio?.total_pagines || 1,
-    hasBoth,
+    categories,
     items
   });
 }
@@ -393,6 +470,15 @@ export default async function handler(req, res) {
     if (req.query.mode === "program") return await handleProgramAudios(req, res);
     if (req.query.mode === "search") return await handleSearch(req, res);
     if (req.query.mode === "transcript") return await handleTranscript(req, res);
+
+    if (req.query.mode === "resolveVideo") {
+      const id = String(req.query.id || "").trim();
+      if (!id) return res.status(400).json({ error: "Missing id" });
+      const resolved = await resolveVideoById(id);
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+      return res.status(200).json(resolved);
+    }
 
     if (req.query.mode === "resolve") {
       const id = String(req.query.id || "").trim();

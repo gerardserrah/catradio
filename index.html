@@ -2341,6 +2341,20 @@
       border-radius: 5px;
     }
 
+    .tall-thumb .tall-video-badge {
+      position: absolute;
+      left: 5px;
+      top: 5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.72);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .tall-text { min-width: 0; flex: 1; }
 
     .tall-prog {
@@ -2522,6 +2536,46 @@
     .clip-stage .artwork {
       aspect-ratio: 16 / 9 !important;
       object-fit: cover;
+    }
+
+    .clip-video {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000000;
+      z-index: 3;
+      border-radius: inherit;
+    }
+
+    body.clip-video-mode .clip-video {
+      display: block;
+    }
+
+    .clip-fs-btn {
+      display: none;
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 4;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(0, 0, 0, 0.62);
+      color: #ffffff;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .clip-fs-btn:active { transform: scale(0.92); }
+
+    body.clip-video-mode .clip-fs-btn {
+      display: inline-flex;
     }
 
     .clip-stage .program-meta-box {
@@ -2910,6 +2964,7 @@
       <div class="talls-chips" id="programFilterChips" style="display:none;">
         <button type="button" class="talls-chip" data-filter="sencers">Programes sencers</button>
         <button type="button" class="talls-chip" data-filter="moments">Millors moments</button>
+        <button type="button" class="talls-chip" data-filter="videos">Vídeos</button>
       </div>
       <div class="talls-chips" id="tallsChips">
         <button class="talls-chip" data-emissora="PUC_CR">Catalunya Ràdio</button>
@@ -3048,6 +3103,15 @@
     <div class="center-stage clip-stage clip-el">
       <div class="artwork-wrapper" id="clipArtworkWrapper">
         <img id="clipArtwork" class="artwork artwork-current is-loaded" alt="Tall" />
+        <video id="clipVideo" class="clip-video" playsinline preload="auto" x-webkit-airplay="allow"></video>
+        <button type="button" class="clip-fs-btn" id="clipFsBtn" aria-label="Pantalla completa">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
       </div>
       <div class="program-meta-box">
         <p class="clip-tag" id="clipTag">A LA CARTA</p>
@@ -5944,7 +6008,13 @@
 
     // ===================== Caixeta lliscant + Talls a la carta =====================
     var clipMode = false;
+    let clipIsVideo = false;
     const clipAudio = document.getElementById("clipAudio");
+    const clipVideo = document.getElementById("clipVideo");
+    const clipFsBtn = document.getElementById("clipFsBtn");
+    function getActiveClipMedia() {
+      return (clipIsVideo && clipVideo) ? clipVideo : clipAudio;
+    }
     const playerSheet = document.getElementById("playerSheet");
     const sheetGrabber = document.getElementById("sheetGrabber");
     const tallsPage = document.getElementById("tallsPage");
@@ -6031,7 +6101,7 @@
     let homeStation = "PUC_CR";
     let tallsManualChoice = false;
     const tallsState = { emissora: null, pagina: 0, totalPagines: 1, loading: false, items: [], token: 0 };
-    const searchState = { open: false, browseMode: "home", prevBrowseMode: "home", query: "", selectedProgram: null, programFilter: "sencers", programHasBoth: false, programs: [], pagina: 0, totalPagines: 1, loading: false, items: [], token: 0, timer: null };
+    const searchState = { open: false, browseMode: "home", prevBrowseMode: "home", query: "", selectedProgram: null, programFilter: "sencers", programCategories: { sencers: false, moments: false, videos: false }, programs: [], pagina: 0, totalPagines: 1, loading: false, items: [], token: 0, timer: null };
     const suggestedProgramsState = { loaded: false, loading: false, items: [] };
     const sonsState = { loaded: false, loading: false, items: [] };
 
@@ -6247,8 +6317,11 @@
           ? (HOME_STATION_THEMES[homeStation]?.itemAccent || STREAMS[st]?.accent || "#ffd100")
           : (STREAMS[st]?.accent || "#ffd100");
         const img = it.miniatura || it.imatge || it.quadrada || "";
+        const videoBadge = it.isVideo
+          ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
+          : "";
         return `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
-          <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
+          <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
           <div class="tall-text">
             ${hideProgramLabel ? "" : `<div class="tall-prog">${escapeHtml(it.programa)}</div>`}
             <div class="tall-title">${escapeHtml(it.titol)}</div>
@@ -6264,14 +6337,18 @@
     function updateProgramFilterChips() {
       if (!programFilterChips) return;
       const prog = searchState.selectedProgram;
-      const visible = !!prog && !!searchState.programHasBoth;
+      const cats = searchState.programCategories || { sencers: false, moments: false, videos: false };
+      const availableCount = (cats.sencers ? 1 : 0) + (cats.moments ? 1 : 0) + (cats.videos ? 1 : 0);
+      const visible = !!prog && availableCount >= 2;
       programFilterChips.style.display = visible ? "flex" : "none";
       if (!visible) return;
       const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
       const accent = STREAMS[station]?.accent || "#ffd100";
       const lightText = LIGHT_ICON_STATIONS.includes(station);
       programFilterChips.querySelectorAll(".talls-chip").forEach((chip) => {
-        chip.classList.toggle("is-active", chip.dataset.filter === searchState.programFilter);
+        const f = chip.dataset.filter;
+        chip.style.display = cats[f] ? "" : "none";
+        chip.classList.toggle("is-active", f === searchState.programFilter);
         chip.classList.toggle("light-text", lightText);
         chip.style.setProperty("--chip-accent", accent);
       });
@@ -6488,7 +6565,7 @@
           searchState.programFilter = filterOverride;
         } else if (switchingProgram) {
           searchState.programFilter = "sencers";
-          searchState.programHasBoth = false;
+          searchState.programCategories = { sencers: false, moments: false, videos: false };
         }
         searchState.pagina = 0;
         searchState.totalPagines = 1;
@@ -6505,7 +6582,9 @@
       }
       searchState.loading = true;
       tallsStatus.style.display = "block";
-      tallsStatus.textContent = activeFilter === "sencers" ? "Carregant programes sencers…" : "Carregant millors moments…";
+      tallsStatus.textContent = activeFilter === "videos"
+        ? "Carregant vídeos…"
+        : (activeFilter === "sencers" ? "Carregant programes sencers…" : "Carregant millors moments…");
       tallsMore.style.display = "none";
       try {
         const nextPage = searchState.pagina + 1;
@@ -6513,15 +6592,18 @@
         const data = await resp.json();
         if (token !== searchState.token || !isSearchActive()) return;
         const items = Array.isArray(data.items) ? data.items : [];
-        if (typeof data.hasBoth === "boolean") {
-          searchState.programHasBoth = data.hasBoth;
+        if (data.categories && typeof data.categories === "object") {
+          searchState.programCategories = data.categories;
           updateProgramFilterChips();
         }
-        // Si un programa no té capítols sencers en entrar per primer cop, passem automàticament a Millors moments
+        // Si un programa no té capítols sencers en entrar per primer cop, saltem a la primera categoria disponible
         if (reset && nextPage === 1 && items.length === 0 && activeFilter === "sencers" && !filterOverride) {
-          searchState.loading = false;
-          loadProgramClips(program, true, "moments");
-          return;
+          const fallbackFilter = searchState.programCategories?.moments ? "moments" : (searchState.programCategories?.videos ? "videos" : null);
+          if (fallbackFilter) {
+            searchState.loading = false;
+            loadProgramClips(program, true, fallbackFilter);
+            return;
+          }
         }
         searchState.pagina = nextPage;
         searchState.totalPagines = data.totalPagines || 1;
@@ -6531,7 +6613,7 @@
         tallsStatus.style.display = searchState.items.length ? "none" : "block";
         tallsStatus.textContent = searchState.items.length
           ? ""
-          : (activeFilter === "sencers" ? "No hi ha programes sencers disponibles" : "No hi ha millors moments disponibles");
+          : (activeFilter === "videos" ? "No hi ha vídeos disponibles" : (activeFilter === "sencers" ? "No hi ha programes sencers disponibles" : "No hi ha millors moments disponibles"));
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
       } catch (e) {
         if (token !== searchState.token || !isSearchActive()) return;
@@ -6830,7 +6912,8 @@
     }
 
     function updateClipPlayingUI() {
-      const playing = clipMode && !clipAudio.paused && !clipAudio.ended;
+      const media = getActiveClipMedia();
+      const playing = clipMode && !media.paused && !media.ended;
       clipPlayIcon.style.display = playing ? "none" : "block";
       clipPauseIcon.style.display = playing ? "block" : "none";
       clipArtworkWrapper.classList.toggle("is-shrunk", !playing);
@@ -6841,8 +6924,9 @@
     }
 
     function updateClipProgressUI() {
-      const dur = isFinite(clipAudio.duration) && clipAudio.duration > 0 ? clipAudio.duration : (currentClip?.durada || 0);
-      const pos = clipScrubbing ? (Number(clipScrubber.value) / 1000) * dur : (clipAudio.currentTime || 0);
+      const media = getActiveClipMedia();
+      const dur = isFinite(media.duration) && media.duration > 0 ? media.duration : (currentClip?.durada || 0);
+      const pos = clipScrubbing ? (Number(clipScrubber.value) / 1000) * dur : (media.currentTime || 0);
       const pct = dur > 0 ? Math.min(100, Math.max(0, (pos / dur) * 100)) : 0;
       if (!clipScrubbing) clipScrubber.value = String(Math.round(pct * 10));
       clipScrubber.style.setProperty("--scrub-progress", `${pct.toFixed(1)}%`);
@@ -7144,7 +7228,7 @@
           });
           navigator.mediaSession.setActionHandler("seekto", (details) => {
             if (!clipMode || details?.seekTime == null) return;
-            try { clipAudio.currentTime = details.seekTime; } catch (e) {}
+            try { getActiveClipMedia().currentTime = details.seekTime; } catch (e) {}
             updateClipProgressUI();
             updateClipPositionState();
           });
@@ -7159,21 +7243,23 @@
 
     function updateClipPositionState() {
       if (!clipMode || !("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
-      const dur = clipAudio.duration;
+      const media = getActiveClipMedia();
+      const dur = media.duration;
       if (!isFinite(dur) || dur <= 0) return;
       try {
         navigator.mediaSession.setPositionState({
           duration: dur,
-          playbackRate: clipAudio.playbackRate || 1,
-          position: Math.min(dur, Math.max(0, clipAudio.currentTime || 0))
+          playbackRate: media.playbackRate || 1,
+          position: Math.min(dur, Math.max(0, media.currentTime || 0))
         });
       } catch (e) {}
     }
 
     function seekClipBy(deltaSec) {
       if (!clipMode) return;
-      const dur = isFinite(clipAudio.duration) ? clipAudio.duration : Infinity;
-      try { clipAudio.currentTime = Math.min(dur, Math.max(0, (clipAudio.currentTime || 0) + deltaSec)); } catch (e) {}
+      const media = getActiveClipMedia();
+      const dur = isFinite(media.duration) ? media.duration : Infinity;
+      try { media.currentTime = Math.min(dur, Math.max(0, (media.currentTime || 0) + deltaSec)); } catch (e) {}
       updateClipProgressUI();
       updateClipPositionState();
     }
@@ -7186,17 +7272,19 @@
 
     function toggleClipPlayback() {
       if (!clipMode) return;
-      if (clipAudio.paused || clipAudio.ended) {
-        if (clipAudio.ended) { try { clipAudio.currentTime = 0; } catch (e) {} }
-        clipAudio.play().catch(() => {});
+      const media = getActiveClipMedia();
+      if (media.paused || media.ended) {
+        if (media.ended) { try { media.currentTime = 0; } catch (e) {} }
+        media.play().catch(() => {});
       } else {
-        clipAudio.pause();
+        media.pause();
       }
     }
 
     function clipMediaAction(action, details) {
-      if (action === "play") clipAudio.play().catch(() => {});
-      else if (action === "pause") clipAudio.pause();
+      const media = getActiveClipMedia();
+      if (action === "play") media.play().catch(() => {});
+      else if (action === "pause") media.pause();
       else if (action === "seekbackward") seekClipBy(-(details?.seekOffset || CLIP_SKIP_SECONDS));
       else if (action === "seekforward") seekClipBy(details?.seekOffset || CLIP_SKIP_SECONDS);
     }
@@ -7204,6 +7292,7 @@
     function playClip(item, emissora) {
       const info = EMISSORA_INFO[emissora] || EMISSORA_INFO.PUC_CR;
       const accent = STREAMS[info.station].accent;
+      const isVideo = !!item.isVideo;
 
       if (!clipMode) {
         // Aturem el directe (sense perdre l'estat) i deixem de descarregar segments HLS
@@ -7214,9 +7303,19 @@
         }
       }
 
+      // Aturem el medi inactiu quan canviem entre àudio i vídeo
+      const inactiveMedia = isVideo ? clipAudio : clipVideo;
+      if (inactiveMedia) {
+        try { inactiveMedia.pause(); } catch (e) {}
+        inactiveMedia.removeAttribute("src");
+        try { inactiveMedia.load(); } catch (e) {}
+      }
+
       clipMode = true;
-      currentClip = Object.assign({}, item, { emissora, accent, station: info.station });
+      clipIsVideo = isVideo;
+      currentClip = Object.assign({}, item, { emissora, accent, station: info.station, isVideo });
       document.body.classList.add("clip-mode");
+      document.body.classList.toggle("clip-video-mode", isVideo);
       document.body.classList.remove("is-live-only");
       if (appShell) appShell.classList.remove("is-live-only");
       document.documentElement.style.setProperty("--clip-accent", accent);
@@ -7242,7 +7341,9 @@
         clipDescBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(info.station));
         clipDescBtn.classList.add("is-available");
       }
-      clipArtwork.src = item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo;
+      const artSrc = item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo;
+      clipArtwork.src = artSrc;
+      if (clipVideo) clipVideo.poster = isVideo ? artSrc : "";
       clipPlayBtn.classList.toggle("light-icon", LIGHT_ICON_STATIONS.includes(info.station));
 
       clipScrubbing = false;
@@ -7251,14 +7352,15 @@
       syncClipMediaSession();
       updateClipPlayingUI();
       markCurrentTall();
-      loadTranscriptForClip(item.id, info.station);
+      if (!isVideo) loadTranscriptForClip(item.id, info.station);
       openSheet();
 
-      const startClipAudio = (mp3Url) => {
+      const startClipMedia = (mediaUrl) => {
         if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
-        clipAudio.src = mp3Url;
-        try { clipAudio.load(); } catch (e) {}
-        clipAudio.play().then(() => {
+        const media = getActiveClipMedia();
+        media.src = mediaUrl;
+        try { media.load(); } catch (e) {}
+        media.play().then(() => {
           setClipLoading(false);
         }).catch(() => {
           setClipLoading(false);
@@ -7266,8 +7368,40 @@
         });
       };
 
-      if (item.mp3) {
-        startClipAudio(item.mp3);
+      if (isVideo) {
+        if (item.mp4) {
+          startClipMedia(item.mp4);
+        } else {
+          fetch(`/api/talls?mode=resolveVideo&id=${encodeURIComponent(item.id)}`)
+            .then((r) => r.json())
+            .then((resolved) => {
+              if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+              if (!resolved?.mp4) {
+                setClipLoading(false);
+                clipTag.textContent = "NO S'HA POGUT CARREGAR EL VÍDEO";
+                updateClipPlayingUI();
+                return;
+              }
+              item.mp4 = resolved.mp4;
+              currentClip.mp4 = resolved.mp4;
+              if (resolved.imatge && !item.imatge) {
+                item.imatge = resolved.imatge;
+                currentClip.imatge = resolved.imatge;
+                clipArtwork.src = resolved.imatge;
+                if (clipVideo) clipVideo.poster = resolved.imatge;
+                syncClipMediaSession();
+              }
+              startClipMedia(resolved.mp4);
+            })
+            .catch(() => {
+              if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+              setClipLoading(false);
+              clipTag.textContent = "NO S'HA POGUT CARREGAR EL VÍDEO";
+              updateClipPlayingUI();
+            });
+        }
+      } else if (item.mp3) {
+        startClipMedia(item.mp3);
       } else {
         fetch(`/api/talls?mode=resolve&id=${encodeURIComponent(item.id)}`)
           .then((r) => r.json())
@@ -7287,7 +7421,7 @@
               clipArtwork.src = resolved.imatge;
               syncClipMediaSession();
             }
-            startClipAudio(resolved.mp3);
+            startClipMedia(resolved.mp3);
           })
           .catch(() => {
             if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
@@ -7302,12 +7436,17 @@
       if (!clipMode) return;
       resetTranscriptUI();
       clipMode = false;
+      clipIsVideo = false;
       currentClip = null;
-      try { clipAudio.pause(); } catch (e) {}
-      clipAudio.removeAttribute("src");
-      try { clipAudio.load(); } catch (e) {}
+      [clipAudio, clipVideo].forEach((el) => {
+        if (!el) return;
+        try { el.pause(); } catch (e) {}
+        el.removeAttribute("src");
+        try { el.load(); } catch (e) {}
+      });
+      if (clipVideo) clipVideo.poster = "";
       setClipLoading(false);
-      document.body.classList.remove("clip-mode");
+      document.body.classList.remove("clip-mode", "clip-video-mode");
       if (!skipPillReset) {
         document.documentElement.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
         document.body.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
@@ -7345,20 +7484,40 @@
       updateMiniPlayer();
     }
 
-    clipAudio.addEventListener("playing", () => { setClipLoading(false); updateClipPlayingUI(); updateClipPositionState(); });
-    clipAudio.addEventListener("play", updateClipPlayingUI);
-    clipAudio.addEventListener("pause", updateClipPlayingUI);
-    clipAudio.addEventListener("ended", () => { updateClipPlayingUI(); updateClipProgressUI(); });
-    clipAudio.addEventListener("waiting", () => { if (clipMode) setClipLoading(true); });
-    clipAudio.addEventListener("canplay", () => setClipLoading(false));
-    clipAudio.addEventListener("loadedmetadata", () => { updateClipProgressUI(); updateClipPositionState(); });
-    clipAudio.addEventListener("timeupdate", () => { if (clipMode) updateClipProgressUI(); });
-    clipAudio.addEventListener("error", () => {
-      if (!clipMode || !clipAudio.getAttribute("src")) return;
-      setClipLoading(false);
-      clipTag.textContent = "NO S'HA POGUT CARREGAR EL TALL";
-      updateClipPlayingUI();
+    [clipAudio, clipVideo].filter(Boolean).forEach((el) => {
+      el.addEventListener("playing", () => { if (getActiveClipMedia() !== el) return; setClipLoading(false); updateClipPlayingUI(); updateClipPositionState(); });
+      el.addEventListener("play", () => { if (getActiveClipMedia() !== el) return; updateClipPlayingUI(); });
+      el.addEventListener("pause", () => { if (getActiveClipMedia() !== el) return; updateClipPlayingUI(); });
+      el.addEventListener("ended", () => { if (getActiveClipMedia() !== el) return; updateClipPlayingUI(); updateClipProgressUI(); });
+      el.addEventListener("waiting", () => { if (getActiveClipMedia() !== el || !clipMode) return; setClipLoading(true); });
+      el.addEventListener("canplay", () => { if (getActiveClipMedia() !== el) return; setClipLoading(false); });
+      el.addEventListener("loadedmetadata", () => { if (getActiveClipMedia() !== el) return; updateClipProgressUI(); updateClipPositionState(); });
+      el.addEventListener("timeupdate", () => { if (getActiveClipMedia() !== el || !clipMode) return; updateClipProgressUI(); });
+      el.addEventListener("error", () => {
+        if (getActiveClipMedia() !== el || !clipMode || !el.getAttribute("src")) return;
+        setClipLoading(false);
+        clipTag.textContent = clipIsVideo ? "NO S'HA POGUT CARREGAR EL VÍDEO" : "NO S'HA POGUT CARREGAR EL TALL";
+        updateClipPlayingUI();
+      });
     });
+
+    if (clipFsBtn && clipVideo) {
+      clipFsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!clipIsVideo) return;
+        try {
+          if (document.fullscreenElement) {
+            document.exitFullscreen?.();
+          } else if (clipVideo.webkitEnterFullscreen) {
+            clipVideo.webkitEnterFullscreen();
+          } else if (clipVideo.requestFullscreen) {
+            clipVideo.requestFullscreen();
+          } else if (clipVideo.webkitRequestFullscreen) {
+            clipVideo.webkitRequestFullscreen();
+          }
+        } catch (err) {}
+      });
+    }
 
     clipPlayBtn.addEventListener("click", toggleClipPlayback);
     clipBack15Btn.addEventListener("click", () => {
@@ -7375,9 +7534,10 @@
     clipScrubber.addEventListener("input", () => { clipScrubbing = true; updateClipProgressUI(); });
     const commitClipScrub = () => {
       if (!clipScrubbing) return;
-      const dur = isFinite(clipAudio.duration) && clipAudio.duration > 0 ? clipAudio.duration : (currentClip?.durada || 0);
+      const media = getActiveClipMedia();
+      const dur = isFinite(media.duration) && media.duration > 0 ? media.duration : (currentClip?.durada || 0);
       if (dur > 0) {
-        try { clipAudio.currentTime = (Number(clipScrubber.value) / 1000) * dur; } catch (e) {}
+        try { media.currentTime = (Number(clipScrubber.value) / 1000) * dur; } catch (e) {}
       }
       clipScrubbing = false;
       updateClipProgressUI();
@@ -7393,11 +7553,12 @@
     function updateMiniPlayer() {
       let art, title, sub, accent, playing, light, isLogo = false;
       if (clipMode && currentClip) {
+        const media = getActiveClipMedia();
         art = getClipProgramArtwork(currentClip) || currentClip.miniatura || currentClip.imatge;
         title = currentClip.titol;
         sub = currentClip.programa || EMISSORA_INFO[currentClip.emissora]?.name || "";
         accent = currentClip.accent;
-        playing = !clipAudio.paused && !clipAudio.ended;
+        playing = !media.paused && !media.ended;
         light = LIGHT_ICON_STATIONS.includes(currentClip.station);
       } else {
         const st = STREAMS[currentStation];
@@ -7502,7 +7663,7 @@
 
     playerSheet.addEventListener("pointerdown", (e) => {
       if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
-      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-desc-panel")) return;
+      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-desc-panel, .clip-fs-btn")) return;
       sheetDrag = {
         id: e.pointerId,
         startX: e.clientX,
