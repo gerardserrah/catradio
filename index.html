@@ -1771,9 +1771,45 @@
     }
 
     .talls-inner {
+      position: relative;
+      z-index: 2;
       max-width: 720px;
       margin: 0 auto;
       padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 96px);
+      min-height: calc(100% - 56px);
+    }
+
+    .talls-back-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 25% 18%, var(--home-ambient, rgba(255, 209, 0, 0.16)) 0%, transparent 58%),
+        rgba(5, 5, 6, 0.92);
+      transition: opacity 0.22s ease;
+    }
+
+    .talls-page.is-back-swiping .talls-back-scrim {
+      opacity: 1;
+    }
+
+    .talls-page.is-back-swiping .talls-inner {
+      background: #0a0a0a;
+      box-shadow: -22px 0 54px rgba(0, 0, 0, 0.88);
+      border-top-left-radius: calc(20px * var(--back-swipe-p, 0));
+      filter: brightness(calc(1 - 0.14 * var(--back-swipe-p, 0)));
+      will-change: transform, filter;
+    }
+
+    .talls-back-scrim::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, calc(0.62 * (1 - var(--back-swipe-p, 0))));
+      -webkit-backdrop-filter: blur(calc(8px * (1 - var(--back-swipe-p, 0))));
+      backdrop-filter: blur(calc(8px * (1 - var(--back-swipe-p, 0))));
     }
 
     .talls-header {
@@ -3351,6 +3387,7 @@
         </div>
       </div>
     </header>
+    <div class="talls-back-scrim" aria-hidden="true"></div>
     <div class="talls-inner">
       <button type="button" class="browse-back-btn" id="browseBackBtn" style="display:none;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -7791,14 +7828,17 @@
           }
           if (dx > 16 && dx > Math.abs(dy) * 1.35) {
             backSwipe.active = true;
+            tallsPage.classList.add("is-back-swiping");
             if (tallsInnerEl) tallsInnerEl.style.transition = "none";
           } else {
             return;
           }
         }
         backSwipe.dx = Math.max(0, dx);
+        const progress = Math.min(1, backSwipe.dx / Math.max(200, window.innerWidth * 0.55));
+        tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
         if (tallsInnerEl) {
-          const damped = Math.min(140, backSwipe.dx * 0.55);
+          const damped = Math.min(window.innerWidth * 0.72, backSwipe.dx * 0.85);
           tallsInnerEl.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
         }
       }, { passive: true });
@@ -7811,15 +7851,33 @@
         const dt = Math.max(1, performance.now() - s.startT);
         const velocity = s.dx / dt;
         const shouldGoBack = s.dx > 68 || (velocity > 0.45 && s.dx > 34);
-        if (tallsInnerEl) {
-          tallsInnerEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
-          tallsInnerEl.style.transform = "";
-          setTimeout(() => {
-            if (tallsInnerEl) tallsInnerEl.style.transition = "";
-          }, 260);
-        }
         if (shouldGoBack && searchState.selectedProgram) {
-          goBackFromProgramView();
+          if (tallsInnerEl) {
+            tallsInnerEl.style.transition = "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease";
+            tallsInnerEl.style.transform = `translate3d(${Math.round(window.innerWidth * 0.45)}px, 0, 0)`;
+            tallsInnerEl.style.opacity = "0";
+          }
+          setTimeout(() => {
+            tallsPage.classList.remove("is-back-swiping");
+            tallsPage.style.removeProperty("--back-swipe-p");
+            if (tallsInnerEl) {
+              tallsInnerEl.style.transition = "";
+              tallsInnerEl.style.transform = "";
+              tallsInnerEl.style.opacity = "";
+            }
+            if (searchState.selectedProgram) goBackFromProgramView();
+          }, 170);
+        } else {
+          if (tallsInnerEl) {
+            tallsInnerEl.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsInnerEl.style.transform = "";
+          }
+          tallsPage.style.setProperty("--back-swipe-p", "0");
+          setTimeout(() => {
+            tallsPage.classList.remove("is-back-swiping");
+            tallsPage.style.removeProperty("--back-swipe-p");
+            if (tallsInnerEl) tallsInnerEl.style.transition = "";
+          }, 280);
         }
       };
       tallsPage.addEventListener("touchend", finishBackSwipe, { passive: true });
