@@ -2002,6 +2002,22 @@
       animation: tallsViewEnter 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
+    @keyframes programCascadeIn {
+      0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.95);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .programs-grid.is-cascading .program-card {
+      animation: programCascadeIn 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(min(var(--stagger-i, 0), 15) * 36ms);
+    }
+
     .programs-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5761,7 +5777,7 @@
         const st = EMISSORA_INFO[p.emissora]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
         const isSel = selectedId && selectedId === String(p.id);
-        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(p.titol)}" title="${escapeHtml(p.titol)}">
+        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent};--stagger-i:${idx}" aria-label="${escapeHtml(p.titol)}" title="${escapeHtml(p.titol)}">
           <div class="program-card-art"><img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" /></div>
         </button>`;
       }).join("");
@@ -5778,17 +5794,27 @@
       homeProgramsSection.style.display = (!searchState.open && searchState.browseMode === "home") ? "block" : "none";
     }
 
-    function renderProgramsCards(programs, isStrip) {
+    function triggerProgramsCascade() {
+      if (!programsGrid) return;
+      programsGrid.classList.remove("is-cascading");
+      void programsGrid.offsetWidth;
+      programsGrid.classList.add("is-cascading");
+    }
+
+    function renderProgramsCards(programs, isStrip, cascade = false) {
       if (!programsSection || !programsGrid) return;
       if (!programs || !programs.length) {
         programsSection.style.display = "none";
         programsGrid.innerHTML = "";
+        programsGrid.classList.remove("is-cascading");
         return;
       }
       programsGrid.classList.toggle("is-strip", !!isStrip);
       const selectedId = searchState.selectedProgram?.id ? String(searchState.selectedProgram.id) : null;
       programsGrid.innerHTML = buildProgramCardsHtml(programs, selectedId);
       programsSection.style.display = "block";
+      if (cascade) triggerProgramsCascade();
+      else programsGrid.classList.remove("is-cascading");
     }
 
     async function loadSuggestedPrograms() {
@@ -5918,7 +5944,8 @@
       tallsPage.scrollTop = 0;
       updateSearchChrome();
       loadSuggestedPrograms();
-      animateViewEnter(browseBackBtn, programsSection);
+      animateViewEnter(browseBackBtn, programsHeading);
+      triggerProgramsCascade();
     }
 
     function returnToTallsHome() {
@@ -6065,7 +6092,8 @@
       tallsPage.scrollTop = 0;
       updateSearchChrome();
       loadSuggestedPrograms();
-      animateViewEnter(programsSection);
+      animateViewEnter(programsHeading);
+      triggerProgramsCascade();
       if (tallsSearchInput) {
         setTimeout(() => tallsSearchInput.focus(), 20);
       }
