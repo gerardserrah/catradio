@@ -2838,22 +2838,33 @@
       right: 2px;
       top: 50%;
       transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: #c4c4c4;
       font-family: var(--font-bold);
-      font-size: 12px;
-      min-width: 40px;
-      height: 30px;
+      font-size: 15.5px;
+      letter-spacing: -0.02em;
+      min-width: 42px;
+      height: 36px;
+      padding: 4px 6px;
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
       font-variant-numeric: tabular-nums;
+      transition: color 0.16s ease, transform 0.16s ease;
     }
 
     .clip-speed-btn:active {
-      transform: translateY(-50%) scale(0.94);
+      transform: translateY(-50%) scale(1.06);
+      color: #ffffff;
     }
 
     .clip-speed-btn.is-active {
-      background: var(--clip-accent, var(--accent-color));
-      border-color: var(--clip-accent, var(--accent-color));
-      color: #0a0a0a;
+      background: transparent;
+      border: none;
+      color: var(--clip-accent, var(--accent-color));
     }
 
     .icat-music-wrap {
@@ -4326,7 +4337,7 @@
             <text x="26" y="28" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="12.5" text-anchor="middle">15</text>
           </svg>
         </button>
-        <button class="jump-pill clip-speed-btn" id="clipSpeedBtn" title="Velocitat de reproducció" aria-label="Velocitat de reproducció">1×</button>
+        <button type="button" class="clip-speed-btn" id="clipSpeedBtn" title="Velocitat de reproducció" aria-label="Velocitat de reproducció">1×</button>
       </div>
     </div>
   </div>
