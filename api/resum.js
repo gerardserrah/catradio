@@ -1,57 +1,8 @@
 /**
- * Resum automàtic per IA de la transcripció d'un tall de Catalunya Ràdio / 3Cat.
- * Suporta GEMINI_API_KEY, OPENAI_API_KEY o GROQ_API_KEY a les variables d'entorn de Vercel,
- * amb fallback extractiu en català si no hi ha cap clau configurada.
+ * Resum per IA de la transcripció d'un tall de Catalunya Ràdio / 3Cat.
+ * Requereix una clau d'API a les variables d'entorn de Vercel:
+ *   GEMINI_API_KEY (o GOOGLE_API_KEY), OPENAI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY.
  */
-
-function extractiveCatalanSummary(text, title) {
-  const clean = String(text || "").replace(/\s+/g, " ").trim();
-  if (!clean) return "No hi ha text suficient per resumir.";
-
-  const rawSentences = clean
-    .split(/(?<=[.!?])\s+/)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 28 && s.length <= 280);
-
-  if (rawSentences.length <= 4) {
-    return rawSentences.map((s) => `• ${s}`).join("\n");
-  }
-
-  const stop = new Set([
-    "que", "del", "els", "les", "amb", "per", "una", "uns", "unes", "com", "més",
-    "però", "aquest", "aquesta", "aquests", "aquestes", "això", "allò", "també",
-    "molt", "quan", "on", "qui", "què", "està", "són", "era", "va", "van", "han",
-    "hem", "heu", "ens", "vos", "seu", "seva", "seus", "seves", "llur", "tot", "tota"
-  ]);
-
-  const freq = new Map();
-  const words = clean.toLowerCase().match(/[a-zàáèéíïòóúüç·]{4,}/g) || [];
-  for (const w of words) {
-    if (stop.has(w)) continue;
-    freq.set(w, (freq.get(w) || 0) + 1);
-  }
-  const titleWords = new Set((String(title || "").toLowerCase().match(/[a-zàáèéíïòóúüç·]{4,}/g) || []));
-
-  const scored = rawSentences.map((s, idx) => {
-    const sw = s.toLowerCase().match(/[a-zàáèéíïòóúüç·]{4,}/g) || [];
-    let score = 0;
-    for (const w of sw) {
-      score += (freq.get(w) || 0);
-      if (titleWords.has(w)) score += 4;
-    }
-    score = score / Math.sqrt(Math.max(4, sw.length));
-    if (idx < 2) score *= 1.2;
-    return { s, idx, score };
-  });
-
-  const top = scored
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 4)
-    .sort((a, b) => a.idx - b.idx)
-    .map((x) => `• ${x.s}`);
-
-  return top.join("\n");
-}
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -69,11 +20,12 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Transcripció buida" });
     }
 
-    const clipped = rawText.slice(0, 24000);
+    const clipped = rawText.slice(0, 28000);
     const prompt = [
-      "Ets un editor de Catalunya Ràdio / 3Cat.",
-      "Fes un resum clar, fidel i directe en català de la següent transcripció d'àudio.",
-      "Format: 1 frase curta d'introducció + 3 o 4 punts clau concisos amb «• » (sense títols llargs ni markdown complex).",
+      "Ets un periodista i editor de Catalunya Ràdio / 3Cat.",
+      "Redacta un resum real, sintètic i redactat amb les teves pròpies paraules en català (MAI copiïs frases literals de la transcripció).",
+      "Explica de què tracta el tall, les idees principals i les conclusions o dades rellevants.",
+      "Format: 1 frase breu de context + 3 o 4 punts clau concisos començant amb «• ».",
       program ? `Programa: ${program}` : "",
       title ? `Títol: ${title}` : "",
       `Transcripció:\n${clipped}`
@@ -82,23 +34,30 @@ export default async function handler(req, res) {
     const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
     const openaiKey = process.env.OPENAI_API_KEY;
     const groqKey = process.env.GROQ_API_KEY;
+    const anthropicKey = process.env.ANTHROPIC_API_KEY;
+
+    let lastProviderError = "";
 
     if (geminiKey) {
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.3, maxOutputTokens: 450 }
-          })
+      for (const model of ["gemini-2.5-flash", "gemini-2.0-flash"]) {
+        const r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.35, maxOutputTokens: 500 }
+            })
+          }
+        );
+        if (r.ok) {
+          const j = await r.json();
+          const out = j?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (out) return res.status(200).json({ summary: out, mode: "ai", provider: model });
+        } else {
+          lastProviderError = `Gemini ${model}: HTTP ${r.status}`;
         }
-      );
-      if (r.ok) {
-        const j = await r.json();
-        const out = j?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (out) return res.status(200).json({ summary: out, mode: "ai", provider: "gemini" });
       }
     }
 
@@ -117,20 +76,46 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           model,
           messages: [{ role: "user", content: prompt }],
-          temperature: 0.3,
-          max_tokens: 450
+          temperature: 0.35,
+          max_tokens: 500
         })
       });
       if (r.ok) {
         const j = await r.json();
         const out = j?.choices?.[0]?.message?.content?.trim();
         if (out) return res.status(200).json({ summary: out, mode: "ai", provider: openaiKey ? "openai" : "groq" });
+      } else {
+        lastProviderError = `${openaiKey ? "OpenAI" : "Groq"}: HTTP ${r.status}`;
       }
     }
 
-    // Fallback local/extractiu sense dependència externa
-    const fallback = extractiveCatalanSummary(clipped, title);
-    return res.status(200).json({ summary: fallback, mode: "extractive" });
+    if (anthropicKey) {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": anthropicKey,
+          "anthropic-version": "2023-06-01"
+        },
+        body: JSON.stringify({
+          model: "claude-3-5-haiku-latest",
+          max_tokens: 500,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+      if (r.ok) {
+        const j = await r.json();
+        const out = j?.content?.[0]?.text?.trim();
+        if (out) return res.status(200).json({ summary: out, mode: "ai", provider: "anthropic" });
+      } else {
+        lastProviderError = `Anthropic: HTTP ${r.status}`;
+      }
+    }
+
+    return res.status(200).json({
+      mode: "missing_key",
+      error: lastProviderError || "Falta configurar una clau d'API d'IA (GEMINI_API_KEY, OPENAI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY) a les variables d'entorn de Vercel."
+    });
   } catch (err) {
     return res.status(500).json({ error: err?.message || "Error generant el resum" });
   }

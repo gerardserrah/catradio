@@ -9356,9 +9356,17 @@
             })
           });
           const data = await resp.json();
+          if (data.mode === "missing_key") {
+            if (transcriptSummaryTag) transcriptSummaryTag.textContent = "Configuració pendent";
+            if (transcriptSummaryBody) transcriptSummaryBody.textContent = data.error || "Falta configurar la clau d'API d'IA a Vercel.";
+            if (transcriptSummaryCard) transcriptSummaryCard.classList.add("is-open");
+            transcriptSummaryBtn.classList.add("is-active");
+            transcriptSummaryBtn.setAttribute("aria-pressed", "true");
+            return;
+          }
           if (!resp.ok || !data.summary) throw new Error(data.error || "Error resumint");
           transcriptSummaryCache.set(key, data);
-          if (transcriptSummaryTag) transcriptSummaryTag.textContent = data.mode === "ai" ? "Resum IA" : "Resum automàtic";
+          if (transcriptSummaryTag) transcriptSummaryTag.textContent = "Resum IA";
           if (transcriptSummaryBody) transcriptSummaryBody.textContent = data.summary;
           if (transcriptSummaryCard) transcriptSummaryCard.classList.add("is-open");
           transcriptSummaryBtn.classList.add("is-active");
