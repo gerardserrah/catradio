@@ -7399,10 +7399,6 @@
         const idKey = String(currentClip.id);
         const active = activeDownloads.get(idKey);
         if (active) {
-          try { active.controller.abort(); } catch (e) {}
-          activeDownloads.delete(idKey);
-          updateDownloadsHeaderIcon();
-          updateClipDownloadBtn();
           return;
         }
         if (isClipDownloaded(idKey)) {
