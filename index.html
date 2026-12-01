@@ -1779,37 +1779,41 @@
       min-height: calc(100% - 56px);
     }
 
-    .talls-back-scrim {
+    .talls-back-preview {
       position: fixed;
-      inset: 0;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
       z-index: 1;
       pointer-events: none;
-      opacity: 0;
+      overflow: hidden;
+      display: none;
       background:
-        radial-gradient(circle at 25% 18%, var(--home-ambient, rgba(255, 209, 0, 0.16)) 0%, transparent 58%),
-        rgba(5, 5, 6, 0.92);
-      transition: opacity 0.22s ease;
+        radial-gradient(circle at 50% 0%, var(--home-ambient, rgba(255, 209, 0, 0.12)) 0%, transparent 56%),
+        #0a0a0a;
+      transform-origin: center center;
+      will-change: transform, opacity, filter;
     }
 
-    .talls-page.is-back-swiping .talls-back-scrim {
-      opacity: 1;
+    .talls-page.is-back-swiping .talls-back-preview {
+      display: block;
+      transform: scale(calc(0.93 + 0.07 * var(--back-swipe-p, 0)));
+      opacity: calc(0.42 + 0.58 * var(--back-swipe-p, 0));
+      filter: blur(calc((1 - var(--back-swipe-p, 0)) * 5.5px));
+    }
+
+    .talls-back-preview-content {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: calc(max(calc(env(safe-area-inset-top, 0px) + 7px), 12px) + 56px) 18px 96px;
     }
 
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
       box-shadow: -22px 0 54px rgba(0, 0, 0, 0.88);
       border-top-left-radius: calc(20px * var(--back-swipe-p, 0));
-      filter: brightness(calc(1 - 0.14 * var(--back-swipe-p, 0)));
-      will-change: transform, filter;
-    }
-
-    .talls-back-scrim::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: rgba(0, 0, 0, calc(0.62 * (1 - var(--back-swipe-p, 0))));
-      -webkit-backdrop-filter: blur(calc(8px * (1 - var(--back-swipe-p, 0))));
-      backdrop-filter: blur(calc(8px * (1 - var(--back-swipe-p, 0))));
+      will-change: transform;
     }
 
     .talls-header {
@@ -3394,7 +3398,7 @@
         </div>
       </div>
     </header>
-    <div class="talls-back-scrim" aria-hidden="true"></div>
+    <div class="talls-back-preview" id="tallsBackPreview" aria-hidden="true"></div>
     <div class="talls-inner">
       <button type="button" class="browse-back-btn" id="browseBackBtn" style="display:none;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -7787,7 +7791,26 @@
       });
     }
 
+    const tallsBackPreview = document.getElementById("tallsBackPreview");
+    function captureBackPreviewSnapshot() {
+      if (!tallsBackPreview || !tallsPage) return;
+      const inner = tallsPage.querySelector(".talls-inner");
+      if (!inner) return;
+      const clone = inner.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.className = "talls-back-preview-content";
+      clone.style.transform = `translateY(${-Math.round(tallsPage.scrollTop || 0)}px)`;
+      clone.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+      tallsBackPreview.innerHTML = "";
+      tallsBackPreview.appendChild(clone);
+    }
+
+    function clearBackPreviewSnapshot() {
+      if (tallsBackPreview) tallsBackPreview.innerHTML = "";
+    }
+
     function goBackFromProgramView() {
+      clearBackPreviewSnapshot();
       if (searchState.open) {
         if (searchState.query && searchState.query.length >= 2) {
           loadSearch(searchState.query, true);
@@ -8038,6 +8061,7 @@
       const token = ++searchState.token;
       const switchingProgram = !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id);
       if (reset) {
+        if (!searchState.selectedProgram) captureBackPreviewSnapshot();
         searchState.selectedProgram = program;
         if (filterOverride) {
           searchState.programFilter = filterOverride;
