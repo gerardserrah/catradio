@@ -1762,6 +1762,10 @@
       user-select: none;
     }
 
+    .talls-page.is-program-view {
+      background-image: none !important;
+    }
+
     body.sheet-moving .talls-page,
     .talls-page.is-animating {
       transform: scale(calc(0.93 + 0.07 * var(--sheet-progress, 0)));
@@ -1796,15 +1800,17 @@
       will-change: transform, opacity, filter;
     }
 
-    .talls-page.is-back-swiping .talls-back-preview {
+    .talls-page.is-back-swiping .talls-back-preview,
+    .talls-page.is-zoom-entering .talls-back-preview {
       display: block;
       transform: scale(calc(0.93 + 0.07 * var(--back-swipe-p, 0)));
-      opacity: calc(0.42 + 0.58 * var(--back-swipe-p, 0));
-      filter: blur(calc((1 - var(--back-swipe-p, 0)) * 5.5px));
+      opacity: calc(0.4 + 0.6 * var(--back-swipe-p, 0));
+      filter: blur(calc((1 - var(--back-swipe-p, 0)) * 6px));
     }
 
-    .talls-page.is-back-swiping.is-back-settling .talls-back-preview {
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, filter 0.24s ease;
+    .talls-page.is-back-swiping.is-back-settling .talls-back-preview,
+    .talls-page.is-zoom-entering .talls-back-preview {
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, filter 0.36s ease;
     }
 
     .talls-back-preview-content {
@@ -1815,9 +1821,65 @@
 
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
-      box-shadow: -22px 0 54px rgba(0, 0, 0, 0.88);
-      border-top-left-radius: calc(20px * var(--back-swipe-p, 0));
-      will-change: transform;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.78);
+      border-radius: calc(24px * var(--back-swipe-p, 0));
+      transform-origin: center 35%;
+      will-change: transform, opacity, filter;
+    }
+
+    .talls-inner.is-program-entering {
+      opacity: 0;
+      transform: scale(0.96);
+      filter: blur(9px);
+      transform-origin: center 22%;
+      will-change: transform, opacity, filter;
+    }
+
+    .talls-inner.is-program-entering.is-program-entered {
+      opacity: 1;
+      transform: scale(1);
+      filter: blur(0px);
+      transition:
+        transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.38s ease,
+        filter 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .program-zoom-clone {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      overflow: hidden;
+      background: #0a0a0a;
+      border-radius: 14px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.68);
+      will-change: left, top, width, height, border-radius, opacity, filter;
+      transition:
+        left 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        top 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.34s ease 0.14s,
+        filter 0.42s ease 0.04s;
+    }
+
+    .program-zoom-clone img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .program-zoom-clone.is-expanded {
+      border-radius: 0;
+      opacity: 0;
+      filter: blur(10px);
+    }
+
+    .program-zoom-clone.is-expanded img {
+      transform: scale(1.06);
     }
 
     .talls-header {
@@ -7175,6 +7237,7 @@
       }
       updateProgramFilterChips();
       const showingProgramHero = !!searchState.selectedProgram;
+      if (tallsPage) tallsPage.classList.toggle("is-program-view", showingProgramHero);
       renderProgramHero();
       if (browseBackBtn) {
         const showBack = !open && mode !== "home" && !showingProgramHero;
@@ -7945,8 +8008,91 @@
       }
     }
 
+    let zoomAnimTimer = null;
+    function runProgramZoomEnter(sourceEl, imgUrl) {
+      if (!tallsPage || !sourceEl) return;
+      const artEl = sourceEl.querySelector?.(".program-card-art") || sourceEl;
+      const rect = artEl.getBoundingClientRect();
+      if (!rect || rect.width < 10 || rect.height < 10) return;
+      const tallsInnerEl = tallsPage.querySelector(".talls-inner");
+      const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
+
+      if (zoomAnimTimer) { clearTimeout(zoomAnimTimer); zoomAnimTimer = null; }
+      document.querySelectorAll(".program-zoom-clone").forEach((n) => n.remove());
+
+      const clone = document.createElement("div");
+      clone.className = "program-zoom-clone";
+      clone.style.left = `${rect.left}px`;
+      clone.style.top = `${rect.top}px`;
+      clone.style.width = `${rect.width}px`;
+      clone.style.height = `${rect.height}px`;
+      if (imgUrl) {
+        const im = document.createElement("img");
+        im.src = imgUrl;
+        im.alt = "";
+        clone.appendChild(im);
+      }
+      document.body.appendChild(clone);
+
+      tallsPage.style.setProperty("--back-swipe-p", "1");
+      tallsPage.classList.add("is-zoom-entering");
+      if (tallsInnerEl) {
+        tallsInnerEl.classList.remove("is-program-entered");
+        tallsInnerEl.classList.add("is-program-entering");
+      }
+
+      void clone.offsetWidth;
+      requestAnimationFrame(() => {
+        tallsPage.style.setProperty("--back-swipe-p", "0");
+        clone.style.left = "0px";
+        clone.style.top = `${headerH}px`;
+        clone.style.width = `${window.innerWidth}px`;
+        clone.style.height = `${Math.max(260, window.innerHeight - headerH)}px`;
+        clone.classList.add("is-expanded");
+        setTimeout(() => {
+          if (tallsInnerEl) tallsInnerEl.classList.add("is-program-entered");
+        }, 70);
+      });
+
+      zoomAnimTimer = setTimeout(() => {
+        clone.remove();
+        tallsPage.classList.remove("is-zoom-entering");
+        tallsPage.style.removeProperty("--back-swipe-p");
+        if (tallsInnerEl) {
+          tallsInnerEl.classList.remove("is-program-entering", "is-program-entered");
+        }
+        zoomAnimTimer = null;
+      }, 520);
+    }
+
+    function animateProgramZoomOutBack() {
+      const tallsInnerEl = tallsPage?.querySelector(".talls-inner");
+      if (!tallsPage || !tallsInnerEl || !tallsBackPreview?.children?.length) {
+        goBackFromProgramView(false);
+        return;
+      }
+      tallsPage.style.setProperty("--back-swipe-p", "0");
+      tallsPage.classList.add("is-back-swiping");
+      void tallsPage.offsetWidth;
+      tallsPage.classList.add("is-back-settling");
+      tallsPage.style.setProperty("--back-swipe-p", "1");
+      tallsInnerEl.style.transition = "transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, filter 0.28s ease";
+      tallsInnerEl.style.transform = "scale(0.92)";
+      tallsInnerEl.style.opacity = "0";
+      tallsInnerEl.style.filter = "blur(8px)";
+      setTimeout(() => {
+        if (searchState.selectedProgram) goBackFromProgramView(true);
+        tallsPage.classList.remove("is-back-swiping", "is-back-settling");
+        tallsPage.style.removeProperty("--back-swipe-p");
+        tallsInnerEl.style.transition = "";
+        tallsInnerEl.style.transform = "";
+        tallsInnerEl.style.opacity = "";
+        tallsInnerEl.style.filter = "";
+      }, 280);
+    }
+
     if (programHeroBack) {
-      programHeroBack.addEventListener("click", () => goBackFromProgramView(false));
+      programHeroBack.addEventListener("click", () => animateProgramZoomOutBack());
     }
 
     // Gest de lliscament lateral des de l'esquerra (estil iOS) per anar enrere dins d'un programa
@@ -7989,8 +8135,13 @@
         const progress = Math.min(1, backSwipe.dx / Math.max(200, window.innerWidth * 0.55));
         tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
         if (tallsInnerEl) {
-          const damped = Math.min(window.innerWidth * 0.72, backSwipe.dx * 0.85);
-          tallsInnerEl.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+          const tx = Math.min(window.innerWidth * 0.26, backSwipe.dx * 0.32);
+          const sc = 1 - progress * 0.085;
+          const op = 1 - progress * 0.38;
+          const bl = progress * 4.5;
+          tallsInnerEl.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${sc.toFixed(4)})`;
+          tallsInnerEl.style.opacity = op.toFixed(3);
+          tallsInnerEl.style.filter = `blur(${bl.toFixed(2)}px)`;
         }
       }, { passive: true });
 
@@ -8006,8 +8157,10 @@
           tallsPage.classList.add("is-back-settling");
           tallsPage.style.setProperty("--back-swipe-p", "1");
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.23s cubic-bezier(0.22, 1, 0.36, 1)";
-            tallsInnerEl.style.transform = `translate3d(${Math.round(window.innerWidth)}px, 0, 0)`;
+            tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, filter 0.24s ease";
+            tallsInnerEl.style.transform = "scale(0.90)";
+            tallsInnerEl.style.opacity = "0";
+            tallsInnerEl.style.filter = "blur(8px)";
           }
           setTimeout(() => {
             if (searchState.selectedProgram) goBackFromProgramView(true);
@@ -8016,20 +8169,24 @@
             if (tallsInnerEl) {
               tallsInnerEl.style.transition = "";
               tallsInnerEl.style.transform = "";
+              tallsInnerEl.style.opacity = "";
+              tallsInnerEl.style.filter = "";
             }
-          }, 235);
+          }, 250);
         } else {
           tallsPage.classList.add("is-back-settling");
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsInnerEl.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, filter 0.26s ease";
             tallsInnerEl.style.transform = "";
+            tallsInnerEl.style.opacity = "";
+            tallsInnerEl.style.filter = "";
           }
           tallsPage.style.setProperty("--back-swipe-p", "0");
           setTimeout(() => {
             tallsPage.classList.remove("is-back-swiping", "is-back-settling");
             tallsPage.style.removeProperty("--back-swipe-p");
             if (tallsInnerEl) tallsInnerEl.style.transition = "";
-          }, 255);
+          }, 280);
         }
       };
       tallsPage.addEventListener("touchend", finishBackSwipe, { passive: true });
@@ -8045,7 +8202,7 @@
         searchState.prevBrowseMode = "home";
         searchState.browseMode = "program";
         searchState.programs = [prog];
-        loadProgramClips(prog, true);
+        loadProgramClips(prog, true, null, card);
       });
     }
 
@@ -8177,13 +8334,16 @@
       }, { passive: true });
     }
 
-    async function loadProgramClips(program, reset = true, filterOverride = null) {
+    async function loadProgramClips(program, reset = true, filterOverride = null, sourceCardEl = null) {
       if (!program?.id) return;
       if (!reset && (searchState.loading || searchState.pagina >= searchState.totalPagines)) return;
       const token = ++searchState.token;
       const switchingProgram = !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id);
       if (reset) {
-        if (!searchState.selectedProgram) captureBackPreviewSnapshot();
+        if (!searchState.selectedProgram) {
+          captureBackPreviewSnapshot();
+          if (sourceCardEl) runProgramZoomEnter(sourceCardEl, program.imatge);
+        }
         searchState.selectedProgram = program;
         if (filterOverride) {
           searchState.programFilter = filterOverride;
@@ -8206,7 +8366,7 @@
       const hasFreshCache = !!(cached && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS);
 
       updateSearchChrome();
-      if (reset && switchingProgram) {
+      if (reset && switchingProgram && !sourceCardEl) {
         animateViewEnter(programHero, programFilterChips);
       }
 
@@ -8435,7 +8595,7 @@
         } else if (!searchState.programs.length) {
           searchState.programs = [prog];
         }
-        loadProgramClips(prog, true);
+        loadProgramClips(prog, true, null, card);
       });
     }
 
