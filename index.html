@@ -9079,7 +9079,8 @@
       if (tab === "home") {
         returnToTallsHome(false);
       } else if (tab === "live") {
-        openDirectesView(false);
+        if (clipMode) exitClipToLive(currentStation);
+        openSheet();
       } else if (tab === "all-programs") {
         openAllProgramsView(false);
       } else if (tab === "graella") {
@@ -9142,7 +9143,8 @@
           const { idx } = getTabIndexFromX(e.clientX);
           const tab = BOTTOM_NAV_TABS[idx];
           activateBottomNavTab(tab);
-          updateBottomNavActive(tab);
+          if (tab === "live") updateBottomNavActive();
+          else updateBottomNavActive(tab);
         }
       };
 
