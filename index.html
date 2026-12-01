@@ -201,9 +201,7 @@
       .top-bar {
         grid-column: 2;
         grid-row: 1;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
+        display: block;
         align-self: end;
         justify-self: start !important;
         margin-top: 0 !important;
@@ -496,30 +494,30 @@
 
       .top-bar {
         width: 100% !important;
-        max-width: min(100%, 440px) !important;
-        justify-self: stretch !important;
+        max-width: min(100%, 360px) !important;
+        justify-self: start !important;
       }
 
       .bottom-controls {
         width: 100% !important;
-        max-width: min(100%, 440px) !important;
-        justify-self: stretch !important;
-        gap: clamp(8px, 2.2vh, 16px) !important;
+        max-width: min(100%, 360px) !important;
+        justify-self: start !important;
+        gap: clamp(6px, 1.8vh, 12px) !important;
       }
 
       .stations-grid {
-        gap: clamp(8px, 1.3vw, 12px) !important;
+        gap: clamp(6px, 1.1vw, 10px) !important;
       }
 
       .territorial-row {
         margin-top: 8px !important;
-        margin-bottom: 2px !important;
-        font-size: 12.5px !important;
+        margin-bottom: 0 !important;
+        font-size: 12px !important;
       }
 
       .territorial-select {
-        font-size: 12.5px !important;
-        padding: 3px 18px 3px 6px !important;
+        font-size: 12px !important;
+        padding: 2px 18px 2px 4px !important;
       }
 
       .timeshift-box {
@@ -730,8 +728,22 @@
       align-items: center;
       gap: 6px;
       margin-top: 10px;
+      max-height: 36px;
+      opacity: 1;
+      overflow: hidden;
       font-size: 13px;
       color: #e5e7eb;
+      transition:
+        max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease;
+    }
+
+    .territorial-row.is-hidden {
+      max-height: 0 !important;
+      margin-top: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none;
     }
 
     .territorial-select {
@@ -1756,7 +1768,7 @@
     .talls-header-inner {
       max-width: 720px;
       margin: 0 auto;
-      padding: max(calc(env(safe-area-inset-top, 0px) + 12px), 16px) 18px 14px;
+      padding: max(calc(env(safe-area-inset-top, 0px) + 7px), 12px) 18px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -1765,7 +1777,7 @@
 
     .talls-logo {
       display: block;
-      height: 25px;
+      height: 22px;
       width: auto;
     }
 
@@ -2012,8 +2024,8 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 8px 10px 8px 8px;
-      border-radius: 16px;
+      padding: 7px 9px 7px 7px;
+      border-radius: 999px;
       background: rgba(28, 28, 28, 0.68);
       -webkit-backdrop-filter: blur(22px) saturate(1.7);
       backdrop-filter: blur(22px) saturate(1.7);
@@ -2030,9 +2042,9 @@
     }
 
     .mini-art {
-      width: 46px;
-      height: 46px;
-      border-radius: 9px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
       object-fit: cover;
       background: #121212;
       flex-shrink: 0;
@@ -2065,9 +2077,9 @@
 
     .mini-progress {
       position: absolute;
-      left: 14px;
-      right: 14px;
-      bottom: 3px;
+      left: 28px;
+      right: 28px;
+      bottom: 2px;
       height: 2px;
       border-radius: 2px;
       background: rgba(255, 255, 255, 0.12);
@@ -2105,7 +2117,12 @@
     body:not(.clip-mode) .clip-el { display: none !important; }
     body.clip-mode .live-el { display: none !important; }
     body.clip-mode .station-slider-pill { opacity: 0.22; }
-    body.clip-mode .territorial-row { visibility: hidden !important; }
+    body.clip-mode .territorial-row {
+      max-height: 0 !important;
+      margin-top: 0 !important;
+      opacity: 0 !important;
+      pointer-events: none;
+    }
 
     .clip-stage .artwork-wrapper {
       width: min(370px, 90vw);
@@ -4969,7 +4986,7 @@
       document.body.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
       document.documentElement.style.setProperty("--accent-color", STREAMS[currentStation].accent);
       playBtn.classList.toggle("light-icon", ["catinfo", "icat", "catmusica"].includes(currentStation));
-      territorialRow.style.visibility = currentStation === "catradio" ? "visible" : "hidden";
+      territorialRow.classList.toggle("is-hidden", currentStation !== "catradio");
 
       if (changedStation) {
         lastStationSwitchTimestamp = Date.now();
