@@ -7592,20 +7592,87 @@
       });
     }
 
-    if (programHeroBack) {
-      programHeroBack.addEventListener("click", () => {
-        if (searchState.open) {
-          if (searchState.query && searchState.query.length >= 2) {
-            loadSearch(searchState.query, true);
-          } else {
-            resetSearchQueryOnly(false);
-          }
-        } else if (searchState.prevBrowseMode === "all-programs") {
-          openAllProgramsView();
+    function goBackFromProgramView() {
+      if (searchState.open) {
+        if (searchState.query && searchState.query.length >= 2) {
+          loadSearch(searchState.query, true);
         } else {
-          returnToTallsHome();
+          resetSearchQueryOnly(false);
         }
-      });
+      } else if (searchState.prevBrowseMode === "all-programs") {
+        openAllProgramsView();
+      } else {
+        returnToTallsHome();
+      }
+    }
+
+    if (programHeroBack) {
+      programHeroBack.addEventListener("click", goBackFromProgramView);
+    }
+
+    // Gest de lliscament lateral des de l'esquerra (estil iOS) per anar enrere dins d'un programa
+    if (tallsPage) {
+      const tallsInnerEl = tallsPage.querySelector(".talls-inner");
+      let backSwipe = null;
+      tallsPage.addEventListener("touchstart", (e) => {
+        if (!searchState.selectedProgram || e.touches.length !== 1) return;
+        if (e.target.closest(".talls-logo-wrap, .talls-chips, input")) return;
+        const t = e.touches[0];
+        backSwipe = {
+          startX: t.clientX,
+          startY: t.clientY,
+          dx: 0,
+          active: false,
+          cancelled: false,
+          startT: performance.now()
+        };
+      }, { passive: true });
+
+      tallsPage.addEventListener("touchmove", (e) => {
+        if (!backSwipe || backSwipe.cancelled || !searchState.selectedProgram || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - backSwipe.startX;
+        const dy = t.clientY - backSwipe.startY;
+        if (!backSwipe.active) {
+          if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+            backSwipe.cancelled = true;
+            return;
+          }
+          if (dx > 16 && dx > Math.abs(dy) * 1.35) {
+            backSwipe.active = true;
+            if (tallsInnerEl) tallsInnerEl.style.transition = "none";
+          } else {
+            return;
+          }
+        }
+        backSwipe.dx = Math.max(0, dx);
+        if (tallsInnerEl) {
+          const damped = Math.min(140, backSwipe.dx * 0.55);
+          tallsInnerEl.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+        }
+      }, { passive: true });
+
+      const finishBackSwipe = () => {
+        if (!backSwipe) return;
+        const s = backSwipe;
+        backSwipe = null;
+        if (!s.active) return;
+        const dt = Math.max(1, performance.now() - s.startT);
+        const velocity = s.dx / dt;
+        const shouldGoBack = s.dx > 68 || (velocity > 0.45 && s.dx > 34);
+        if (tallsInnerEl) {
+          tallsInnerEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+          tallsInnerEl.style.transform = "";
+          setTimeout(() => {
+            if (tallsInnerEl) tallsInnerEl.style.transition = "";
+          }, 260);
+        }
+        if (shouldGoBack && searchState.selectedProgram) {
+          goBackFromProgramView();
+        }
+      };
+      tallsPage.addEventListener("touchend", finishBackSwipe, { passive: true });
+      tallsPage.addEventListener("touchcancel", finishBackSwipe, { passive: true });
     }
 
     if (homeProgramsTrack) {
