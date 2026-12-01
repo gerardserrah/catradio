@@ -2821,6 +2821,8 @@
       background: var(--clip-accent, var(--accent-color)) !important;
       border-color: transparent !important;
       color: #0a0a0a !important;
+      padding-left: 8px !important;
+      padding-right: 8px !important;
     }
 
     .clip-download-btn.is-downloaded.light-text {
@@ -7165,6 +7167,9 @@
       }
     }
 
+    const DL_ICON_ARROW_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><polyline points="7 10 12 15 17 10"></polyline><path d="M4 19h16"></path></svg>`;
+    const DL_ICON_CHECK_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+
     function updateClipDownloadBtn() {
       if (!clipDownloadBtn || !clipDownloadLabel) return;
       if (!currentClip || !("caches" in window)) {
@@ -7175,14 +7180,22 @@
       const idKey = String(currentClip.id);
       const active = activeDownloads.get(idKey);
       const downloaded = isClipDownloaded(idKey);
-      clipDownloadBtn.classList.toggle("is-downloaded", downloaded && !active);
+      const isDone = downloaded && !active;
+      clipDownloadBtn.classList.toggle("is-downloaded", isDone);
       clipDownloadBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(currentClip.station));
-      if (active) {
-        clipDownloadLabel.textContent = active.pct > 0 ? `${active.pct}%` : "Descarregant…";
-      } else if (downloaded) {
-        clipDownloadLabel.textContent = "Descarregat";
+      const iconEl = clipDownloadBtn.querySelector("svg");
+      if (isDone) {
+        if (iconEl) iconEl.outerHTML = DL_ICON_CHECK_SVG;
+        clipDownloadLabel.style.display = "none";
+        clipDownloadLabel.textContent = "";
+        clipDownloadBtn.setAttribute("aria-label", "Descarregat (clica per eliminar)");
       } else {
-        clipDownloadLabel.textContent = "Descarrega";
+        if (iconEl) iconEl.outerHTML = DL_ICON_ARROW_SVG;
+        clipDownloadLabel.style.display = "";
+        clipDownloadLabel.textContent = active
+          ? (active.pct > 0 ? `${active.pct}%` : "Descarregant…")
+          : "Descarrega";
+        clipDownloadBtn.setAttribute("aria-label", active ? "Descarregant" : "Descarrega per escoltar sense connexió");
       }
     }
 
@@ -7350,44 +7363,45 @@
         const entry0 = activeDownloads.get(idKey);
         if (entry0) entry0.total = total;
         const mime = resp.headers.get("content-type") || (item.isVideo ? "video/mp4" : "audio/mpeg");
-        let blob;
-        if (resp.body && typeof resp.body.getReader === "function") {
-          const reader = resp.body.getReader();
-          const chunks = [];
-          let received = 0;
-          let lastUiTs = 0;
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            chunks.push(value);
-            received += value.byteLength;
-            const now = performance.now();
-            if (now - lastUiTs > 150) {
-              lastUiTs = now;
-              const pct = total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0;
-              const entry = activeDownloads.get(idKey);
-              if (entry) {
-                entry.pct = pct;
-                entry.received = received;
-              }
-              updateClipDownloadBtn();
-              updateActiveDownloadRowUI(idKey);
-            }
-          }
-          blob = new Blob(chunks, { type: mime });
-        } else {
-          blob = await resp.blob();
-        }
         const cache = await caches.open(OFFLINE_CACHE_NAME);
-        await cache.put(
-          getOfflineCacheKey(idKey),
-          new Response(blob, {
-            headers: {
-              "Content-Type": mime,
-              "Content-Length": String(blob.size)
+        let received = 0;
+        let lastUiTs = 0;
+        let savedSize = total;
+
+        if (typeof TransformStream === "function" && resp.body) {
+          // Streaming directe al disc (Cache API) sense acumular chunks en RAM (evita OOM en vídeos d'1+ GB a iOS)
+          const progressStream = new TransformStream({
+            transform(chunk, ctrl) {
+              received += chunk.byteLength;
+              const now = performance.now();
+              if (now - lastUiTs > 150) {
+                lastUiTs = now;
+                const pct = total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0;
+                const entry = activeDownloads.get(idKey);
+                if (entry) {
+                  entry.pct = pct;
+                  entry.received = received;
+                }
+                updateClipDownloadBtn();
+                updateActiveDownloadRowUI(idKey);
+              }
+              ctrl.enqueue(chunk);
             }
-          })
-        );
+          });
+          const headers = { "Content-Type": mime };
+          if (total > 0) headers["Content-Length"] = String(total);
+          const streamedResp = new Response(resp.body.pipeThrough(progressStream), {
+            status: 200,
+            headers
+          });
+          await cache.put(getOfflineCacheKey(idKey), streamedResp);
+          savedSize = received || total;
+        } else {
+          // Fallback directe al disc sense retenir el fitxer en un array JS
+          await cache.put(getOfflineCacheKey(idKey), resp);
+          savedSize = total;
+        }
+
         downloadsList = [
           {
             id: item.id,
@@ -7403,7 +7417,7 @@
             quadrada: item.quadrada || null,
             isVideo: !!item.isVideo,
             quality: qualityLabel || (item.isVideo ? "Vídeo" : "Àudio"),
-            bytes: blob.size,
+            bytes: savedSize,
             savedAt: Date.now()
           },
           ...downloadsList.filter((x) => String(x.id) !== idKey)
@@ -7415,6 +7429,7 @@
         activeDownloads.delete(idKey);
         updateDownloadsHeaderIcon();
         updateClipDownloadBtn();
+        syncInlineDownloadBtnUI(idKey);
         if (searchState.browseMode === "downloads") updateSearchChrome();
       }
     }
