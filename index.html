@@ -3046,7 +3046,7 @@
 
     .date-inputs-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
       margin-bottom: 14px;
     }
@@ -3055,6 +3055,7 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
+      min-width: 0;
     }
 
     .date-field label {
@@ -3066,6 +3067,11 @@
 
     .date-field input[type="date"] {
       width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
       height: 40px;
       padding: 0 10px;
       border-radius: 11px;
@@ -3073,7 +3079,7 @@
       background: rgba(255, 255, 255, 0.08);
       color: #ffffff;
       font-family: var(--font-main);
-      font-size: 14px;
+      font-size: 13.5px;
       color-scheme: dark;
       outline: none;
     }
