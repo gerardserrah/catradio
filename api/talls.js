@@ -158,6 +158,7 @@ async function handleProgramsRanking(res) {
   const topUrl = "https://api.3cat.cat/programesradio?_format=json&feed=programes-podcasts-3play-app&origen=rankings&items_pagina=50&pagina=1&sdom=img&version=2.0&https=true&master=yes";
   const extraFeeds = [
     { em: "PUC_CR", n: 60 },
+    { em: "PUC_CI", n: 40 },
     { em: "PUC_ICAT", n: 30 },
     { em: "PUC_CM", n: 25 }
   ];
