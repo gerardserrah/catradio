@@ -64,12 +64,33 @@ function pickSquareCover(images) {
   return chosen.mida === "1400x1400" ? resizeCcmaImg(chosen.text, "300x300") : chosen.text;
 }
 
+function detectItemEmissora(x, fallbackEmissora = "PUC_CR") {
+  if (!x || typeof x !== "object") return fallbackEmissora;
+  if (Array.isArray(x.emissora)) {
+    const mainEm = x.emissora.find((e) => e?.main && EMISSORES.has(e.id)) || x.emissora.find((e) => EMISSORES.has(e?.id));
+    if (mainEm?.id) return mainEm.id;
+  } else if (typeof x.emissora === "string" && EMISSORES.has(x.emissora)) {
+    return x.emissora;
+  }
+  const canals = Array.isArray(x?.canals?.canal) ? x.canals.canal : (Array.isArray(x?.canals) ? x.canals : []);
+  for (const c of canals) {
+    const cid = String(c?.id || "").toUpperCase();
+    const cdesc = String(c?.desc || "").toLowerCase();
+    if (EMISSORES.has(cid)) return cid;
+    if (cdesc.includes("icat")) return "PUC_ICAT";
+    if (cdesc.includes("catalunya música") || cdesc.includes("catalunya musica")) return "PUC_CM";
+    if (cdesc.includes("3catinfo") || cdesc.includes("catalunya informació") || cdesc.includes("catalunya informacio")) return "PUC_CI";
+  }
+  const prog = x?.programes?.programa?.[0] || x?.programes_radio?.[0] || {};
+  const domini = String(prog.domini || x.domini || "").toUpperCase();
+  return DOMINI_TO_EMISSORA[domini] || fallbackEmissora;
+}
+
 function mapAudioItem(x, fallbackEmissora = "PUC_CR", forceEmissora = false) {
   const audioPath = x?.audios?.audio?.[0]?.text;
   const images = Array.isArray(x.imatges) ? x.imatges : (x?.imatges?.imatge || []);
   const prog = x?.programes?.programa?.[0] || x?.programes_radio?.[0] || {};
-  const domini = String(prog.domini || "").toUpperCase();
-  const emissora = forceEmissora ? fallbackEmissora : (DOMINI_TO_EMISSORA[domini] || fallbackEmissora);
+  const emissora = forceEmissora ? fallbackEmissora : detectItemEmissora(x, fallbackEmissora);
   return {
     id: x.id,
     titol: x.titol || x.permatitle || "",
@@ -230,8 +251,7 @@ async function handleProgramsRanking(res) {
 function mapVideoItem(x, fallbackEmissora = "PUC_CR") {
   const images = Array.isArray(x.imatges) ? x.imatges : (x?.imatges?.imatge || []);
   const prog = x?.programes_radio?.[0] || x?.programes?.programa?.[0] || {};
-  const domini = String(prog.domini || "").toUpperCase();
-  const emissora = DOMINI_TO_EMISSORA[domini] || fallbackEmissora;
+  const emissora = detectItemEmissora(x, fallbackEmissora);
   const imgLarge =
     (images.find((i) => i.mida === "1014x570") ||
       images.find((i) => i.mida === "670x378") ||
@@ -466,10 +486,17 @@ async function handleProgramAudios(req, res) {
     ]);
   }
 
+  // Detectem l'emissora real del programa a partir dels seus àudios (molt més fiable que domini)
+  const audioSample =
+    sencersData?.resposta?.items?.item?.[0] ||
+    momentsData?.resposta?.items?.item?.[0] ||
+    (filter !== "videos" ? mainData?.resposta?.items?.item?.[0] : null);
+  const programEmissora = audioSample ? detectItemEmissora(audioSample, "PUC_CR") : "PUC_CR";
+
   const raw = mainData?.resposta?.items?.item || [];
   const items = filter === "videos"
-    ? raw.map((x) => mapVideoItem(x)).filter((i) => i.id && i.titol)
-    : raw.map((x) => mapAudioItem(x)).filter((i) => i.mp3);
+    ? raw.map((x) => mapVideoItem(x, programEmissora)).filter((i) => i.id && i.titol)
+    : raw.map((x) => mapAudioItem(x, programEmissora)).filter((i) => i.mp3);
 
   const mainTotal = mainData?.resposta?.paginacio?.total_items || items.length;
   let categories = null;
@@ -495,6 +522,7 @@ async function handleProgramAudios(req, res) {
   res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
   return res.status(200).json({
     id,
+    emissora: programEmissora,
     filter,
     pagina,
     totalPagines: mainData?.resposta?.paginacio?.total_pagines || 1,
@@ -505,12 +533,108 @@ async function handleProgramAudios(req, res) {
   });
 }
 
+function parseSearchDateQuery(rawQuery) {
+  const s = String(rawQuery || "")
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!s) return null;
+
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const formatDate = (d) => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+  const isValidYmd = (y, m, d) => {
+    if (y < 2005 || y > 2035 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+    const dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+  };
+
+  // Relatius: avui / ahir / abans-d'ahir
+  const now = new Date();
+  if (s === "avui") return formatDate(now);
+  if (s === "ahir") {
+    const d = new Date(now.getTime() - 86400000);
+    return formatDate(d);
+  }
+  if (/^abans[\s-]?d'?ahir$/.test(s)) {
+    const d = new Date(now.getTime() - 2 * 86400000);
+    return formatDate(d);
+  }
+
+  // ISO YYYY-MM-DD o YYYY/MM/DD
+  let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (m) {
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (isValidYmd(y, mo, d)) return `${pad2(d)}/${pad2(mo)}/${y}`;
+  }
+
+  // DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, DD/MM/YY o DD/MM
+  m = s.match(/^(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2,4}))?$/);
+  if (m) {
+    const d = Number(m[1]), mo = Number(m[2]);
+    let y = m[3] ? Number(m[3]) : now.getFullYear();
+    if (m[3] && m[3].length === 2) y += 2000;
+    if (!m[3]) {
+      const candidate = new Date(y, mo - 1, d);
+      if (candidate.getTime() > now.getTime() + 86400000) y -= 1;
+    }
+    if (isValidYmd(y, mo, d)) return `${pad2(d)}/${pad2(mo)}/${y}`;
+  }
+
+  // Text català: "30 nov", "30 de novembre", "1 desembre 2025", "15 gen."
+  const months = {
+    gen: 1, gener: 1,
+    feb: 2, febr: 2, febrer: 2,
+    mar: 3, marc: 3,
+    abr: 4, abril: 4,
+    mai: 5, maig: 5,
+    jun: 6, juny: 6,
+    jul: 7, juliol: 7,
+    ago: 8, ag: 8, agost: 8,
+    set: 9, sept: 9, setembre: 9,
+    oct: 10, octubre: 10,
+    nov: 11, novembre: 11,
+    des: 12, dic: 12, desembre: 12
+  };
+  m = s.match(/^(\d{1,2})\s*(?:de\s+|d')?([a-z]+)\.?(?:\s+(?:de\s+|del\s+)?(\d{2,4}))?$/);
+  if (m && months[m[2]]) {
+    const d = Number(m[1]), mo = months[m[2]];
+    let y = m[3] ? Number(m[3]) : now.getFullYear();
+    if (m[3] && m[3].length === 2) y += 2000;
+    if (!m[3]) {
+      const candidate = new Date(y, mo - 1, d);
+      if (candidate.getTime() > now.getTime() + 86400000) y -= 1;
+    }
+    if (isValidYmd(y, mo, d)) return `${pad2(d)}/${pad2(mo)}/${y}`;
+  }
+  return null;
+}
+
 async function handleSearch(req, res) {
   const q = String(req.query.q || "").trim();
   const pagina = Math.max(1, Math.min(30, parseInt(req.query.pagina, 10) || 1));
   if (!q) {
     res.setHeader("Access-Control-Allow-Origin", "*");
     return res.status(200).json({ q: "", pagina: 1, totalPagines: 1, programs: [], items: [] });
+  }
+
+  // Cerca directa per data (ex. "30/11/2026", "30 nov", "ahir", "avui")
+  const dateParam = parseSearchDateQuery(q);
+  if (dateParam) {
+    const dateUrl = `https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(dateParam)}&items_pagina=30&pagina=${pagina}`;
+    const dateRes = await fetch(dateUrl, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null);
+    const rawItems = dateRes?.resposta?.items?.item || [];
+    const items = rawItems.map((x) => mapAudioItem(x)).filter((i) => i.mp3);
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
+    return res.status(200).json({
+      q,
+      date: dateParam,
+      pagina,
+      totalPagines: dateRes?.resposta?.paginacio?.total_pagines || 1,
+      programs: [],
+      items
+    });
   }
 
   // WCR_AUDIO_MM inclou tant programes sencers com talls

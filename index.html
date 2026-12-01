@@ -1753,7 +1753,7 @@
       touch-action: pan-y;
       overscroll-behavior: contain;
       background-color: #0a0a0a;
-      background-image: radial-gradient(ellipse 95% 36% at 50% 0%, var(--home-ambient, transparent) 0%, transparent 100%);
+      background-image: radial-gradient(circle at 50% 0%, var(--home-ambient, rgba(255, 209, 0, 0.14)) 0%, transparent 56%);
       transform: none;
       transform-origin: 50% 0%;
       opacity: 1;
@@ -2735,7 +2735,7 @@
     /* Mode tall a la carta dins del reproductor */
     body:not(.clip-mode) .clip-el { display: none !important; }
     body.clip-mode .live-el { display: none !important; }
-    body.clip-mode .station-slider-pill { opacity: 0.22; }
+    body.clip-mode .station-slider-pill { opacity: 1; }
     body.clip-mode .territorial-row {
       max-height: 0 !important;
       margin-top: 0 !important;
@@ -3412,7 +3412,7 @@
               <circle cx="11" cy="11" r="7.5"></circle>
               <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
             </svg>
-            <input type="search" id="tallsSearchInput" placeholder="Cerca programes o talls…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Cerca programes o talls" />
+            <input type="search" id="tallsSearchInput" placeholder="Cerca programes, talls o dates…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Cerca programes, talls o dates" />
             <button type="button" class="talls-search-clear" id="tallsSearchClear" aria-label="Esborra la cerca">×</button>
           </div>
           <button type="button" class="talls-search-cancel" id="tallsSearchCancel">Cancel·la</button>
@@ -6693,7 +6693,7 @@
     let suppressSheetClick = false;
     const HOME_STATIONS = ["PUC_CR", "PUC_CI", "PUC_ICAT", "PUC_CM"];
     const HOME_STATION_THEMES = {
-      PUC_CR: { logo: "/logos/catradio-horizontal.svg", tall: false, accent: "#9ca3af", itemAccent: "#FFD100", ambient: "transparent", alt: "CatRàdio" },
+      PUC_CR: { logo: "/logos/catradio-horizontal.svg", tall: false, accent: "#9ca3af", itemAccent: "#FFD100", ambient: "rgba(255, 209, 0, 0.14)", alt: "CatRàdio" },
       PUC_CI: { logo: "/logos/info-home.svg", tall: false, accent: "#F56115", itemAccent: "#F56115", ambient: "rgba(245, 97, 21, 0.22)", alt: "3CatInfo" },
       PUC_ICAT: { logo: "/logos/icat-home.svg", tall: false, accent: "#C4162A", itemAccent: "#C4162A", ambient: "rgba(196, 22, 42, 0.24)", alt: "iCat" },
       PUC_CM: { logo: "/logos/catmus-home.svg", tall: true, accent: "#74A337", itemAccent: "#74A337", ambient: "rgba(116, 163, 55, 0.22)", alt: "Catalunya Música" }
@@ -8212,6 +8212,9 @@
 
       const applyProgramData = (data) => {
         const items = Array.isArray(data?.items) ? data.items : [];
+        if (data?.emissora && searchState.selectedProgram) {
+          searchState.selectedProgram.emissora = data.emissora;
+        }
         if (data?.hero && nextPage === 1) {
           programHeroCache.set(String(program.id), data.hero);
           searchState.programHero = data.hero;
@@ -8315,6 +8318,10 @@
         if (reset) {
           searchState.programs = Array.isArray(data.programs) ? data.programs : [];
           renderProgramsCards(searchState.programs, true);
+          if (data.date && tallsListHeading) {
+            tallsListHeading.style.display = "block";
+            tallsListHeading.textContent = `Talls del ${data.date}`;
+          }
         }
         const items = Array.isArray(data.items) ? data.items : [];
         searchState.pagina = nextPage;
@@ -9022,6 +9029,7 @@
       document.body.classList.remove("is-live-only");
       if (appShell) appShell.classList.remove("is-live-only");
       document.documentElement.style.setProperty("--clip-accent", accent);
+      document.documentElement.style.setProperty("--accent-color", accent);
       document.documentElement.style.setProperty("--ambient-color", STREAMS[info.station].ambient);
       document.body.style.setProperty("--ambient-color", STREAMS[info.station].ambient);
       document.querySelectorAll(".station-btn").forEach((b) => {
@@ -9179,6 +9187,7 @@
       setClipLoading(false);
       document.body.classList.remove("clip-mode", "clip-video-mode", "video-landscape-fs");
       if (!skipPillReset) {
+        document.documentElement.style.setProperty("--accent-color", STREAMS[currentStation].accent);
         document.documentElement.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
         document.body.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
         document.querySelectorAll(".station-btn").forEach((b) => {
