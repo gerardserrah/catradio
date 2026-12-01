@@ -196,6 +196,7 @@ async function handleProgramsRanking(res) {
       seen.set(String(p.id), {
         id: String(p.id),
         titol: p.titol,
+        nombonic: p.nombonic || null,
         emissora: DOMINI_TO_EMISSORA[domini] || "PUC_CR",
         imatge: sq
       });
@@ -267,10 +268,29 @@ async function resolveVideoById(id) {
   const j = await r.json();
   const info = j?.informacio || {};
   const mediaUrls = Array.isArray(j?.media?.url) ? j.media.url : (j?.media?.url ? [{ file: j.media.url }] : []);
+  const mp4Candidates = mediaUrls.filter((u) => u?.file && /\.mp4/i.test(u.file));
   const chosen =
-    mediaUrls.find((u) => u.active && /\.mp4/i.test(u.file || "")) ||
-    mediaUrls.find((u) => /\.mp4/i.test(u.file || "")) ||
+    mp4Candidates.find((u) => u.active) ||
+    mp4Candidates[0] ||
     mediaUrls[0];
+
+  // Consultem la mida real (Content-Length) de cada qualitat MP4 en paral·lel
+  const qualities = await Promise.all(
+    mp4Candidates.map(async (u) => {
+      let bytes = null;
+      try {
+        const hr = await fetch(u.file, { method: "HEAD", headers: FETCH_HEADERS, signal: AbortSignal.timeout(2500) });
+        const cl = Number(hr.headers.get("content-length"));
+        if (Number.isFinite(cl) && cl > 0) bytes = cl;
+      } catch (e) {}
+      return {
+        label: u.label || "MP4",
+        url: u.file,
+        bytes
+      };
+    })
+  );
+
   return {
     id: Number(id) || id,
     titol: info.titol || "",
@@ -281,14 +301,15 @@ async function resolveVideoById(id) {
     data: info.data_emissio?.utc || null,
     durada: info.durada?.milisegons ? Math.round(info.durada.milisegons / 1000) : 0,
     imatge: j?.imatges?.url || j?.keyframes?.[0]?.url || null,
-    mp4: chosen?.file || null
+    mp4: chosen?.file || null,
+    qualities
   };
 }
 
 const PROGRAM_HERO_CACHE = new Map();
 const PROGRAM_HERO_TTL_MS = 30 * 60 * 1000;
 
-async function fetchProgramHero(id) {
+async function fetchProgramHero(id, slugHint = null) {
   const key = String(id || "").trim();
   if (!key) return null;
   const cached = PROGRAM_HERO_CACHE.get(key);
@@ -296,25 +317,35 @@ async function fetchProgramHero(id) {
     return cached.data;
   }
   try {
-    const r = await fetch(`https://api.3cat.cat/programesradio?id=${encodeURIComponent(key)}`, {
-      headers: FETCH_HEADERS
-    });
-    const j = await r.json();
-    const prog = j?.resposta?.items?.lletra?.[0]?.item?.[0];
-    if (!prog) return null;
-    const imgs = prog?.imatges?.imatge || [];
-    const fallback169 =
-      (imgs.find((i) => i.mida === "1014x570") ||
-        imgs.find((i) => i.mida === "670x378") ||
-        imgs.find((i) => i.mida === "326x184") || {}).text || null;
-    const slug = prog.nombonic || null;
+    let slug = slugHint ? String(slugHint).trim() : null;
+    let progTitol = "";
+    let fallback169 = null;
+
+    if (!slug) {
+      const r = await fetch(`https://api.3cat.cat/programesradio?id=${encodeURIComponent(key)}`, {
+        headers: FETCH_HEADERS,
+        signal: AbortSignal.timeout(2200)
+      });
+      const j = await r.json();
+      const prog = j?.resposta?.items?.lletra?.[0]?.item?.[0];
+      if (!prog) return null;
+      const imgs = prog?.imatges?.imatge || [];
+      fallback169 =
+        (imgs.find((i) => i.mida === "1014x570") ||
+          imgs.find((i) => i.mida === "670x378") ||
+          imgs.find((i) => i.mida === "326x184") || {}).text || null;
+      slug = prog.nombonic || null;
+      progTitol = prog.titol || "";
+    }
+
     let logo = null;
     let banner = null;
     let poster = null;
     if (slug) {
       try {
         const html = await fetch(`https://www.3cat.cat/3cat/${encodeURIComponent(slug)}/`, {
-          headers: FETCH_HEADERS
+          headers: FETCH_HEADERS,
+          signal: AbortSignal.timeout(1800)
         }).then((res) => (res.ok ? res.text() : ""));
         if (html) {
           const nextMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
@@ -334,7 +365,7 @@ async function fetchProgramHero(id) {
     }
     const data = {
       id: key,
-      titol: prog.titol || "",
+      titol: progTitol,
       nombonic: slug,
       logo: logo || null,
       banner: banner || fallback169 || poster || null,
@@ -349,6 +380,7 @@ async function fetchProgramHero(id) {
 
 async function handleProgramAudios(req, res) {
   const id = String(req.query.id || "").trim();
+  const slugHint = String(req.query.slug || "").trim() || null;
   const pagina = Math.max(1, Math.min(30, parseInt(req.query.pagina, 10) || 1));
   const requestedFilter = String(req.query.filter || "sencers").toLowerCase();
   if (!id) return res.status(400).json({ error: "Missing program id" });
@@ -366,12 +398,12 @@ async function handleProgramAudios(req, res) {
   let sencersData = null;
   let momentsData = null;
   let videosData = null;
-  const heroPromise = pagina === 1 ? fetchProgramHero(id) : Promise.resolve(null);
+  const heroPromise = pagina === 1 ? fetchProgramHero(id, slugHint) : Promise.resolve(null);
 
   if (requestedFilter === "auto" && pagina === 1) {
-    const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=30&pagina=1`;
+    const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=20&pagina=1`;
     const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1`;
-    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=30&pagina=1`;
+    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=20&pagina=1`;
 
     [sencersData, momentsData, videosData] = await Promise.all([
       probe(sencersUrl),
@@ -499,6 +531,7 @@ async function handleSearch(req, res) {
     return {
       id: String(p.id),
       titol: p.titol || p.permatitle || "",
+      nombonic: p.nombonic || null,
       emissora: DOMINI_TO_EMISSORA[domini] || "PUC_CR",
       imatge: pickSquareCover(imgs) || pickImage(imgs, "326x184")
     };

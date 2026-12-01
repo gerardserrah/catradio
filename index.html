@@ -1852,6 +1852,63 @@
       pointer-events: none;
     }
 
+    .talls-header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .talls-downloads-toggle {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border: none;
+      background: transparent;
+      color: #f3f4f6;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.34s ease, transform 0.44s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .talls-downloads-toggle.has-items {
+      display: inline-flex;
+    }
+
+    .talls-downloads-toggle:active {
+      transform: scale(0.88);
+      opacity: 0.7;
+    }
+
+    .talls-downloads-badge {
+      position: absolute;
+      top: 4px;
+      right: 3px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--home-accent, #ffd100);
+      color: #0a0a0a;
+      font-family: var(--font-bold);
+      font-size: 9.5px;
+      line-height: 15px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .talls-header.is-searching .talls-downloads-toggle {
+      opacity: 0;
+      transform: scale(0.75);
+      pointer-events: none;
+    }
+
     .talls-search-toggle {
       width: 38px;
       height: 38px;
@@ -2672,6 +2729,140 @@
       display: block;
     }
 
+    .tall-item-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tall-item-row .tall-item {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .tall-dl-del {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: #9ca3af;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+    }
+
+    .tall-dl-del:active {
+      transform: scale(0.9);
+      background: rgba(239, 68, 68, 0.22);
+      color: #fca5a5;
+    }
+
+    .clip-download-btn.is-downloaded {
+      background: var(--clip-accent, var(--accent-color)) !important;
+      border-color: transparent !important;
+      color: #0a0a0a !important;
+    }
+
+    .clip-download-btn.is-downloaded.light-text {
+      color: #ffffff !important;
+    }
+
+    .dl-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 2400;
+      background: rgba(0, 0, 0, 0.68);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 16px 16px calc(env(safe-area-inset-bottom, 0px) + 18px);
+    }
+
+    .dl-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .dl-modal-card {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 22px;
+      background: #161618;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 18px 18px 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      color: #ffffff;
+    }
+
+    .dl-modal-title {
+      margin: 0 0 4px 0;
+      font-family: var(--font-bold);
+      font-size: 16px;
+    }
+
+    .dl-modal-sub {
+      margin: 0 0 14px 0;
+      font-size: 13px;
+      color: #9ca3af;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .dl-modal-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .dl-modal-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 14px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.14s ease;
+    }
+
+    .dl-modal-opt:active {
+      transform: scale(0.98);
+      background: rgba(255, 255, 255, 0.13);
+    }
+
+    .dl-modal-opt-size {
+      font-family: var(--font-main);
+      font-size: 13px;
+      color: #d1d5db;
+    }
+
+    .dl-modal-cancel {
+      width: 100%;
+      height: 42px;
+      border-radius: 12px;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #d1d5db;
+      font-family: var(--font-bold);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
     .clip-fs-btn {
       display: none;
       position: absolute;
@@ -3074,12 +3265,22 @@
         <div class="talls-logo-wrap" id="tallsLogoWrap">
           <img class="talls-logo" id="tallsLogoImg" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
         </div>
-        <button type="button" class="talls-search-toggle" id="tallsSearchToggle" aria-label="Cerca programes o talls">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7.5"></circle>
-            <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
-          </svg>
-        </button>
+        <div class="talls-header-actions">
+          <button type="button" class="talls-downloads-toggle" id="tallsDownloadsToggle" aria-label="Descàrregues">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <path d="M4 19h16"></path>
+            </svg>
+            <span class="talls-downloads-badge" id="tallsDownloadsBadge">0</span>
+          </button>
+          <button type="button" class="talls-search-toggle" id="tallsSearchToggle" aria-label="Cerca programes o talls">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7.5"></circle>
+              <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+            </svg>
+          </button>
+        </div>
         <div class="talls-search-bar">
           <div class="talls-search" id="tallsSearchBox">
             <svg class="talls-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -3325,6 +3526,14 @@
               </svg>
               <span>Transcripció</span>
             </button>
+            <button class="jump-pill clip-download-btn" id="clipDownloadBtn" aria-label="Descarrega per escoltar sense connexió">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v12"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <path d="M4 19h16"></path>
+              </svg>
+              <span id="clipDownloadLabel">Descarrega</span>
+            </button>
           </div>
           <span class="clip-time" id="clipRemaining">-0:00</span>
         </div>
@@ -3380,6 +3589,16 @@
   </div>
 
   <audio id="clipAudio" preload="auto" playsinline x-webkit-airplay="allow"></audio>
+
+  <!-- Selector de mida/qualitat per descarregar vídeos -->
+  <div class="dl-modal-backdrop" id="videoDownloadModal" aria-hidden="true">
+    <div class="dl-modal-card" role="dialog" aria-modal="true" aria-labelledby="dlModalTitle">
+      <h3 class="dl-modal-title" id="dlModalTitle">Descarrega el vídeo</h3>
+      <p class="dl-modal-sub" id="dlModalSub"></p>
+      <div class="dl-modal-options" id="dlModalOptions"></div>
+      <button type="button" class="dl-modal-cancel" id="dlModalCancel">Cancel·la</button>
+    </div>
+  </div>
 
   <!-- Reproductor natiu HTML5 (màxima estabilitat i suport d'AirPlay i fons) -->
   <audio id="audioPlayer" preload="auto" autoplay playsinline x-webkit-airplay="allow"></audio>
@@ -6728,6 +6947,19 @@
         return;
       }
 
+      if (!open && mode === "downloads") {
+        if (programsSection) programsSection.style.display = "none";
+        if (tallsListHeading) {
+          tallsListHeading.style.display = "block";
+          const totalBytes = downloadsList.reduce((acc, x) => acc + (Number(x.bytes) || 0), 0);
+          tallsListHeading.textContent = totalBytes > 0
+            ? `Descàrregues · ${formatBytes(totalBytes)}`
+            : "Descàrregues";
+        }
+        renderDownloadsList();
+        return;
+      }
+
       if (!open && mode === "all-programs") {
         if (programsHeading) programsHeading.textContent = "Programes";
         renderProgramsCards(getVisibleHomePrograms(), false);
@@ -6757,6 +6989,346 @@
         }
       }
     }
+
+    // ===================== Descàrregues offline (Cache API + localStorage) =====================
+    const OFFLINE_CACHE_NAME = "catradio-offline-v1";
+    const DOWNLOADS_STORAGE_KEY = "catradio_downloads_v1";
+    const tallsDownloadsToggle = document.getElementById("tallsDownloadsToggle");
+    const tallsDownloadsBadge = document.getElementById("tallsDownloadsBadge");
+    const clipDownloadBtn = document.getElementById("clipDownloadBtn");
+    const clipDownloadLabel = document.getElementById("clipDownloadLabel");
+    const videoDownloadModal = document.getElementById("videoDownloadModal");
+    const dlModalSub = document.getElementById("dlModalSub");
+    const dlModalOptions = document.getElementById("dlModalOptions");
+    const dlModalCancel = document.getElementById("dlModalCancel");
+    const activeDownloads = new Map();
+    let activeOfflineBlobUrl = null;
+
+    function loadDownloadsIndex() {
+      try {
+        const raw = localStorage.getItem(DOWNLOADS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    let downloadsList = loadDownloadsIndex();
+
+    function saveDownloadsIndex() {
+      try {
+        localStorage.setItem(DOWNLOADS_STORAGE_KEY, JSON.stringify(downloadsList));
+      } catch (e) {}
+    }
+
+    function formatBytes(bytes) {
+      const b = Number(bytes);
+      if (!Number.isFinite(b) || b <= 0) return "";
+      if (b >= 1024 * 1024 * 1024) return `${(b / (1024 * 1024 * 1024)).toFixed(2).replace(".", ",")} GB`;
+      if (b >= 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+      return `${Math.max(1, Math.round(b / 1024))} KB`;
+    }
+
+    function isClipDownloaded(id) {
+      return downloadsList.some((x) => String(x.id) === String(id));
+    }
+
+    function getOfflineCacheKey(id) {
+      return `${window.location.origin}/offline-media/${encodeURIComponent(String(id))}`;
+    }
+
+    function revokeActiveOfflineBlobUrl() {
+      if (activeOfflineBlobUrl) {
+        try { URL.revokeObjectURL(activeOfflineBlobUrl); } catch (e) {}
+        activeOfflineBlobUrl = null;
+      }
+    }
+
+    async function getOfflineMediaBlobUrl(id) {
+      if (!("caches" in window)) return null;
+      try {
+        const cache = await caches.open(OFFLINE_CACHE_NAME);
+        const resp = await cache.match(getOfflineCacheKey(id));
+        if (!resp) return null;
+        const blob = await resp.blob();
+        revokeActiveOfflineBlobUrl();
+        activeOfflineBlobUrl = URL.createObjectURL(blob);
+        return activeOfflineBlobUrl;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function updateDownloadsHeaderIcon() {
+      if (!tallsDownloadsToggle) return;
+      const count = downloadsList.length;
+      const hasAny = count > 0 || activeDownloads.size > 0;
+      tallsDownloadsToggle.classList.toggle("has-items", hasAny);
+      if (tallsDownloadsBadge) {
+        tallsDownloadsBadge.textContent = activeDownloads.size > 0 && count === 0 ? "…" : String(count);
+      }
+    }
+
+    function updateClipDownloadBtn() {
+      if (!clipDownloadBtn || !clipDownloadLabel) return;
+      if (!currentClip || !("caches" in window)) {
+        clipDownloadBtn.style.display = "none";
+        return;
+      }
+      clipDownloadBtn.style.display = "inline-flex";
+      const idKey = String(currentClip.id);
+      const active = activeDownloads.get(idKey);
+      const downloaded = isClipDownloaded(idKey);
+      clipDownloadBtn.classList.toggle("is-downloaded", downloaded && !active);
+      clipDownloadBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(currentClip.station));
+      if (active) {
+        clipDownloadLabel.textContent = active.pct > 0 ? `${active.pct}%` : "Descarregant…";
+      } else if (downloaded) {
+        clipDownloadLabel.textContent = "Descarregat";
+      } else {
+        clipDownloadLabel.textContent = "Descarrega";
+      }
+    }
+
+    function renderDownloadsList() {
+      if (!tallsList) return;
+      if (!downloadsList.length) {
+        tallsList.innerHTML = "";
+        tallsStatus.style.display = "block";
+        tallsStatus.textContent = "No tens cap descàrrega guardada";
+        tallsMore.style.display = "none";
+        return;
+      }
+      tallsStatus.style.display = "none";
+      tallsMore.style.display = "none";
+      const html = downloadsList.map((it, idx) => {
+        const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
+        const accent = STREAMS[st]?.accent || "#ffd100";
+        const img = it.miniatura || it.imatge || it.quadrada || "";
+        const videoBadge = it.isVideo
+          ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
+          : "";
+        const metaParts = [it.quality, formatBytes(it.bytes)].filter(Boolean).join(" · ");
+        return `<div class="tall-item-row">
+          <button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" data-source="downloads" style="--item-accent:${accent}">
+            <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
+            <div class="tall-text">
+              <div class="tall-prog">${escapeHtml(it.programa || "")}</div>
+              <div class="tall-title">${escapeHtml(it.titol)}</div>
+              <div class="tall-date">${escapeHtml(metaParts || formatTallDate(it.data))}</div>
+            </div>
+          </button>
+          <button type="button" class="tall-dl-del" data-del-id="${escapeHtml(it.id)}" aria-label="Elimina descàrrega">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6"></path>
+              <path d="M14 11v6"></path>
+            </svg>
+          </button>
+        </div>`;
+      }).join("");
+      tallsList.innerHTML = html;
+      markCurrentTall();
+    }
+
+    function openDownloadsView() {
+      searchState.open = false;
+      searchState.prevBrowseMode = "home";
+      searchState.browseMode = "downloads";
+      searchState.selectedProgram = null;
+      searchState.programs = [];
+      tallsPage.scrollTop = 0;
+      updateSearchChrome();
+      animateViewEnter(browseBackBtn, tallsListHeading, tallsList);
+    }
+
+    async function deleteDownloadedClip(id) {
+      const idKey = String(id);
+      try {
+        if ("caches" in window) {
+          const cache = await caches.open(OFFLINE_CACHE_NAME);
+          await cache.delete(getOfflineCacheKey(idKey));
+        }
+      } catch (e) {}
+      downloadsList = downloadsList.filter((x) => String(x.id) !== idKey);
+      saveDownloadsIndex();
+      updateDownloadsHeaderIcon();
+      updateClipDownloadBtn();
+      if (searchState.browseMode === "downloads") {
+        if (!downloadsList.length) returnToTallsHome();
+        else updateSearchChrome();
+      }
+    }
+
+    async function downloadClipMedia(item, mediaUrl, qualityLabel = null) {
+      if (!item?.id || !mediaUrl || !("caches" in window)) return;
+      const idKey = String(item.id);
+      if (activeDownloads.has(idKey)) return;
+      const controller = new AbortController();
+      activeDownloads.set(idKey, { pct: 0, controller });
+      updateDownloadsHeaderIcon();
+      updateClipDownloadBtn();
+      try {
+        const resp = await fetch(mediaUrl, { signal: controller.signal });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const total = Number(resp.headers.get("content-length")) || 0;
+        const mime = resp.headers.get("content-type") || (item.isVideo ? "video/mp4" : "audio/mpeg");
+        let blob;
+        if (resp.body && typeof resp.body.getReader === "function") {
+          const reader = resp.body.getReader();
+          const chunks = [];
+          let received = 0;
+          let lastUiTs = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.byteLength;
+            const now = performance.now();
+            if (total > 0 && now - lastUiTs > 150) {
+              lastUiTs = now;
+              const pct = Math.min(99, Math.round((received / total) * 100));
+              const entry = activeDownloads.get(idKey);
+              if (entry) entry.pct = pct;
+              updateClipDownloadBtn();
+            }
+          }
+          blob = new Blob(chunks, { type: mime });
+        } else {
+          blob = await resp.blob();
+        }
+        const cache = await caches.open(OFFLINE_CACHE_NAME);
+        await cache.put(
+          getOfflineCacheKey(idKey),
+          new Response(blob, {
+            headers: {
+              "Content-Type": mime,
+              "Content-Length": String(blob.size)
+            }
+          })
+        );
+        downloadsList = [
+          {
+            id: item.id,
+            titol: item.titol,
+            entradeta: item.entradeta || "",
+            programa: item.programa || "",
+            programaId: item.programaId || null,
+            emissora: item.emissora || "PUC_CR",
+            data: item.data || null,
+            durada: item.durada || 0,
+            imatge: item.imatge || null,
+            miniatura: item.miniatura || null,
+            quadrada: item.quadrada || null,
+            isVideo: !!item.isVideo,
+            quality: qualityLabel || (item.isVideo ? "Vídeo" : "Àudio"),
+            bytes: blob.size,
+            savedAt: Date.now()
+          },
+          ...downloadsList.filter((x) => String(x.id) !== idKey)
+        ];
+        saveDownloadsIndex();
+      } catch (e) {
+        // Cancel·lat o error de xarxa
+      } finally {
+        activeDownloads.delete(idKey);
+        updateDownloadsHeaderIcon();
+        updateClipDownloadBtn();
+        if (searchState.browseMode === "downloads") updateSearchChrome();
+      }
+    }
+
+    function closeVideoDownloadModal() {
+      if (!videoDownloadModal) return;
+      videoDownloadModal.classList.remove("is-open");
+      videoDownloadModal.setAttribute("aria-hidden", "true");
+    }
+
+    async function openVideoDownloadModal(item) {
+      if (!videoDownloadModal || !dlModalOptions || !item) return;
+      if (dlModalSub) dlModalSub.textContent = item.titol || "";
+      dlModalOptions.innerHTML = `<div style="padding:12px 4px;color:#9ca3af;font-size:13px;">Calculant mides disponibles…</div>`;
+      videoDownloadModal.classList.add("is-open");
+      videoDownloadModal.setAttribute("aria-hidden", "false");
+
+      let qualities = Array.isArray(item.qualities) && item.qualities.length ? item.qualities : null;
+      if (!qualities) {
+        try {
+          const r = await fetch(`/api/talls?mode=resolveVideo&id=${encodeURIComponent(item.id)}`);
+          const resolved = await r.json();
+          if (resolved?.qualities?.length) {
+            qualities = resolved.qualities;
+            item.qualities = qualities;
+          } else if (resolved?.mp4) {
+            qualities = [{ label: "720p", url: resolved.mp4, bytes: null }];
+          }
+        } catch (e) {}
+      }
+      if (!qualities || !qualities.length) {
+        dlModalOptions.innerHTML = `<div style="padding:12px 4px;color:#fca5a5;font-size:13px;">No s'han trobat opcions de descàrrega per aquest vídeo.</div>`;
+        return;
+      }
+      dlModalOptions.innerHTML = qualities.map((q, i) => `
+        <button type="button" class="dl-modal-opt" data-qidx="${i}">
+          <span>Vídeo ${escapeHtml(q.label || "MP4")}</span>
+          <span class="dl-modal-opt-size">${escapeHtml(q.bytes ? formatBytes(q.bytes) : "Mida desconeguda")}</span>
+        </button>
+      `).join("");
+      dlModalOptions.onclick = (e) => {
+        const btn = e.target.closest(".dl-modal-opt");
+        if (!btn) return;
+        const chosen = qualities[Number(btn.dataset.qidx)];
+        closeVideoDownloadModal();
+        if (chosen?.url) {
+          downloadClipMedia(item, chosen.url, chosen.label || "Vídeo");
+        }
+      };
+    }
+
+    if (dlModalCancel) dlModalCancel.addEventListener("click", closeVideoDownloadModal);
+    if (videoDownloadModal) {
+      videoDownloadModal.addEventListener("click", (e) => {
+        if (e.target === videoDownloadModal) closeVideoDownloadModal();
+      });
+    }
+    if (tallsDownloadsToggle) {
+      tallsDownloadsToggle.addEventListener("click", openDownloadsView);
+    }
+    if (clipDownloadBtn) {
+      clipDownloadBtn.addEventListener("click", async () => {
+        if (!currentClip) return;
+        const idKey = String(currentClip.id);
+        const active = activeDownloads.get(idKey);
+        if (active) {
+          try { active.controller.abort(); } catch (e) {}
+          activeDownloads.delete(idKey);
+          updateDownloadsHeaderIcon();
+          updateClipDownloadBtn();
+          return;
+        }
+        if (isClipDownloaded(idKey)) {
+          await deleteDownloadedClip(idKey);
+          return;
+        }
+        if (currentClip.isVideo) {
+          openVideoDownloadModal(currentClip);
+        } else {
+          let mp3Url = currentClip.mp3;
+          if (!mp3Url) {
+            try {
+              const r = await fetch(`/api/talls?mode=resolve&id=${encodeURIComponent(currentClip.id)}`);
+              const resolved = await r.json();
+              mp3Url = resolved?.mp3 || null;
+              if (mp3Url) currentClip.mp3 = mp3Url;
+            } catch (e) {}
+          }
+          if (mp3Url) downloadClipMedia(currentClip, mp3Url, "Àudio");
+        }
+      });
+    }
+    updateDownloadsHeaderIcon();
 
     function openAllProgramsView() {
       searchState.open = false;
@@ -6912,6 +7484,56 @@
       }, { passive: false });
     }
 
+    // Cache de programes i prefetch al tocar per càrrega instantània
+    const programDataCache = new Map();
+    const programPrefetchInFlight = new Map();
+    const PROGRAM_CACHE_TTL_MS = 3 * 60 * 1000;
+
+    function buildProgramApiUrl(program, filter, page) {
+      const slugParam = program?.nombonic ? `&slug=${encodeURIComponent(program.nombonic)}` : "";
+      return `/api/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(filter)}&pagina=${page}${slugParam}`;
+    }
+
+    function prefetchProgram(program) {
+      if (!program?.id) return;
+      const cacheKey = `${program.id}:auto`;
+      const cached = programDataCache.get(cacheKey);
+      if (cached && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS) return;
+      if (programPrefetchInFlight.has(cacheKey)) return;
+      const p = fetch(buildProgramApiUrl(program, "auto", 1))
+        .then((r) => r.json())
+        .then((data) => {
+          const ts = Date.now();
+          programDataCache.set(cacheKey, { ts, data });
+          if (data?.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
+          if (data?.hero) programHeroCache.set(String(program.id), data.hero);
+          return data;
+        })
+        .catch(() => null)
+        .finally(() => programPrefetchInFlight.delete(cacheKey));
+      programPrefetchInFlight.set(cacheKey, p);
+    }
+
+    if (homeProgramsTrack) {
+      homeProgramsTrack.addEventListener("pointerdown", (e) => {
+        const card = e.target.closest(".program-card");
+        if (!card) return;
+        const prog = getVisibleHomePrograms()[Number(card.dataset.idx)];
+        if (prog) prefetchProgram(prog);
+      }, { passive: true });
+    }
+    if (programsGrid) {
+      programsGrid.addEventListener("pointerdown", (e) => {
+        const card = e.target.closest(".program-card");
+        if (!card) return;
+        const list = (searchState.open && !hasSearchQueryOrProgram())
+          ? suggestedProgramsState.items
+          : ((!searchState.open && searchState.browseMode === "all-programs") ? getVisibleHomePrograms() : searchState.programs);
+        const prog = list[Number(card.dataset.idx)];
+        if (prog) prefetchProgram(prog);
+      }, { passive: true });
+    }
+
     async function loadProgramClips(program, reset = true, filterOverride = null) {
       if (!program?.id) return;
       if (!reset && (searchState.loading || searchState.pagina >= searchState.totalPagines)) return;
@@ -6934,40 +7556,36 @@
         if (switchingProgram) tallsPage.scrollTop = 0;
       }
       const activeFilter = searchState.programFilter || "auto";
+      const nextPage = searchState.pagina + 1;
+      const cacheKey = `${program.id}:${activeFilter}`;
+      const cached = (reset && nextPage === 1) ? programDataCache.get(cacheKey) : null;
+      const hasFreshCache = !!(cached && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS);
+
       updateSearchChrome();
       if (reset && switchingProgram) {
         animateViewEnter(programHero, programFilterChips);
       }
-      searchState.loading = true;
-      tallsStatus.style.display = "block";
-      tallsStatus.textContent = activeFilter === "videos"
-        ? "Carregant vídeos…"
-        : (activeFilter === "moments" ? "Carregant millors moments…" : "Carregant programa…");
-      tallsMore.style.display = "none";
-      try {
-        const nextPage = searchState.pagina + 1;
-        const resp = await fetch(`/api/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(activeFilter)}&pagina=${nextPage}`);
-        const data = await resp.json();
-        if (token !== searchState.token || !isSearchActive()) return;
-        const items = Array.isArray(data.items) ? data.items : [];
-        if (data.hero && nextPage === 1) {
+
+      const applyProgramData = (data) => {
+        const items = Array.isArray(data?.items) ? data.items : [];
+        if (data?.hero && nextPage === 1) {
           programHeroCache.set(String(program.id), data.hero);
           searchState.programHero = data.hero;
           renderProgramHero();
         }
-        if (data.filter && (activeFilter === "auto" || nextPage === 1)) {
+        if (data?.filter && (activeFilter === "auto" || nextPage === 1)) {
           searchState.programFilter = data.filter;
         }
-        if (typeof data.videoFirst === "boolean" && nextPage === 1) {
+        if (typeof data?.videoFirst === "boolean" && nextPage === 1) {
           searchState.programVideoFirst = data.videoFirst;
         }
-        if (data.categories && typeof data.categories === "object") {
+        if (data?.categories && typeof data.categories === "object") {
           searchState.programCategories = data.categories;
           updateProgramFilterChips();
         }
         const resolvedFilter = searchState.programFilter || "sencers";
         searchState.pagina = nextPage;
-        searchState.totalPagines = data.totalPagines || 1;
+        searchState.totalPagines = data?.totalPagines || 1;
         searchState.items = searchState.items.concat(items);
         renderTallsItems(items, !reset, searchState.items);
         if (reset) animateViewEnter(tallsList);
@@ -6976,6 +7594,35 @@
           ? ""
           : (resolvedFilter === "videos" ? "No hi ha vídeos disponibles" : (resolvedFilter === "sencers" ? "No hi ha programes sencers disponibles" : "No hi ha millors moments disponibles"));
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
+      };
+
+      if (hasFreshCache) {
+        applyProgramData(cached.data);
+        return;
+      }
+
+      searchState.loading = true;
+      tallsStatus.style.display = "block";
+      tallsStatus.textContent = activeFilter === "videos"
+        ? "Carregant vídeos…"
+        : (activeFilter === "moments" ? "Carregant millors moments…" : "Carregant programa…");
+      tallsMore.style.display = "none";
+      try {
+        let data;
+        if (reset && nextPage === 1 && programPrefetchInFlight.has(cacheKey)) {
+          data = await programPrefetchInFlight.get(cacheKey);
+        }
+        if (!data) {
+          const resp = await fetch(buildProgramApiUrl(program, activeFilter, nextPage));
+          data = await resp.json();
+        }
+        if (token !== searchState.token || !isSearchActive()) return;
+        if (reset && nextPage === 1 && data) {
+          const ts = Date.now();
+          programDataCache.set(cacheKey, { ts, data });
+          if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
+        }
+        applyProgramData(data);
       } catch (e) {
         if (token !== searchState.token || !isSearchActive()) return;
         tallsStatus.style.display = "block";
@@ -7245,6 +7892,7 @@
     });
 
     tallsPage.addEventListener("scroll", () => {
+      if (searchState.browseMode === "downloads" || searchState.browseMode === "all-programs") return;
       if (tallsPage.scrollTop + tallsPage.clientHeight > tallsPage.scrollHeight - 400) {
         if (searchState.selectedProgram) loadProgramClips(searchState.selectedProgram, false);
         else if (isSearchActive()) loadSearch(searchState.query, false);
@@ -7253,9 +7901,17 @@
     }, { passive: true });
 
     tallsList.addEventListener("click", (e) => {
+      const delBtn = e.target.closest(".tall-dl-del");
+      if (delBtn) {
+        e.stopPropagation();
+        deleteDownloadedClip(delBtn.dataset.delId);
+        return;
+      }
       const el = e.target.closest(".tall-item");
       if (!el) return;
-      const list = isSearchActive() ? searchState.items : tallsState.items;
+      const list = el.dataset.source === "downloads"
+        ? downloadsList
+        : (isSearchActive() ? searchState.items : tallsState.items);
       const item = list[Number(el.dataset.idx)];
       if (!item) return;
       if (tallsSearchInput) tallsSearchInput.blur();
@@ -7718,6 +8374,7 @@
       syncClipMediaSession();
       updateClipPlayingUI();
       markCurrentTall();
+      updateClipDownloadBtn();
       if (!isVideo) loadTranscriptForClip(item.id, info.station);
       openSheet();
       syncVideoLandscapeFullscreen(false);
@@ -7735,77 +8392,97 @@
         });
       };
 
-      if (isVideo) {
-        if (item.mp4) {
-          startClipMedia(item.mp4);
-        } else {
-          fetch(`/api/talls?mode=resolveVideo&id=${encodeURIComponent(item.id)}`)
-            .then((r) => r.json())
-            .then((resolved) => {
-              if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
-              if (!resolved?.mp4) {
+      const startFromNetwork = () => {
+        if (isVideo) {
+          if (item.mp4) {
+            startClipMedia(item.mp4);
+          } else {
+            fetch(`/api/talls?mode=resolveVideo&id=${encodeURIComponent(item.id)}`)
+              .then((r) => r.json())
+              .then((resolved) => {
+                if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+                if (!resolved?.mp4) {
+                  setClipLoading(false);
+                  clipTag.textContent = "NO S'HA POGUT CARREGAR EL VÍDEO";
+                  updateClipPlayingUI();
+                  return;
+                }
+                item.mp4 = resolved.mp4;
+                currentClip.mp4 = resolved.mp4;
+                if (resolved.qualities) {
+                  item.qualities = resolved.qualities;
+                  currentClip.qualities = resolved.qualities;
+                }
+                if (resolved.imatge && !item.imatge) {
+                  item.imatge = resolved.imatge;
+                  currentClip.imatge = resolved.imatge;
+                  clipArtwork.src = resolved.imatge;
+                  if (clipVideo) clipVideo.poster = resolved.imatge;
+                  syncClipMediaSession();
+                }
+                startClipMedia(resolved.mp4);
+              })
+              .catch(() => {
+                if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
                 setClipLoading(false);
                 clipTag.textContent = "NO S'HA POGUT CARREGAR EL VÍDEO";
                 updateClipPlayingUI();
+              });
+          }
+        } else if (item.mp3) {
+          startClipMedia(item.mp3);
+        } else {
+          fetch(`/api/talls?mode=resolve&id=${encodeURIComponent(item.id)}`)
+            .then((r) => r.json())
+            .then((resolved) => {
+              if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+              if (!resolved?.mp3) {
+                setClipLoading(false);
+                clipTag.textContent = "NO S'HA POGUT CARREGAR EL TALL";
+                updateClipPlayingUI();
                 return;
               }
-              item.mp4 = resolved.mp4;
-              currentClip.mp4 = resolved.mp4;
+              item.mp3 = resolved.mp3;
+              currentClip.mp3 = resolved.mp3;
               if (resolved.imatge && !item.imatge) {
                 item.imatge = resolved.imatge;
                 currentClip.imatge = resolved.imatge;
                 clipArtwork.src = resolved.imatge;
-                if (clipVideo) clipVideo.poster = resolved.imatge;
                 syncClipMediaSession();
               }
-              startClipMedia(resolved.mp4);
+              startClipMedia(resolved.mp3);
             })
             .catch(() => {
               if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
               setClipLoading(false);
-              clipTag.textContent = "NO S'HA POGUT CARREGAR EL VÍDEO";
+              clipTag.textContent = "NO S'HA POGUT CARREGAR EL TALL";
               updateClipPlayingUI();
             });
         }
-      } else if (item.mp3) {
-        startClipMedia(item.mp3);
+      };
+
+      // Si el tall o vídeo està descarregat en local, el reproduïm directament offline
+      if (isClipDownloaded(item.id)) {
+        getOfflineMediaBlobUrl(item.id).then((blobUrl) => {
+          if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+          if (blobUrl) startClipMedia(blobUrl);
+          else startFromNetwork();
+        });
       } else {
-        fetch(`/api/talls?mode=resolve&id=${encodeURIComponent(item.id)}`)
-          .then((r) => r.json())
-          .then((resolved) => {
-            if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
-            if (!resolved?.mp3) {
-              setClipLoading(false);
-              clipTag.textContent = "NO S'HA POGUT CARREGAR EL TALL";
-              updateClipPlayingUI();
-              return;
-            }
-            item.mp3 = resolved.mp3;
-            currentClip.mp3 = resolved.mp3;
-            if (resolved.imatge && !item.imatge) {
-              item.imatge = resolved.imatge;
-              currentClip.imatge = resolved.imatge;
-              clipArtwork.src = resolved.imatge;
-              syncClipMediaSession();
-            }
-            startClipMedia(resolved.mp3);
-          })
-          .catch(() => {
-            if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
-            setClipLoading(false);
-            clipTag.textContent = "NO S'HA POGUT CARREGAR EL TALL";
-            updateClipPlayingUI();
-          });
+        revokeActiveOfflineBlobUrl();
+        startFromNetwork();
       }
     }
 
     function stopClipMode(skipPillReset = false) {
       if (!clipMode) return;
       exitVideoPiP();
+      revokeActiveOfflineBlobUrl();
       resetTranscriptUI();
       clipMode = false;
       clipIsVideo = false;
       currentClip = null;
+      updateClipDownloadBtn();
       [clipAudio, clipVideo].forEach((el) => {
         if (!el) return;
         try { el.pause(); } catch (e) {}
@@ -8236,6 +8913,11 @@
     startPlayback(false).then(() => {
       if (isPlaying) autoplayPending = false;
     });
+
+    // Pre-carrega la home A la carta en segon pla perquè en baixar la caixeta ja estigui 100% llesta
+    setTimeout(() => {
+      ensureTallsForCurrentStation();
+    }, 750);
 
     // Si el navegador bloqueja l'autoplay fins al primer gest, arrenca al primer toc directament al directe (però MAI si l'usuari toca A la carta o un tall)
     const unlockAutoplayOnFirstGesture = (e) => {
