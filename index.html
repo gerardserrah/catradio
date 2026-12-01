@@ -617,7 +617,8 @@
       transition:
         transform 0.46s cubic-bezier(0.16, 1, 0.3, 1),
         background-color 0.36s cubic-bezier(0.16, 1, 0.3, 1),
-        border-color 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+        border-color 0.36s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.35s ease;
     }
 
     .station-slider-pill.is-dragging {
@@ -1703,20 +1704,33 @@
     .talls-inner {
       max-width: 720px;
       margin: 0 auto;
-      padding: max(calc(env(safe-area-inset-top, 0px) + 14px), 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 96px);
+      padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 96px);
     }
 
     .talls-header {
+      position: sticky;
+      top: 0;
+      z-index: 12;
+      width: 100%;
+      background: rgba(10, 10, 10, 0.72);
+      -webkit-backdrop-filter: blur(22px) saturate(1.5);
+      backdrop-filter: blur(22px) saturate(1.5);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .talls-header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: max(calc(env(safe-area-inset-top, 0px) + 12px), 16px) 18px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
     }
 
     .talls-logo {
       display: block;
-      height: 26px;
+      height: 25px;
       width: auto;
     }
 
@@ -2101,6 +2115,14 @@
       letter-spacing: 0;
     }
 
+    .clip-stage .program-host {
+      text-transform: uppercase;
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      color: #a1a8b3;
+      margin-top: 2px;
+    }
+
     .clip-stage .program-title {
       display: -webkit-box;
       -webkit-line-clamp: 3;
@@ -2140,10 +2162,12 @@
 
   <!-- Pàgina de talls a la carta (es descobreix lliscant la caixeta del reproductor cap avall) -->
   <div class="talls-page" id="tallsPage" aria-hidden="true">
-    <div class="talls-inner">
-      <div class="talls-header">
+    <header class="talls-header">
+      <div class="talls-header-inner">
         <img class="talls-logo" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
       </div>
+    </header>
+    <div class="talls-inner">
       <div class="sons-section" id="sonsSection" style="display:none;">
         <h3 class="talls-subhead">Sons del dia</h3>
         <div class="sons-track" id="sonsTrack"></div>
@@ -5206,6 +5230,15 @@
       return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
     }
 
+    const MESOS_CA = ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"];
+
+    function formatClipFullDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      return `${d.getDate()} ${MESOS_CA[d.getMonth()]} ${d.getFullYear()}`.toUpperCase();
+    }
+
     function formatTallDate(iso) {
       if (!iso) return "";
       const d = new Date(iso);
@@ -5411,18 +5444,27 @@
       if (miniProgressBar) miniProgressBar.style.width = `${pct.toFixed(1)}%`;
     }
 
+    function getStationFallbackArtwork(stationId) {
+      if (stationId === "catinfo") return new URL("/catinfo_cover.png", window.location.origin).href;
+      const chArt = allChannelsData?.[stationId]?.artwork;
+      if (chArt) return new URL(chArt, window.location.origin).href;
+      if (stationId === "catradio" || stationId === "digital") {
+        return new URL("/catradio_player.jpg", window.location.origin).href;
+      }
+      return new URL(STREAMS[stationId]?.logo || "/catradio_player.jpg", window.location.origin).href;
+    }
+
     function syncClipMediaSession() {
       if (!("mediaSession" in navigator) || !currentClip) return;
-      const fallback = new URL("/catradio_player.jpg", window.location.origin).href;
-      const art = currentClip.imatge || currentClip.quadrada || fallback;
+      const stationArt = getStationFallbackArtwork(currentClip.station || "catradio");
+      const art = currentClip.imatge || currentClip.quadrada || currentClip.miniatura || stationArt;
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: currentClip.titol,
-          artist: currentClip.programa,
+          artist: currentClip.programa || EMISSORA_INFO[currentClip.emissora]?.name || "CatRàdio",
           album: `${EMISSORA_INFO[currentClip.emissora]?.name || "3Cat"} · A la carta`,
           artwork: [
-            { src: art, sizes: "670x378", type: "image/jpeg" },
-            { src: fallback, sizes: "512x512", type: "image/jpeg" }
+            { src: art }
           ]
         });
         navigator.mediaSession.setActionHandler("seekto", (details) => {
@@ -5506,7 +5548,7 @@
 
       clipTag.textContent = item.programa || info.name;
       clipTitle.textContent = item.titol;
-      clipProgram.textContent = formatTallDate(item.data);
+      clipProgram.textContent = formatClipFullDate(item.data);
       clipArtwork.src = item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo;
       clipPlayBtn.classList.toggle("light-icon", LIGHT_ICON_STATIONS.includes(info.station));
 
@@ -5528,7 +5570,7 @@
       openSheet();
     }
 
-    function stopClipMode() {
+    function stopClipMode(skipPillReset = false) {
       if (!clipMode) return;
       clipMode = false;
       currentClip = null;
@@ -5537,12 +5579,14 @@
       try { clipAudio.load(); } catch (e) {}
       setClipLoading(false);
       document.body.classList.remove("clip-mode");
-      document.documentElement.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
-      document.body.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
-      document.querySelectorAll(".station-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.id === currentStation);
-      });
-      updateStationPillToCurrent(false, false);
+      if (!skipPillReset) {
+        document.documentElement.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
+        document.body.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
+        document.querySelectorAll(".station-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.id === currentStation);
+        });
+        updateStationPillToCurrent(false, false);
+      }
       if ("mediaSession" in navigator) {
         try { navigator.mediaSession.setActionHandler("seekto", null); } catch (e) {}
       }
@@ -5552,7 +5596,7 @@
     }
 
     function exitClipToLive(stationId = currentStation) {
-      stopClipMode();
+      stopClipMode(true);
       pendingHourJumpTargetDateMs = null;
       pendingResumeTargetDateMs = null;
       pausedAudioCurrentTime = null;
