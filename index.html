@@ -82,23 +82,32 @@
       user-select: none;
     }
 
-    html, body {
+    html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: #0a0a0a;
+    }
+
+    body {
       overscroll-behavior: none;
       -webkit-overflow-scrolling: touch;
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100dvh;
-      min-height: -webkit-fill-available;
+      height: 100%;
       position: fixed;
-      inset: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       overflow: hidden;
       background-color: #0a0a0a;
       color: var(--text);
       font-family: var(--font-main);
-    }
-
-    body {
       display: flex;
       justify-content: center;
       align-items: stretch;
@@ -110,9 +119,7 @@
       width: 100%;
       max-width: 440px;
       height: 100%;
-      height: 100dvh;
       min-height: 100%;
-      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -145,9 +152,7 @@
         max-width: clamp(820px, 92vw, 1360px);
         width: 100%;
         height: 100%;
-        height: 100dvh;
         min-height: 100%;
-        min-height: 100dvh;
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         grid-template-rows: auto auto;
@@ -1679,6 +1684,8 @@
     .talls-page {
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100%;
       z-index: 1;
       overflow-y: auto;
       overflow-x: hidden;
@@ -1696,7 +1703,7 @@
     .talls-inner {
       max-width: 720px;
       margin: 0 auto;
-      padding: max(calc(env(safe-area-inset-top, 0px) + 14px), 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 110px);
+      padding: max(calc(env(safe-area-inset-top, 0px) + 14px), 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 96px);
     }
 
     .talls-header {
@@ -1713,6 +1720,92 @@
       font-weight: 900;
       font-size: 28px;
       letter-spacing: -0.02em;
+    }
+
+    .talls-subhead {
+      margin: 0 0 10px 0;
+      font-family: var(--font-bold);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+      color: #f3f4f6;
+    }
+
+    /* Sons del dia (miniatures verticals en scroll horitzontal) */
+    .sons-section {
+      margin-bottom: 18px;
+    }
+
+    .sons-track {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      margin: 0 -18px;
+      padding: 2px 18px 4px;
+      touch-action: pan-x pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .sons-track::-webkit-scrollbar { display: none; }
+
+    .son-card {
+      position: relative;
+      flex: 0 0 132px;
+      aspect-ratio: 300 / 440;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #161616;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      scroll-snap-align: start;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s ease, opacity 0.2s ease;
+    }
+
+    .son-card:active {
+      transform: scale(0.96);
+      opacity: 0.8;
+    }
+
+    .son-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .son-card .son-dur {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-size: 10.5px;
+      font-family: var(--font-bold);
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      background: rgba(0, 0, 0, 0.72);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .son-card.is-current::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 2.5px solid var(--item-accent, #ffd100);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+
+    @media (min-width: 600px) {
+      .son-card {
+        flex-basis: 152px;
+      }
     }
 
     .talls-chips {
@@ -1864,7 +1957,7 @@
     .mini-player {
       position: fixed;
       left: 50%;
-      bottom: max(calc(env(safe-area-inset-bottom, 0px) + 4px), 12px);
+      bottom: max(calc(env(safe-area-inset-bottom, 0px) - 10px), 12px);
       width: min(calc(100% - 20px), 520px);
       z-index: 15;
       display: flex;
@@ -1965,8 +2058,34 @@
     body.clip-mode .station-slider-pill { opacity: 0.22; }
     body.clip-mode .territorial-row { visibility: hidden !important; }
 
-    .clip-stage .artwork-wrapper { transform: scale(1); }
-    .clip-stage .artwork-wrapper.is-shrunk { transform: scale(0.88); }
+    .clip-stage .artwork-wrapper {
+      width: min(370px, 90vw);
+      height: auto;
+      aspect-ratio: 16 / 9 !important;
+      border-radius: 16px;
+      transform: scale(1);
+    }
+    .clip-stage .artwork-wrapper.is-shrunk { transform: scale(0.92); }
+    .clip-stage .artwork {
+      aspect-ratio: 16 / 9 !important;
+      object-fit: cover;
+    }
+
+    @media (max-height: 720px) and (orientation: portrait) {
+      .clip-stage .artwork-wrapper {
+        width: min(320px, 86vw) !important;
+        height: auto !important;
+        aspect-ratio: 16 / 9 !important;
+      }
+    }
+
+    @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
+      .clip-stage .artwork-wrapper {
+        width: min(100%, clamp(280px, 42vw, 480px)) !important;
+        height: auto !important;
+        aspect-ratio: 16 / 9 !important;
+      }
+    }
     .clip-stage .clip-tag {
       font-family: var(--font-bold);
       font-size: 11.5px;
@@ -2018,6 +2137,11 @@
       <div class="talls-header">
         <h2>A la carta</h2>
       </div>
+      <div class="sons-section" id="sonsSection" style="display:none;">
+        <h3 class="talls-subhead">Sons del dia</h3>
+        <div class="sons-track" id="sonsTrack"></div>
+      </div>
+      <h3 class="talls-subhead">Últims talls</h3>
       <div class="talls-chips" id="tallsChips">
         <button class="talls-chip" data-emissora="PUC_CR">Catalunya Ràdio</button>
         <button class="talls-chip" data-emissora="PUC_CI">3CatInfo</button>
@@ -5020,6 +5144,8 @@
     const playerSheet = document.getElementById("playerSheet");
     const sheetGrabber = document.getElementById("sheetGrabber");
     const tallsPage = document.getElementById("tallsPage");
+    const sonsSection = document.getElementById("sonsSection");
+    const sonsTrack = document.getElementById("sonsTrack");
     const tallsList = document.getElementById("tallsList");
     const tallsStatus = document.getElementById("tallsStatus");
     const tallsMore = document.getElementById("tallsMore");
@@ -5065,6 +5191,7 @@
     let suppressSheetClick = false;
     let tallsManualChoice = false;
     const tallsState = { emissora: null, pagina: 0, totalPagines: 1, loading: false, items: [], token: 0 };
+    const sonsState = { loaded: false, loading: false, items: [] };
 
     function formatClipTime(sec) {
       const total = Math.max(0, Math.floor(Number(sec) || 0));
@@ -5106,6 +5233,55 @@
     function markCurrentTall() {
       tallsList.querySelectorAll(".tall-item").forEach((el) => {
         el.classList.toggle("is-current", !!currentClip && String(currentClip.id) === el.dataset.id);
+      });
+      if (sonsTrack) {
+        sonsTrack.querySelectorAll(".son-card").forEach((el) => {
+          el.classList.toggle("is-current", !!currentClip && String(currentClip.id) === el.dataset.id);
+        });
+      }
+    }
+
+    async function loadSonsDelDia() {
+      if (sonsState.loaded || sonsState.loading || !sonsTrack || !sonsSection) return;
+      sonsState.loading = true;
+      try {
+        const resp = await fetch("/api/talls?mode=sons");
+        const data = await resp.json();
+        const items = Array.isArray(data.items) ? data.items : [];
+        sonsState.items = items;
+        sonsState.loaded = true;
+        if (!items.length) {
+          sonsSection.style.display = "none";
+          return;
+        }
+        sonsTrack.innerHTML = items.map((it, idx) => {
+          const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
+          const accent = STREAMS[st]?.accent || "#ffd100";
+          return `<button class="son-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
+            <img src="${escapeHtml(it.vertical)}" alt="${escapeHtml(it.titol)}" loading="lazy" />
+            <span class="son-dur">${formatClipTime(it.durada)}</span>
+          </button>`;
+        }).join("");
+        sonsSection.style.display = "block";
+        markCurrentTall();
+      } catch (e) {
+        sonsSection.style.display = "none";
+      } finally {
+        sonsState.loading = false;
+      }
+    }
+
+    if (sonsTrack) {
+      sonsTrack.addEventListener("click", (e) => {
+        const el = e.target.closest(".son-card");
+        if (!el) return;
+        const item = sonsState.items[Number(el.dataset.idx)];
+        if (!item) return;
+        if (currentClip && String(currentClip.id) === String(item.id)) {
+          openSheet();
+          return;
+        }
+        playClip(item, item.emissora || "PUC_CR");
       });
     }
 
@@ -5168,6 +5344,7 @@
     }
 
     function ensureTallsForCurrentStation() {
+      loadSonsDelDia();
       const wanted = STATION_TO_EMISSORA[currentStation] || "PUC_CR";
       if (!tallsState.emissora || (!tallsManualChoice && tallsState.emissora !== wanted)) {
         loadTalls(wanted, true);
@@ -5486,7 +5663,11 @@
 
     // ---------- Caixeta lliscant ----------
     function getSheetTravel() {
-      return window.innerHeight || document.documentElement.clientHeight || 800;
+      return Math.max(
+        window.innerHeight || 0,
+        document.documentElement.clientHeight || 0,
+        playerSheet?.offsetHeight || 0
+      ) || 800;
     }
 
     function setSheetAnimating(on) {
@@ -5599,6 +5780,61 @@
       });
     }
 
+    // Lliscament amb dos dits al trackpad del Mac (roda vertical sobre el reproductor)
+    let wheelDrag = null;
+    let wheelCooldownUntil = 0;
+    playerSheet.addEventListener("wheel", (e) => {
+      if (sheetCollapsed) return;
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || Math.abs(e.deltaY) < 1) return;
+      e.preventDefault();
+      const now = performance.now();
+      if (now < wheelCooldownUntil) return;
+
+      if (!wheelDrag) {
+        if (sheetAnimTimer) { clearTimeout(sheetAnimTimer); sheetAnimTimer = null; }
+        setSheetAnimating(false);
+        playerSheet.classList.add("is-dragging");
+        ensureTallsForCurrentStation();
+        updateMiniPlayer();
+        wheelDrag = {
+          // Accepta tant desplaçament natural de macOS (dos dits avall -> deltaY < 0) com invertit
+          sign: e.deltaY < 0 ? -1 : 1,
+          offset: 0,
+          velocity: 0,
+          lastT: now,
+          timer: null
+        };
+      }
+
+      const dt = Math.max(1, now - wheelDrag.lastT);
+      const deltaPx = e.deltaY * wheelDrag.sign * 1.25;
+      const nextOffset = Math.max(0, wheelDrag.offset + deltaPx);
+      const instVel = (nextOffset - wheelDrag.offset) / dt;
+      wheelDrag.velocity = wheelDrag.velocity * 0.55 + instVel * 0.45;
+      wheelDrag.offset = nextOffset;
+      wheelDrag.lastT = now;
+      setSheetOffset(wheelDrag.offset);
+
+      const travel = getSheetTravel();
+      if (wheelDrag.offset >= travel * 0.28) {
+        if (wheelDrag.timer) clearTimeout(wheelDrag.timer);
+        wheelDrag = null;
+        wheelCooldownUntil = now + 500;
+        animateSheetTo(true);
+        return;
+      }
+
+      if (wheelDrag.timer) clearTimeout(wheelDrag.timer);
+      wheelDrag.timer = setTimeout(() => {
+        if (!wheelDrag) return;
+        const d = wheelDrag;
+        wheelDrag = null;
+        const shouldCollapse = d.offset > travel * 0.14 || (d.velocity > 0.35 && d.offset > 24);
+        if (shouldCollapse) wheelCooldownUntil = performance.now() + 450;
+        animateSheetTo(shouldCollapse);
+      }, 130);
+    }, { passive: false });
+
     window.addEventListener("resize", () => {
       if (sheetCollapsed && !playerSheet.classList.contains("is-animating")) {
         setSheetOffset(getSheetTravel());
@@ -5644,7 +5880,7 @@
 
     // Si el navegador bloqueja l'autoplay fins al primer gest, arrenca al primer toc directament al directe (o reprèn timeshift si n'hi ha)
     const unlockAutoplayOnFirstGesture = () => {
-      if (!autoplayPending || isPlaying) {
+      if (clipMode || !autoplayPending || isPlaying) {
         if (isPlaying) {
           document.removeEventListener("pointerup", unlockAutoplayOnFirstGesture, true);
           document.removeEventListener("touchend", unlockAutoplayOnFirstGesture, true);
