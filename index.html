@@ -2829,12 +2829,25 @@
       transition: background 0.2s ease, transform 0.16s ease, border-color 0.2s ease;
     }
 
+    .clip-controls .controls-row {
+      position: relative;
+    }
+
     .clip-speed-btn {
+      position: absolute;
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
       font-family: var(--font-bold);
-      font-size: 11.5px;
-      min-width: 38px;
+      font-size: 12px;
+      min-width: 40px;
+      height: 30px;
       justify-content: center;
       font-variant-numeric: tabular-nums;
+    }
+
+    .clip-speed-btn:active {
+      transform: translateY(-50%) scale(0.94);
     }
 
     .clip-speed-btn.is-active {
@@ -4256,7 +4269,6 @@
         <div class="time-labels">
           <span class="clip-time" id="clipElapsed">0:00</span>
           <div class="time-actions">
-            <button class="jump-pill clip-speed-btn" id="clipSpeedBtn" title="Velocitat de reproducció" aria-label="Velocitat de reproducció">1×</button>
             <button class="jump-pill clip-desc-btn" id="clipDescBtn" title="Descripció" aria-label="Veure la descripció" aria-pressed="false">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9.5"></circle>
@@ -4314,6 +4326,7 @@
             <text x="26" y="28" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="12.5" text-anchor="middle">15</text>
           </svg>
         </button>
+        <button class="jump-pill clip-speed-btn" id="clipSpeedBtn" title="Velocitat de reproducció" aria-label="Velocitat de reproducció">1×</button>
       </div>
     </div>
   </div>
