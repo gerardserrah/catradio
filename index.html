@@ -440,7 +440,7 @@
     @media (orientation: landscape) and (max-height: 550px) {
       .app-shell {
         max-width: min(94vw, 820px) !important;
-        grid-template-columns: auto min(48vw, 360px) !important;
+        grid-template-columns: clamp(200px, min(62vh, 34vw), 270px) min(48vw, 360px) !important;
         justify-content: center !important;
         column-gap: clamp(24px, 4vw, 44px) !important;
         row-gap: clamp(10px, 2.6vh, 18px) !important;
@@ -451,8 +451,8 @@
       }
 
       .center-stage {
-        width: min(100%, clamp(200px, min(66vh, 36vw), 290px)) !important;
-        max-width: clamp(200px, min(66vh, 36vw), 290px) !important;
+        width: clamp(200px, min(62vh, 34vw), 270px) !important;
+        max-width: clamp(200px, min(62vh, 34vw), 270px) !important;
         justify-self: center !important;
       }
 
