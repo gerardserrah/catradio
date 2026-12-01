@@ -7131,6 +7131,10 @@
       return downloadsList.some((x) => String(x.id) === String(id));
     }
 
+    function getOfflineFileName(id) {
+      return `media_${String(id).replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+    }
+
     function getOfflineCacheKey(id) {
       return `${window.location.origin}/offline-media/${encodeURIComponent(String(id))}`;
     }
@@ -7142,7 +7146,23 @@
       }
     }
 
-    async function getOfflineMediaBlobUrl(id) {
+    async function getOfflineMediaBlobUrl(id, isVideo = false) {
+      // 1. Primer provem OPFS (fitxer real al disc, 0 RAM fins i tot per vídeos d'1+ GB)
+      if (navigator.storage && typeof navigator.storage.getDirectory === "function") {
+        try {
+          const root = await navigator.storage.getDirectory();
+          const dir = await root.getDirectoryHandle("catradio-offline");
+          const fh = await dir.getFileHandle(getOfflineFileName(id));
+          const file = await fh.getFile();
+          if (file && file.size > 0) {
+            const typed = file.slice(0, file.size, isVideo ? "video/mp4" : "audio/mpeg");
+            revokeActiveOfflineBlobUrl();
+            activeOfflineBlobUrl = URL.createObjectURL(typed);
+            return activeOfflineBlobUrl;
+          }
+        } catch (e) {}
+      }
+      // 2. Fallback a Cache API (per descàrregues anteriors)
       if (!("caches" in window)) return null;
       try {
         const cache = await caches.open(OFFLINE_CACHE_NAME);
@@ -7155,6 +7175,103 @@
       } catch (e) {
         return null;
       }
+    }
+
+    function downloadToOpfsViaWorker(url, fileName, onProgress) {
+      let worker = null;
+      let workerUrl = null;
+      let settled = false;
+      const cleanup = () => {
+        if (worker) { try { worker.terminate(); } catch (e) {} worker = null; }
+        if (workerUrl) { try { URL.revokeObjectURL(workerUrl); } catch (e) {} workerUrl = null; }
+      };
+      const workerCode = `
+        let abortCtrl = null;
+        self.onmessage = async (e) => {
+          const msg = e.data || {};
+          if (msg.type === "cancel") {
+            try { abortCtrl && abortCtrl.abort(); } catch (err) {}
+            return;
+          }
+          if (msg.type !== "start") return;
+          let dir = null;
+          let access = null;
+          try {
+            const root = await navigator.storage.getDirectory();
+            dir = await root.getDirectoryHandle("catradio-offline", { create: true });
+            const fh = await dir.getFileHandle(msg.fileName, { create: true });
+            if (typeof fh.createSyncAccessHandle !== "function") {
+              self.postMessage({ type: "unsupported" });
+              return;
+            }
+            access = await fh.createSyncAccessHandle();
+            access.truncate(0);
+            abortCtrl = new AbortController();
+            const resp = await fetch(msg.url, { signal: abortCtrl.signal });
+            if (!resp.ok) throw new Error("HTTP " + resp.status);
+            const total = Number(resp.headers.get("content-length")) || 0;
+            const mime = resp.headers.get("content-type") || "application/octet-stream";
+            const reader = resp.body && resp.body.getReader ? resp.body.getReader() : null;
+            if (!reader) {
+              self.postMessage({ type: "unsupported" });
+              return;
+            }
+            let offset = 0;
+            let lastTs = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              access.write(value, { at: offset });
+              offset += value.byteLength;
+              const now = performance.now();
+              if (now - lastTs > 180) {
+                lastTs = now;
+                const pct = total > 0 ? Math.min(99, Math.round((offset / total) * 100)) : 0;
+                self.postMessage({ type: "progress", received: offset, total, pct });
+              }
+            }
+            access.flush();
+            access.close();
+            access = null;
+            self.postMessage({ type: "done", bytes: offset, mime });
+          } catch (err) {
+            try { if (access) access.close(); } catch (e2) {}
+            try { if (dir && msg.fileName) await dir.removeEntry(msg.fileName); } catch (e2) {}
+            self.postMessage({ type: "error", aborted: err && err.name === "AbortError", message: String(err && err.message || err) });
+          }
+        };
+      `;
+      const promise = new Promise((resolve, reject) => {
+        try {
+          workerUrl = URL.createObjectURL(new Blob([workerCode], { type: "application/javascript" }));
+          worker = new Worker(workerUrl);
+          worker.onmessage = (e) => {
+            const d = e.data || {};
+            if (d.type === "progress") {
+              onProgress?.(d.received, d.total, d.pct);
+            } else if (d.type === "done") {
+              if (!settled) { settled = true; cleanup(); resolve({ bytes: d.bytes, mime: d.mime }); }
+            } else if (d.type === "unsupported") {
+              if (!settled) { settled = true; cleanup(); reject(Object.assign(new Error("OPFS_UNSUPPORTED"), { unsupported: true })); }
+            } else if (d.type === "error") {
+              if (!settled) { settled = true; cleanup(); reject(Object.assign(new Error(d.message || "Error"), { aborted: !!d.aborted })); }
+            }
+          };
+          worker.onerror = (err) => {
+            if (!settled) { settled = true; cleanup(); reject(Object.assign(new Error(err?.message || "Worker error"), { unsupported: true })); }
+          };
+          worker.postMessage({ type: "start", url, fileName });
+        } catch (err) {
+          cleanup();
+          reject(Object.assign(err, { unsupported: true }));
+        }
+      });
+      return {
+        promise,
+        abort: () => {
+          try { worker?.postMessage({ type: "cancel" }); } catch (e) {}
+        }
+      };
     }
 
     let downloadWakeLock = null;
@@ -7348,6 +7465,13 @@
     async function deleteDownloadedClip(id) {
       const idKey = String(id);
       try {
+        if (navigator.storage && typeof navigator.storage.getDirectory === "function") {
+          const root = await navigator.storage.getDirectory();
+          const dir = await root.getDirectoryHandle("catradio-offline");
+          await dir.removeEntry(getOfflineFileName(idKey));
+        }
+      } catch (e) {}
+      try {
         if ("caches" in window) {
           const cache = await caches.open(OFFLINE_CACHE_NAME);
           await cache.delete(getOfflineCacheKey(idKey));
@@ -7382,49 +7506,76 @@
       syncInlineDownloadBtnUI(idKey);
       if (searchState.browseMode === "downloads") updateSearchChrome();
       try {
-        const resp = await fetch(mediaUrl, { signal: controller.signal });
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
-        const total = Number(resp.headers.get("content-length")) || 0;
-        const entry0 = activeDownloads.get(idKey);
-        if (entry0) entry0.total = total;
-        const mime = resp.headers.get("content-type") || (item.isVideo ? "video/mp4" : "audio/mpeg");
-        const cache = await caches.open(OFFLINE_CACHE_NAME);
-        let received = 0;
-        let lastUiTs = 0;
-        let savedSize = total;
+        let savedSize = 0;
+        let usedOpfs = false;
 
-        if (typeof TransformStream === "function" && resp.body) {
-          // Streaming directe al disc (Cache API) sense acumular chunks en RAM (evita OOM en vídeos d'1+ GB a iOS)
-          const progressStream = new TransformStream({
-            transform(chunk, ctrl) {
-              received += chunk.byteLength;
-              const now = performance.now();
-              if (now - lastUiTs > 150) {
-                lastUiTs = now;
-                const pct = total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0;
-                const entry = activeDownloads.get(idKey);
-                if (entry) {
-                  entry.pct = pct;
-                  entry.received = received;
-                }
-                updateClipDownloadBtn();
-                updateActiveDownloadRowUI(idKey);
+        // 1. Escriptura directa a disc bloc a bloc via OPFS Web Worker (0 RAM, aguanta vídeos d'1-2+ GB a iOS)
+        if (navigator.storage && typeof navigator.storage.getDirectory === "function" && typeof Worker === "function") {
+          try {
+            const opfsJob = downloadToOpfsViaWorker(mediaUrl, getOfflineFileName(idKey), (received, total, pct) => {
+              const entry = activeDownloads.get(idKey);
+              if (entry) {
+                entry.pct = pct;
+                entry.received = received;
+                if (total > 0) entry.total = total;
               }
-              ctrl.enqueue(chunk);
-            }
-          });
-          const headers = { "Content-Type": mime };
-          if (total > 0) headers["Content-Length"] = String(total);
-          const streamedResp = new Response(resp.body.pipeThrough(progressStream), {
-            status: 200,
-            headers
-          });
-          await cache.put(getOfflineCacheKey(idKey), streamedResp);
-          savedSize = received || total;
-        } else {
-          // Fallback directe al disc sense retenir el fitxer en un array JS
-          await cache.put(getOfflineCacheKey(idKey), resp);
+              updateClipDownloadBtn();
+              updateActiveDownloadRowUI(idKey);
+            });
+            const entryRef = activeDownloads.get(idKey);
+            if (entryRef) entryRef.controller = { abort: () => opfsJob.abort() };
+            const res = await opfsJob.promise;
+            savedSize = res.bytes || 0;
+            usedOpfs = true;
+          } catch (opfsErr) {
+            if (!opfsErr?.unsupported) throw opfsErr;
+          }
+        }
+
+        // 2. Fallback a Cache API si OPFS no està disponible
+        if (!usedOpfs) {
+          const resp = await fetch(mediaUrl, { signal: controller.signal });
+          if (!resp.ok) throw new Error("HTTP " + resp.status);
+          const total = Number(resp.headers.get("content-length")) || 0;
+          const entry0 = activeDownloads.get(idKey);
+          if (entry0) entry0.total = total;
+          const mime = resp.headers.get("content-type") || (item.isVideo ? "video/mp4" : "audio/mpeg");
+          const cache = await caches.open(OFFLINE_CACHE_NAME);
+          let received = 0;
+          let lastUiTs = 0;
           savedSize = total;
+
+          if (typeof TransformStream === "function" && resp.body) {
+            const progressStream = new TransformStream({
+              transform(chunk, ctrl) {
+                received += chunk.byteLength;
+                const now = performance.now();
+                if (now - lastUiTs > 150) {
+                  lastUiTs = now;
+                  const pct = total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0;
+                  const entry = activeDownloads.get(idKey);
+                  if (entry) {
+                    entry.pct = pct;
+                    entry.received = received;
+                  }
+                  updateClipDownloadBtn();
+                  updateActiveDownloadRowUI(idKey);
+                }
+                ctrl.enqueue(chunk);
+              }
+            });
+            const headers = { "Content-Type": mime };
+            if (total > 0) headers["Content-Length"] = String(total);
+            const streamedResp = new Response(resp.body.pipeThrough(progressStream), {
+              status: 200,
+              headers
+            });
+            await cache.put(getOfflineCacheKey(idKey), streamedResp);
+            savedSize = received || total;
+          } else {
+            await cache.put(getOfflineCacheKey(idKey), resp);
+            savedSize = total;
+          }
         }
 
         downloadsList = [
@@ -8776,7 +8927,7 @@
 
       // Si el tall o vídeo està descarregat en local, el reproduïm directament offline
       if (isClipDownloaded(item.id)) {
-        getOfflineMediaBlobUrl(item.id).then((blobUrl) => {
+        getOfflineMediaBlobUrl(item.id, isVideo).then((blobUrl) => {
           if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
           if (blobUrl) startClipMedia(blobUrl);
           else startFromNetwork();
