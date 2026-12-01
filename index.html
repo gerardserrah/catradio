@@ -1803,10 +1803,14 @@
       filter: blur(calc((1 - var(--back-swipe-p, 0)) * 5.5px));
     }
 
+    .talls-page.is-back-swiping.is-back-settling .talls-back-preview {
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, filter 0.24s ease;
+    }
+
     .talls-back-preview-content {
       max-width: 720px;
       margin: 0 auto;
-      padding: calc(max(calc(env(safe-area-inset-top, 0px) + 7px), 12px) + 56px) 18px 96px;
+      padding: 14px 18px 96px;
     }
 
     .talls-page.is-back-swiping .talls-inner {
@@ -7849,20 +7853,22 @@
     }
     updateDownloadsHeaderIcon();
 
-    function openAllProgramsView() {
+    function openAllProgramsView(skipAnim = false) {
       searchState.open = false;
       searchState.prevBrowseMode = "home";
       searchState.browseMode = "all-programs";
       searchState.selectedProgram = null;
       searchState.programs = [];
-      tallsPage.scrollTop = 0;
+      if (!skipAnim) tallsPage.scrollTop = 0;
       updateSearchChrome();
       loadSuggestedPrograms();
-      animateViewEnter(browseBackBtn, programsHeading);
-      triggerProgramsCascade();
+      if (!skipAnim) {
+        animateViewEnter(browseBackBtn, programsHeading);
+        triggerProgramsCascade();
+      }
     }
 
-    function returnToTallsHome() {
+    function returnToTallsHome(skipAnim = false) {
       searchState.token++;
       searchState.open = false;
       searchState.browseMode = "home";
@@ -7879,7 +7885,9 @@
       } else {
         loadTalls(tallsState.emissora || STATION_TO_EMISSORA[currentStation] || "PUC_CR", true);
       }
-      animateViewEnter(sonsSection, homeProgramsSection, tallsListHeading, tallsChips, tallsList);
+      if (!skipAnim) {
+        animateViewEnter(sonsSection, homeProgramsSection, tallsListHeading, tallsChips, tallsList);
+      }
     }
 
     if (openAllProgramsBtn) {
@@ -7897,14 +7905,18 @@
     }
 
     const tallsBackPreview = document.getElementById("tallsBackPreview");
+    let savedBackScrollTop = 0;
     function captureBackPreviewSnapshot() {
       if (!tallsBackPreview || !tallsPage) return;
       const inner = tallsPage.querySelector(".talls-inner");
       if (!inner) return;
+      savedBackScrollTop = tallsPage.scrollTop || 0;
+      const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
       const clone = inner.cloneNode(true);
       clone.removeAttribute("id");
       clone.className = "talls-back-preview-content";
-      clone.style.transform = `translateY(${-Math.round(tallsPage.scrollTop || 0)}px)`;
+      clone.style.paddingTop = `${headerH + 14}px`;
+      clone.style.transform = `translateY(${-Math.round(savedBackScrollTop)}px)`;
       clone.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
       tallsBackPreview.innerHTML = "";
       tallsBackPreview.appendChild(clone);
@@ -7914,7 +7926,8 @@
       if (tallsBackPreview) tallsBackPreview.innerHTML = "";
     }
 
-    function goBackFromProgramView() {
+    function goBackFromProgramView(fromSwipe = false) {
+      const restoreScroll = fromSwipe ? savedBackScrollTop : 0;
       clearBackPreviewSnapshot();
       if (searchState.open) {
         if (searchState.query && searchState.query.length >= 2) {
@@ -7923,14 +7936,17 @@
           resetSearchQueryOnly(false);
         }
       } else if (searchState.prevBrowseMode === "all-programs") {
-        openAllProgramsView();
+        openAllProgramsView(fromSwipe);
       } else {
-        returnToTallsHome();
+        returnToTallsHome(fromSwipe);
+      }
+      if (fromSwipe && tallsPage) {
+        tallsPage.scrollTop = restoreScroll;
       }
     }
 
     if (programHeroBack) {
-      programHeroBack.addEventListener("click", goBackFromProgramView);
+      programHeroBack.addEventListener("click", () => goBackFromProgramView(false));
     }
 
     // Gest de lliscament lateral des de l'esquerra (estil iOS) per anar enrere dins d'un programa
@@ -7987,32 +8003,33 @@
         const velocity = s.dx / dt;
         const shouldGoBack = s.dx > 68 || (velocity > 0.45 && s.dx > 34);
         if (shouldGoBack && searchState.selectedProgram) {
+          tallsPage.classList.add("is-back-settling");
+          tallsPage.style.setProperty("--back-swipe-p", "1");
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease";
-            tallsInnerEl.style.transform = `translate3d(${Math.round(window.innerWidth * 0.45)}px, 0, 0)`;
-            tallsInnerEl.style.opacity = "0";
+            tallsInnerEl.style.transition = "transform 0.23s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsInnerEl.style.transform = `translate3d(${Math.round(window.innerWidth)}px, 0, 0)`;
           }
           setTimeout(() => {
-            tallsPage.classList.remove("is-back-swiping");
+            if (searchState.selectedProgram) goBackFromProgramView(true);
+            tallsPage.classList.remove("is-back-swiping", "is-back-settling");
             tallsPage.style.removeProperty("--back-swipe-p");
             if (tallsInnerEl) {
               tallsInnerEl.style.transition = "";
               tallsInnerEl.style.transform = "";
-              tallsInnerEl.style.opacity = "";
             }
-            if (searchState.selectedProgram) goBackFromProgramView();
-          }, 170);
+          }, 235);
         } else {
+          tallsPage.classList.add("is-back-settling");
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsInnerEl.style.transition = "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)";
             tallsInnerEl.style.transform = "";
           }
           tallsPage.style.setProperty("--back-swipe-p", "0");
           setTimeout(() => {
-            tallsPage.classList.remove("is-back-swiping");
+            tallsPage.classList.remove("is-back-swiping", "is-back-settling");
             tallsPage.style.removeProperty("--back-swipe-p");
             if (tallsInnerEl) tallsInnerEl.style.transition = "";
-          }, 280);
+          }, 255);
         }
       };
       tallsPage.addEventListener("touchend", finishBackSwipe, { passive: true });
