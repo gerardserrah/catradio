@@ -4,6 +4,7 @@ const DOMINI_TO_EMISSORA = {
   PUCR: "PUC_CR",
   PUCI: "PUC_CI",
   PUCM: "PUC_CM",
+  PUIC: "PUC_ICAT",
   PUICAT: "PUC_ICAT",
   ICAT: "PUC_ICAT"
 };
@@ -55,12 +56,12 @@ function pickSquareCover(images) {
   return (pick(progList) || pick(list) || {}).text || null;
 }
 
-function mapAudioItem(x, fallbackEmissora = "PUC_CR") {
+function mapAudioItem(x, fallbackEmissora = "PUC_CR", forceEmissora = false) {
   const audioPath = x?.audios?.audio?.[0]?.text;
   const images = Array.isArray(x.imatges) ? x.imatges : (x?.imatges?.imatge || []);
   const prog = x?.programes?.programa?.[0] || x?.programes_radio?.[0] || {};
   const domini = String(prog.domini || "").toUpperCase();
-  const emissora = DOMINI_TO_EMISSORA[domini] || fallbackEmissora;
+  const emissora = forceEmissora ? fallbackEmissora : (DOMINI_TO_EMISSORA[domini] || fallbackEmissora);
   return {
     id: x.id,
     titol: x.titol || x.permatitle || "",
@@ -344,7 +345,7 @@ export default async function handler(req, res) {
     const response = await fetch(target, { headers: FETCH_HEADERS });
     const data = await response.json();
     const raw = data?.resposta?.items?.item || [];
-    const items = raw.map((x) => mapAudioItem(x, emissora)).filter((i) => i.mp3);
+    const items = raw.map((x) => mapAudioItem(x, emissora, true)).filter((i) => i.mp3);
 
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");

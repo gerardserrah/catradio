@@ -1824,36 +1824,15 @@
       pointer-events: none;
     }
 
-    .talls-logo.is-station-icon {
-      height: 25px;
-      filter: brightness(0) invert(1);
+    .talls-logo.logo-tall {
+      height: 28px;
     }
 
-    .talls-logo-label {
-      display: none;
-      font-family: var(--font-bold);
-      font-size: 16.5px;
-      letter-spacing: -0.02em;
-      color: #ffffff;
+    .talls-header.is-searching .talls-logo-wrap {
+      animation: none !important;
+      opacity: 0 !important;
+      transform: translateX(-12px);
       pointer-events: none;
-    }
-
-    .talls-logo-wrap.has-label .talls-logo-label {
-      display: inline-block;
-    }
-
-    .talls-logo-dot {
-      display: none;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--home-accent, #ffd100);
-      flex-shrink: 0;
-      pointer-events: none;
-    }
-
-    .talls-logo-wrap.has-dot .talls-logo-dot {
-      display: inline-block;
     }
 
     .talls-search-toggle {
@@ -2610,8 +2589,6 @@
       <div class="talls-header-inner">
         <div class="talls-logo-wrap" id="tallsLogoWrap">
           <img class="talls-logo" id="tallsLogoImg" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
-          <span class="talls-logo-label" id="tallsLogoLabel"></span>
-          <span class="talls-logo-dot" aria-hidden="true"></span>
         </div>
         <button type="button" class="talls-search-toggle" id="tallsSearchToggle" aria-label="Cerca programes o talls">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -5727,10 +5704,10 @@
     let suppressSheetClick = false;
     const HOME_STATIONS = ["PUC_CR", "PUC_CI", "PUC_ICAT", "PUC_CM"];
     const HOME_STATION_THEMES = {
-      PUC_CR: { logo: "/logos/catradio-horizontal.svg", isIcon: false, label: "", dot: false, accent: "#9ca3af", ambient: "transparent", alt: "CatRàdio" },
-      PUC_CI: { logo: "/logos/info.svg", isIcon: true, label: "", dot: true, accent: "#F25400", ambient: "rgba(242, 84, 0, 0.22)", alt: "3CatInfo" },
-      PUC_ICAT: { logo: "/logos/icat.svg", isIcon: true, label: "", dot: true, accent: "#C4162A", ambient: "rgba(196, 22, 42, 0.24)", alt: "iCat" },
-      PUC_CM: { logo: "/logos/catmus.svg", isIcon: true, label: "CatMúsica", dot: true, accent: "#429B2B", ambient: "rgba(66, 155, 43, 0.22)", alt: "Catalunya Música" }
+      PUC_CR: { logo: "/logos/catradio-horizontal.svg", tall: false, accent: "#9ca3af", itemAccent: "#FFD100", ambient: "transparent", alt: "CatRàdio" },
+      PUC_CI: { logo: "/logos/info-home.svg", tall: false, accent: "#F56115", itemAccent: "#F56115", ambient: "rgba(245, 97, 21, 0.22)", alt: "3CatInfo" },
+      PUC_ICAT: { logo: "/logos/icat-home.svg", tall: false, accent: "#C4162A", itemAccent: "#C4162A", ambient: "rgba(196, 22, 42, 0.24)", alt: "iCat" },
+      PUC_CM: { logo: "/logos/catmus-home.svg", tall: true, accent: "#74A337", itemAccent: "#74A337", ambient: "rgba(116, 163, 55, 0.22)", alt: "Catalunya Música" }
     };
     let homeStation = "PUC_CR";
     let tallsManualChoice = false;
@@ -5870,6 +5847,7 @@
 
     function getVisibleHomePrograms() {
       if (homeStation === "PUC_CR") return suggestedProgramsState.items;
+      if (homeStation === "PUC_CI") return [];
       return suggestedProgramsState.items.filter((p) => p.emissora === homeStation);
     }
 
@@ -5941,11 +5919,14 @@
 
     function renderTallsItems(items, append, listSource = tallsState.items) {
       const hideProgramLabel = !!searchState.selectedProgram;
+      const forceStationHomeAccent = !searchState.open && homeStation !== "PUC_CR";
       const html = items.map((it, i) => {
         const idx = append ? listSource.length - items.length + i : i;
-        const em = it.emissora || tallsState.emissora || "PUC_CR";
+        const em = forceStationHomeAccent ? homeStation : (it.emissora || tallsState.emissora || "PUC_CR");
         const st = EMISSORA_INFO[em]?.station || "catradio";
-        const accent = STREAMS[st]?.accent || "#ffd100";
+        const accent = forceStationHomeAccent
+          ? (HOME_STATION_THEMES[homeStation]?.itemAccent || STREAMS[st]?.accent || "#ffd100")
+          : (STREAMS[st]?.accent || "#ffd100");
         const img = it.miniatura || it.imatge || it.quadrada || "";
         return `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
           <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" />` : ""}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
@@ -6114,19 +6095,12 @@
       if (tallsLogoImg) {
         tallsLogoImg.src = cfg.logo;
         tallsLogoImg.alt = cfg.alt;
-        tallsLogoImg.classList.toggle("is-station-icon", !!cfg.isIcon);
+        tallsLogoImg.classList.toggle("logo-tall", !!cfg.tall);
       }
-      if (tallsLogoLabel) {
-        tallsLogoLabel.textContent = cfg.label || "";
-      }
-      if (tallsLogoWrap) {
-        tallsLogoWrap.classList.toggle("has-label", !!cfg.label);
-        tallsLogoWrap.classList.toggle("has-dot", !!cfg.dot);
-        if (swipeDir !== 0) {
-          tallsLogoWrap.classList.remove("logo-swap-left", "logo-swap-right");
-          void tallsLogoWrap.offsetWidth;
-          tallsLogoWrap.classList.add(swipeDir > 0 ? "logo-swap-left" : "logo-swap-right");
-        }
+      if (tallsLogoWrap && swipeDir !== 0) {
+        tallsLogoWrap.classList.remove("logo-swap-left", "logo-swap-right");
+        void tallsLogoWrap.offsetWidth;
+        tallsLogoWrap.classList.add(swipeDir > 0 ? "logo-swap-left" : "logo-swap-right");
       }
     }
 
@@ -6308,6 +6282,9 @@
     }
 
     function openTallsSearch() {
+      if (tallsLogoWrap) {
+        tallsLogoWrap.classList.remove("logo-swap-left", "logo-swap-right");
+      }
       searchState.open = true;
       tallsPage.scrollTop = 0;
       updateSearchChrome();
