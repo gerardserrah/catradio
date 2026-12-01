@@ -40,10 +40,16 @@ function pickImage(images, mida) {
   return (own.find((i) => i.mida === mida) || own[0] || list.find((i) => i.tipologia === "WCR_PROGRAMA" && i.mida === mida) || list[0] || {}).text || null;
 }
 
+function resizeCcmaImg(url, dims) {
+  if (!url || !/^https:\/\/img\.3cat\.cat\/multimedia\//.test(url)) return url;
+  if (/_\d+x\d+\.[a-z]+$/i.test(url)) return url;
+  return url.replace(/(\.[a-z]+)$/i, `_${dims}$1`);
+}
+
 function pickSquareCover(images) {
   const list = Array.isArray(images) ? images : [];
   const podcastImg = list.find((i) => String(i.rel_name || "").toLowerCase() === "img_podcast");
-  if (podcastImg?.text) return podcastImg.text;
+  if (podcastImg?.text) return resizeCcmaImg(podcastImg.text, "300x300");
   const noLogo = (i) => !/logo/i.test(i.titol || "") && !/logo/i.test(i.alt || "") && String(i.rel_name || "").toLowerCase() !== "img_logo";
   const isSq = (i) => /^(\d+)x\1$/.test(i.mida || "");
   const progList = list.filter((i) => !i.tipologia || i.tipologia === "WCR_PROGRAMA");
@@ -53,7 +59,9 @@ function pickSquareCover(images) {
     arr.find((i) => isSq(i) && noLogo(i)) ||
     arr.find((i) => i.mida === "300x300") ||
     arr.find((i) => isSq(i));
-  return (pick(progList) || pick(list) || {}).text || null;
+  const chosen = pick(progList) || pick(list);
+  if (!chosen?.text) return null;
+  return chosen.mida === "1400x1400" ? resizeCcmaImg(chosen.text, "300x300") : chosen.text;
 }
 
 function mapAudioItem(x, fallbackEmissora = "PUC_CR", forceEmissora = false) {
@@ -124,8 +132,9 @@ async function handleSonsDelDia(res) {
     const durStr = s.match(/class="duration"[^>]*>\s*([0-9:]+)/)?.[1] || "";
     const srcsetMatch = s.match(/srcset\s*=\s*"([\s\S]*?)"/)?.[1] || "";
     const verticalFromSet =
-      srcsetMatch.match(/(https:\/\/img\.3cat\.cat\/[^\s,]+_327x479\.[a-z]+)/i)?.[1] ||
       srcsetMatch.match(/(https:\/\/img\.3cat\.cat\/[^\s,]+_300x440\.[a-z]+)/i)?.[1] ||
+      srcsetMatch.match(/(https:\/\/img\.3cat\.cat\/[^\s,]+_294x430\.[a-z]+)/i)?.[1] ||
+      srcsetMatch.match(/(https:\/\/img\.3cat\.cat\/[^\s,]+_327x479\.[a-z]+)/i)?.[1] ||
       srcsetMatch.match(/(https:\/\/img\.3cat\.cat\/[^\s,]+)/i)?.[1];
     const vertical = verticalFromSet || s.match(/src="(https:\/\/img\.3cat\.cat\/[^"]+)"/)?.[1] || null;
     return { id, titol, durada: durationToSeconds(durStr), vertical };
@@ -151,7 +160,7 @@ async function handleSonsDelDia(res) {
     .map((r) => r.value);
 
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "s-maxage=180, stale-while-revalidate=600");
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
   return res.status(200).json({ items });
 }
 
