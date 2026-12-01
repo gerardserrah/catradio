@@ -807,6 +807,7 @@
       justify-content: center;
       transform: scale(1);
       will-change: width, height, transform, box-shadow;
+      cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
       transition:
@@ -2772,6 +2773,7 @@
       background: #000000;
       z-index: 3;
       border-radius: inherit;
+      cursor: default;
     }
 
     body.clip-video-mode .clip-video {
@@ -10014,6 +10016,120 @@
 
     function openSheet() { animateSheetTo(false); }
     function collapseSheet() { animateSheetTo(true); }
+
+    function normalizeProgramMatchName(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function findProgramInList(list, pid, pname) {
+      if (!Array.isArray(list) || !list.length) return null;
+      if (pid) {
+        const byId = list.find((p) => p?.id && String(p.id) === String(pid));
+        if (byId) return byId;
+      }
+      const norm = normalizeProgramMatchName(pname);
+      if (!norm) return null;
+      const exact = list.find((p) => normalizeProgramMatchName(p?.titol) === norm);
+      if (exact) return exact;
+      if (norm.length >= 4) {
+        return list.find((p) => {
+          const t = normalizeProgramMatchName(p?.titol);
+          return t && (t.includes(norm) || norm.includes(t));
+        }) || null;
+      }
+      return null;
+    }
+
+    async function resolvePlayingProgram() {
+      let pid = null;
+      let pname = "";
+      let emissora = STATION_TO_EMISSORA[currentStation] || "PUC_CR";
+      let fallbackImg = "";
+
+      if (clipMode && currentClip) {
+        pid = currentClip.programaId ? String(currentClip.programaId) : null;
+        pname = String(currentClip.programa || "").trim();
+        emissora = currentClip.emissora || emissora;
+        fallbackImg = currentClip.quadrada || currentClip.imatge || currentClip.miniatura || "";
+        const matched = findProgramInList(suggestedProgramsState?.items, pid, pname);
+        if (matched) return matched;
+        if (pid) {
+          return { id: pid, titol: pname || "Programa", imatge: fallbackImg, emissora };
+        }
+      } else {
+        pname = String((programContext && programContext.textContent) || (programTitle && programTitle.textContent) || "").trim();
+        const stationName = STATIONS[currentStation]?.name || "";
+        if (!pname || normalizeProgramMatchName(pname) === normalizeProgramMatchName(stationName)) {
+          return null;
+        }
+        const matched = findProgramInList(suggestedProgramsState?.items, null, pname);
+        if (matched) return matched;
+      }
+
+      if (!pname || pname.length < 2) return null;
+      try {
+        const resp = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(pname)}&pagina=1`);
+        const data = await resp.json();
+        const matchedProg = findProgramInList(data?.programs, pid, pname);
+        if (matchedProg) return matchedProg;
+        if (Array.isArray(data?.items) && data.items.length) {
+          const norm = normalizeProgramMatchName(pname);
+          const itemMatch = data.items.find((it) => it?.programaId && normalizeProgramMatchName(it.programa) === norm)
+            || data.items.find((it) => it?.programaId);
+          if (itemMatch?.programaId) {
+            return {
+              id: String(itemMatch.programaId),
+              titol: itemMatch.programa || pname,
+              imatge: itemMatch.quadrada || itemMatch.imatge || fallbackImg,
+              emissora: itemMatch.emissora || emissora
+            };
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    let openingProgramFromPlayer = false;
+    async function openProgramFromPlayer() {
+      if (openingProgramFromPlayer) return;
+      openingProgramFromPlayer = true;
+      try {
+        const prog = await resolvePlayingProgram();
+        if (!prog) return;
+        if (searchState.open) {
+          searchState.open = false;
+          if (tallsSearchWrap) tallsSearchWrap.classList.remove("is-open");
+          if (tallsSearchInput) tallsSearchInput.value = "";
+        }
+        searchState.prevBrowseMode = "home";
+        searchState.browseMode = "program";
+        searchState.programs = [prog];
+        collapseSheet();
+        loadProgramClips(prog, true);
+      } finally {
+        openingProgramFromPlayer = false;
+      }
+    }
+
+    if (artworkWrapper) {
+      artworkWrapper.addEventListener("click", (e) => {
+        if (clipMode || sheetCollapsed) return;
+        e.stopPropagation();
+        openProgramFromPlayer();
+      });
+    }
+    if (clipArtworkWrapper) {
+      clipArtworkWrapper.addEventListener("click", (e) => {
+        if (!clipMode || clipIsVideo || sheetCollapsed) return;
+        if (e.target.closest("#clipFsBtn, #clipVideo")) return;
+        e.stopPropagation();
+        openProgramFromPlayer();
+      });
+    }
 
     playerSheet.addEventListener("pointerdown", (e) => {
       if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
