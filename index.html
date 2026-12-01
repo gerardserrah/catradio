@@ -2762,6 +2762,23 @@
       color: #fca5a5;
     }
 
+    .tall-dl-progress-track {
+      margin-top: 6px;
+      width: 100%;
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .tall-dl-progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--item-accent, #ffd100);
+      transition: width 0.2s ease;
+    }
+
     .clip-download-btn.is-downloaded {
       background: var(--clip-accent, var(--accent-color)) !important;
       border-color: transparent !important;
@@ -7091,9 +7108,47 @@
       }
     }
 
+    function formatActiveDownloadMeta(entry) {
+      if (!entry) return "Descarregant…";
+      const pctText = entry.pct > 0 ? `${entry.pct}%` : "Iniciant…";
+      if (entry.total > 0) {
+        return `Descarregant ${pctText} · ${formatBytes(entry.received)} / ${formatBytes(entry.total)}`;
+      }
+      if (entry.received > 0) {
+        return `Descarregant · ${formatBytes(entry.received)}`;
+      }
+      return `Descarregant ${pctText}`;
+    }
+
+    function updateActiveDownloadRowUI(idKey) {
+      if (searchState.browseMode !== "downloads" || !tallsList) return;
+      const entry = activeDownloads.get(String(idKey));
+      const row = tallsList.querySelector(`[data-active-dl-id="${CSS.escape(String(idKey))}"]`);
+      if (!entry || !row) return;
+      const metaEl = row.querySelector(".tall-date");
+      const barEl = row.querySelector(".tall-dl-progress-bar");
+      if (metaEl) metaEl.textContent = formatActiveDownloadMeta(entry);
+      if (barEl) barEl.style.width = `${Math.max(2, entry.pct || 0)}%`;
+    }
+
+    function cancelActiveDownload(id) {
+      const idKey = String(id);
+      const active = activeDownloads.get(idKey);
+      if (!active) return;
+      try { active.controller.abort(); } catch (e) {}
+      activeDownloads.delete(idKey);
+      updateDownloadsHeaderIcon();
+      updateClipDownloadBtn();
+      if (searchState.browseMode === "downloads") {
+        if (!downloadsList.length && !activeDownloads.size) returnToTallsHome();
+        else updateSearchChrome();
+      }
+    }
+
     function renderDownloadsList() {
       if (!tallsList) return;
-      if (!downloadsList.length) {
+      const activeArr = [...activeDownloads.entries()];
+      if (!downloadsList.length && !activeArr.length) {
         tallsList.innerHTML = "";
         tallsStatus.style.display = "block";
         tallsStatus.textContent = "No tens cap descàrrega guardada";
@@ -7102,7 +7157,35 @@
       }
       tallsStatus.style.display = "none";
       tallsMore.style.display = "none";
-      const html = downloadsList.map((it, idx) => {
+
+      const activeHtml = activeArr.map(([idKey, entry]) => {
+        const it = entry.item || {};
+        const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
+        const accent = STREAMS[st]?.accent || "#ffd100";
+        const img = it.miniatura || it.imatge || it.quadrada || "";
+        const videoBadge = it.isVideo
+          ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
+          : "";
+        return `<div class="tall-item-row" data-active-dl-id="${escapeHtml(idKey)}" style="--item-accent:${accent}">
+          <div class="tall-item" style="--item-accent:${accent};cursor:default;">
+            <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
+            <div class="tall-text">
+              <div class="tall-prog">${escapeHtml(it.programa || "")}</div>
+              <div class="tall-title">${escapeHtml(it.titol || "")}</div>
+              <div class="tall-date">${escapeHtml(formatActiveDownloadMeta(entry))}</div>
+              <div class="tall-dl-progress-track"><div class="tall-dl-progress-bar" style="width:${Math.max(2, entry.pct || 0)}%"></div></div>
+            </div>
+          </div>
+          <button type="button" class="tall-dl-del tall-dl-cancel" data-cancel-id="${escapeHtml(idKey)}" aria-label="Cancel·la descàrrega">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>`;
+      }).join("");
+
+      const completedHtml = downloadsList.map((it, idx) => {
         const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
         const img = it.miniatura || it.imatge || it.quadrada || "";
@@ -7129,7 +7212,7 @@
           </button>
         </div>`;
       }).join("");
-      tallsList.innerHTML = html;
+      tallsList.innerHTML = activeHtml + completedHtml;
       markCurrentTall();
     }
 
@@ -7167,13 +7250,23 @@
       const idKey = String(item.id);
       if (activeDownloads.has(idKey)) return;
       const controller = new AbortController();
-      activeDownloads.set(idKey, { pct: 0, controller });
+      activeDownloads.set(idKey, {
+        item: Object.assign({}, item),
+        quality: qualityLabel || (item.isVideo ? "Vídeo" : "Àudio"),
+        pct: 0,
+        received: 0,
+        total: 0,
+        controller
+      });
       updateDownloadsHeaderIcon();
       updateClipDownloadBtn();
+      if (searchState.browseMode === "downloads") updateSearchChrome();
       try {
         const resp = await fetch(mediaUrl, { signal: controller.signal });
         if (!resp.ok) throw new Error("HTTP " + resp.status);
         const total = Number(resp.headers.get("content-length")) || 0;
+        const entry0 = activeDownloads.get(idKey);
+        if (entry0) entry0.total = total;
         const mime = resp.headers.get("content-type") || (item.isVideo ? "video/mp4" : "audio/mpeg");
         let blob;
         if (resp.body && typeof resp.body.getReader === "function") {
@@ -7187,12 +7280,16 @@
             chunks.push(value);
             received += value.byteLength;
             const now = performance.now();
-            if (total > 0 && now - lastUiTs > 150) {
+            if (now - lastUiTs > 150) {
               lastUiTs = now;
-              const pct = Math.min(99, Math.round((received / total) * 100));
+              const pct = total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0;
               const entry = activeDownloads.get(idKey);
-              if (entry) entry.pct = pct;
+              if (entry) {
+                entry.pct = pct;
+                entry.received = received;
+              }
               updateClipDownloadBtn();
+              updateActiveDownloadRowUI(idKey);
             }
           }
           blob = new Blob(chunks, { type: mime });
@@ -7901,6 +7998,12 @@
     }, { passive: true });
 
     tallsList.addEventListener("click", (e) => {
+      const cancelBtn = e.target.closest(".tall-dl-cancel");
+      if (cancelBtn) {
+        e.stopPropagation();
+        cancelActiveDownload(cancelBtn.dataset.cancelId);
+        return;
+      }
       const delBtn = e.target.closest(".tall-dl-del");
       if (delBtn) {
         e.stopPropagation();
@@ -7908,7 +8011,7 @@
         return;
       }
       const el = e.target.closest(".tall-item");
-      if (!el) return;
+      if (!el || el.dataset.idx === undefined) return;
       const list = el.dataset.source === "downloads"
         ? downloadsList
         : (isSearchActive() ? searchState.items : tallsState.items);
