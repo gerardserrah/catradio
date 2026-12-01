@@ -2857,6 +2857,23 @@
       transition: width 0.2s ease;
     }
 
+    .tall-thumb-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .tall-thumb-progress > span {
+      display: block;
+      height: 100%;
+      background: var(--item-accent, #ffd100);
+    }
+
     .clip-download-btn.is-downloaded {
       background: var(--clip-accent, var(--accent-color)) !important;
       border-color: transparent !important;
@@ -6885,6 +6902,94 @@
       }
     }
 
+    // Memòria de posició de reproducció per a talls, programes sencers, vídeos i descàrregues
+    const CLIP_PROGRESS_KEY = "catradio_clip_progress_v1";
+    let clipProgressMap = (() => {
+      try {
+        const raw = localStorage.getItem(CLIP_PROGRESS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === "object") ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    })();
+    let pendingClipSeekTo = null;
+    let lastClipProgressSaveTs = 0;
+
+    function persistClipProgressMap() {
+      try {
+        const entries = Object.entries(clipProgressMap);
+        if (entries.length > 200) {
+          entries.sort((a, b) => (b[1]?.u || 0) - (a[1]?.u || 0));
+          clipProgressMap = Object.fromEntries(entries.slice(0, 180));
+        }
+        localStorage.setItem(CLIP_PROGRESS_KEY, JSON.stringify(clipProgressMap));
+      } catch (e) {}
+    }
+
+    function getClipProgress(id) {
+      if (id == null) return null;
+      return clipProgressMap[String(id)] || null;
+    }
+
+    function getThumbProgressHtml(id) {
+      const p = getClipProgress(id);
+      if (!p || p.done || !(p.t >= 5) || !(p.d > 0)) return "";
+      const pct = Math.min(100, Math.max(2, Math.round((p.t / p.d) * 100)));
+      return `<div class="tall-thumb-progress" data-prog-id="${escapeHtml(id)}"><span style="width:${pct}%"></span></div>`;
+    }
+
+    function saveClipProgress(force = false, markDone = false) {
+      if (!clipMode || !currentClip?.id) return;
+      const now = performance.now();
+      if (!force && !markDone && (now - lastClipProgressSaveTs) < 2500) return;
+      const media = getActiveClipMedia();
+      if (!media) return;
+      const idKey = String(currentClip.id);
+      const dur = (isFinite(media.duration) && media.duration > 0) ? media.duration : (currentClip.durada || 0);
+      const pos = markDone ? 0 : (media.currentTime || 0);
+      if (!markDone && pendingClipSeekTo !== null && pos < 3) return;
+      const isNearEnd = markDone || (dur > 20 && (pos >= dur - 8 || (pos / dur) >= 0.97));
+      if (!isNearEnd && pos < 5) return;
+      lastClipProgressSaveTs = now;
+      clipProgressMap[idKey] = {
+        t: isNearEnd ? 0 : Math.floor(pos),
+        d: Math.round(dur),
+        done: isNearEnd,
+        u: Date.now()
+      };
+      persistClipProgressMap();
+      if (tallsList) {
+        const barWrap = tallsList.querySelector(`.tall-thumb-progress[data-prog-id="${CSS.escape(idKey)}"]`);
+        if (barWrap) {
+          if (isNearEnd) barWrap.remove();
+          else if (dur > 0) {
+            const pct = Math.min(100, Math.max(2, Math.round((pos / dur) * 100)));
+            const span = barWrap.querySelector("span");
+            if (span) span.style.width = `${pct}%`;
+          }
+        }
+      }
+    }
+
+    function applyPendingClipSeek(media) {
+      if (pendingClipSeekTo === null || !media || !clipMode) return;
+      const target = pendingClipSeekTo;
+      const dur = isFinite(media.duration) && media.duration > 0 ? media.duration : 0;
+      if (dur > 0 && target >= dur - 5) {
+        pendingClipSeekTo = null;
+        return;
+      }
+      try {
+        media.currentTime = target;
+        if (Math.abs((media.currentTime || 0) - target) < 3) {
+          pendingClipSeekTo = null;
+        }
+        updateClipProgressUI();
+        updateClipPositionState();
+      } catch (e) {}
+    }
+
     function getListDownloadBtnHtml(id) {
       const idKey = String(id);
       const active = activeDownloads.get(idKey);
@@ -6930,7 +7035,7 @@
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
         const itemBtn = `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
-          <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
+          <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
           <div class="tall-text">
             ${hideProgramLabel ? "" : `<div class="tall-prog">${escapeHtml(it.programa)}</div>`}
             <div class="tall-title">${escapeHtml(it.titol)}</div>
@@ -7478,7 +7583,7 @@
         const metaParts = [it.quality, formatBytes(it.bytes)].filter(Boolean).join(" · ");
         return `<div class="tall-item-row">
           <button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" data-source="downloads" style="--item-accent:${accent}">
-            <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
+            <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
             <div class="tall-text">
               <div class="tall-prog">${escapeHtml(it.programa || "")}</div>
               <div class="tall-title">${escapeHtml(it.titol)}</div>
@@ -8863,6 +8968,12 @@
     }
 
     function playClip(item, emissora) {
+      if (clipMode && currentClip && String(currentClip.id) !== String(item.id)) {
+        saveClipProgress(true);
+      }
+      const savedProg = getClipProgress(item.id);
+      pendingClipSeekTo = (savedProg && !savedProg.done && savedProg.t >= 5) ? savedProg.t : null;
+
       const info = EMISSORA_INFO[emissora] || EMISSORA_INFO.PUC_CR;
       const accent = STREAMS[info.station].accent;
       const isVideo = !!item.isVideo;
@@ -9029,6 +9140,8 @@
 
     function stopClipMode(skipPillReset = false) {
       if (!clipMode) return;
+      saveClipProgress(true);
+      pendingClipSeekTo = null;
       exitVideoPiP();
       revokeActiveOfflineBlobUrl();
       resetTranscriptUI();
@@ -9087,14 +9200,14 @@
     }
 
     [clipAudio, clipVideo].filter(Boolean).forEach((el) => {
-      el.addEventListener("playing", () => { if (getActiveClipMedia() !== el) return; setClipLoading(false); updateClipPlayingUI(); updateClipPositionState(); });
+      el.addEventListener("playing", () => { if (getActiveClipMedia() !== el) return; applyPendingClipSeek(el); setClipLoading(false); updateClipPlayingUI(); updateClipPositionState(); });
       el.addEventListener("play", () => { if (getActiveClipMedia() !== el) return; updateClipPlayingUI(); });
-      el.addEventListener("pause", () => { if (getActiveClipMedia() !== el) return; updateClipPlayingUI(); });
-      el.addEventListener("ended", () => { if (getActiveClipMedia() !== el) return; updateClipPlayingUI(); updateClipProgressUI(); });
+      el.addEventListener("pause", () => { if (getActiveClipMedia() !== el) return; saveClipProgress(true); updateClipPlayingUI(); });
+      el.addEventListener("ended", () => { if (getActiveClipMedia() !== el) return; saveClipProgress(true, true); updateClipPlayingUI(); updateClipProgressUI(); });
       el.addEventListener("waiting", () => { if (getActiveClipMedia() !== el || !clipMode) return; setClipLoading(true); });
-      el.addEventListener("canplay", () => { if (getActiveClipMedia() !== el) return; setClipLoading(false); });
-      el.addEventListener("loadedmetadata", () => { if (getActiveClipMedia() !== el) return; updateClipProgressUI(); updateClipPositionState(); });
-      el.addEventListener("timeupdate", () => { if (getActiveClipMedia() !== el || !clipMode) return; updateClipProgressUI(); });
+      el.addEventListener("canplay", () => { if (getActiveClipMedia() !== el) return; applyPendingClipSeek(el); setClipLoading(false); });
+      el.addEventListener("loadedmetadata", () => { if (getActiveClipMedia() !== el) return; applyPendingClipSeek(el); updateClipProgressUI(); updateClipPositionState(); });
+      el.addEventListener("timeupdate", () => { if (getActiveClipMedia() !== el || !clipMode) return; updateClipProgressUI(); saveClipProgress(false); });
       el.addEventListener("error", () => {
         if (getActiveClipMedia() !== el || !clipMode || !el.getAttribute("src")) return;
         setClipLoading(false);
@@ -9103,13 +9216,17 @@
       });
     });
 
-    // Picture-in-Picture automàtic en sortir de la webapp mentre es reprodueix un vídeo
+    // Picture-in-Picture automàtic + desar posició en sortir de la webapp
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden" && clipMode && clipIsVideo && clipVideo && !clipVideo.paused && !clipVideo.ended) {
-        enterVideoPiP();
+      if (document.visibilityState === "hidden") {
+        saveClipProgress(true);
+        if (clipMode && clipIsVideo && clipVideo && !clipVideo.paused && !clipVideo.ended) {
+          enterVideoPiP();
+        }
       }
     });
     window.addEventListener("pagehide", () => {
+      saveClipProgress(true);
       if (clipMode && clipIsVideo && clipVideo && !clipVideo.paused && !clipVideo.ended) {
         enterVideoPiP();
       }
