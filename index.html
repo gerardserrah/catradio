@@ -2136,6 +2136,122 @@
       display: block;
     }
 
+    /* Capçalera estil 3Cat per a pàgina de programa */
+    .program-hero {
+      position: relative;
+      margin: -14px -18px 16px;
+      height: clamp(248px, 35vh, 336px);
+      overflow: hidden;
+      background: #0d0d0d;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    @media (min-width: 720px) {
+      .program-hero {
+        margin: 0 0 18px;
+        border-radius: 18px;
+        height: 316px;
+      }
+    }
+
+    .program-hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .program-hero-bg.is-loaded {
+      opacity: 1;
+    }
+
+    .program-hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(10, 10, 10, 0.38) 0%,
+        rgba(10, 10, 10, 0.06) 34%,
+        rgba(10, 10, 10, 0.56) 68%,
+        #0a0a0a 100%
+      );
+      pointer-events: none;
+    }
+
+    .program-hero-back {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 13px 0 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 12, 12, 0.54);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.2s ease;
+    }
+
+    .program-hero-back:active {
+      transform: scale(0.94);
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .program-hero-brand {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      padding: 0 24px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .program-hero-logo {
+      display: block;
+      max-width: min(74%, 300px);
+      max-height: 98px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.75));
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.34s ease, transform 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .program-hero-logo.is-loaded {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .program-hero-title {
+      margin: 0;
+      font-family: var(--font-bold);
+      font-size: clamp(22px, 6vw, 30px);
+      line-height: 1.12;
+      color: #ffffff;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
+    }
+
     .program-card.is-selected .program-card-art::after {
       content: "";
       position: absolute;
@@ -2998,6 +3114,20 @@
           </svg>
         </button>
         <div class="programs-grid is-strip" id="homeProgramsTrack"></div>
+      </div>
+      <div class="program-hero" id="programHero" style="display:none;">
+        <img class="program-hero-bg" id="programHeroBg" alt="" />
+        <div class="program-hero-scrim" aria-hidden="true"></div>
+        <button type="button" class="program-hero-back" id="programHeroBack" aria-label="Enrere">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span id="programHeroBackLabel">Enrere</span>
+        </button>
+        <div class="program-hero-brand">
+          <img class="program-hero-logo" id="programHeroLogo" alt="" style="display:none;" />
+          <h2 class="program-hero-title" id="programHeroTitle" style="display:none;"></h2>
+        </div>
       </div>
       <h3 class="talls-subhead" id="tallsListHeading">Últims talls</h3>
       <div class="talls-chips" id="programFilterChips" style="display:none;">
@@ -6457,6 +6587,77 @@
       markCurrentTall();
     }
 
+    const programHero = document.getElementById("programHero");
+    const programHeroBg = document.getElementById("programHeroBg");
+    const programHeroLogo = document.getElementById("programHeroLogo");
+    const programHeroTitle = document.getElementById("programHeroTitle");
+    const programHeroBack = document.getElementById("programHeroBack");
+    const programHeroBackLabel = document.getElementById("programHeroBackLabel");
+    const programHeroCache = new Map();
+
+    function renderProgramHero() {
+      if (!programHero) return;
+      const prog = searchState.selectedProgram;
+      if (!prog) {
+        programHero.style.display = "none";
+        return;
+      }
+      programHero.style.display = "flex";
+      if (programHeroBackLabel) {
+        programHeroBackLabel.textContent = searchState.open
+          ? "Cerca"
+          : (searchState.prevBrowseMode === "all-programs" ? "Programes" : "Enrere");
+      }
+      const hero = searchState.programHero;
+      const bgUrl = hero?.banner || "";
+      if (programHeroBg) {
+        if (bgUrl) {
+          if (programHeroBg.getAttribute("src") !== bgUrl) {
+            programHeroBg.classList.remove("is-loaded");
+            programHeroBg.onload = () => programHeroBg.classList.add("is-loaded");
+            programHeroBg.src = bgUrl;
+            if (programHeroBg.complete && programHeroBg.naturalWidth > 0) {
+              programHeroBg.classList.add("is-loaded");
+            }
+          } else {
+            programHeroBg.classList.add("is-loaded");
+          }
+        } else {
+          programHeroBg.classList.remove("is-loaded");
+          programHeroBg.removeAttribute("src");
+        }
+      }
+      const logoUrl = hero?.logo || "";
+      if (programHeroLogo && programHeroTitle) {
+        if (logoUrl) {
+          programHeroTitle.style.display = "none";
+          programHeroLogo.style.display = "block";
+          programHeroLogo.alt = prog.titol || "";
+          if (programHeroLogo.getAttribute("src") !== logoUrl) {
+            programHeroLogo.classList.remove("is-loaded");
+            programHeroLogo.onload = () => programHeroLogo.classList.add("is-loaded");
+            programHeroLogo.onerror = () => {
+              programHeroLogo.style.display = "none";
+              programHeroTitle.textContent = prog.titol || "";
+              programHeroTitle.style.display = "block";
+            };
+            programHeroLogo.src = logoUrl;
+            if (programHeroLogo.complete && programHeroLogo.naturalWidth > 0) {
+              programHeroLogo.classList.add("is-loaded");
+            }
+          } else {
+            programHeroLogo.classList.add("is-loaded");
+          }
+        } else {
+          programHeroLogo.style.display = "none";
+          programHeroLogo.classList.remove("is-loaded");
+          programHeroLogo.removeAttribute("src");
+          programHeroTitle.textContent = prog.titol || "";
+          programHeroTitle.style.display = "block";
+        }
+      }
+    }
+
     function updateProgramFilterChips() {
       if (!programFilterChips) return;
       const prog = searchState.selectedProgram;
@@ -6498,8 +6699,10 @@
         tallsChips.style.display = (isHome && isDefaultHome) ? "flex" : "none";
       }
       updateProgramFilterChips();
+      const showingProgramHero = !!searchState.selectedProgram;
+      renderProgramHero();
       if (browseBackBtn) {
-        const showBack = !open && mode !== "home";
+        const showBack = !open && mode !== "home" && !showingProgramHero;
         browseBackBtn.style.display = showBack ? "inline-flex" : "none";
         if (browseBackLabel) {
           browseBackLabel.textContent = mode === "program" && searchState.prevBrowseMode === "all-programs"
@@ -6514,6 +6717,12 @@
           tallsListHeading.style.display = "block";
           tallsListHeading.textContent = "Últims talls";
         }
+        return;
+      }
+
+      if (showingProgramHero) {
+        if (programsSection) programsSection.style.display = "none";
+        if (tallsListHeading) tallsListHeading.style.display = "none";
         return;
       }
 
@@ -6587,6 +6796,22 @@
     if (browseBackBtn) {
       browseBackBtn.addEventListener("click", () => {
         if (searchState.browseMode === "program" && searchState.prevBrowseMode === "all-programs") {
+          openAllProgramsView();
+        } else {
+          returnToTallsHome();
+        }
+      });
+    }
+
+    if (programHeroBack) {
+      programHeroBack.addEventListener("click", () => {
+        if (searchState.open) {
+          if (searchState.query && searchState.query.length >= 2) {
+            loadSearch(searchState.query, true);
+          } else {
+            resetSearchQueryOnly(false);
+          }
+        } else if (searchState.prevBrowseMode === "all-programs") {
           openAllProgramsView();
         } else {
           returnToTallsHome();
@@ -6694,6 +6919,7 @@
           searchState.programFilter = "auto";
           searchState.programVideoFirst = false;
           searchState.programCategories = { sencers: false, moments: false, videos: false };
+          searchState.programHero = programHeroCache.get(String(program.id)) || null;
         }
         searchState.pagina = 0;
         searchState.totalPagines = 1;
@@ -6702,11 +6928,9 @@
         if (switchingProgram) tallsPage.scrollTop = 0;
       }
       const activeFilter = searchState.programFilter || "auto";
-      const progList = searchState.programs.length ? searchState.programs : [program];
       updateSearchChrome();
-      renderProgramsCards(progList, true);
       if (reset && switchingProgram) {
-        animateViewEnter(browseBackBtn, programsSection, tallsListHeading, programFilterChips);
+        animateViewEnter(programHero, programFilterChips);
       }
       searchState.loading = true;
       tallsStatus.style.display = "block";
@@ -6720,6 +6944,11 @@
         const data = await resp.json();
         if (token !== searchState.token || !isSearchActive()) return;
         const items = Array.isArray(data.items) ? data.items : [];
+        if (data.hero && nextPage === 1) {
+          programHeroCache.set(String(program.id), data.hero);
+          searchState.programHero = data.hero;
+          renderProgramHero();
+        }
         if (data.filter && (activeFilter === "auto" || nextPage === 1)) {
           searchState.programFilter = data.filter;
         }

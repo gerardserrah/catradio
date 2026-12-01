@@ -285,6 +285,68 @@ async function resolveVideoById(id) {
   };
 }
 
+const PROGRAM_HERO_CACHE = new Map();
+const PROGRAM_HERO_TTL_MS = 30 * 60 * 1000;
+
+async function fetchProgramHero(id) {
+  const key = String(id || "").trim();
+  if (!key) return null;
+  const cached = PROGRAM_HERO_CACHE.get(key);
+  if (cached && (Date.now() - cached.ts) < PROGRAM_HERO_TTL_MS) {
+    return cached.data;
+  }
+  try {
+    const r = await fetch(`https://api.3cat.cat/programesradio?id=${encodeURIComponent(key)}`, {
+      headers: FETCH_HEADERS
+    });
+    const j = await r.json();
+    const prog = j?.resposta?.items?.lletra?.[0]?.item?.[0];
+    if (!prog) return null;
+    const imgs = prog?.imatges?.imatge || [];
+    const fallback169 =
+      (imgs.find((i) => i.mida === "1014x570") ||
+        imgs.find((i) => i.mida === "670x378") ||
+        imgs.find((i) => i.mida === "326x184") || {}).text || null;
+    const slug = prog.nombonic || null;
+    let logo = null;
+    let banner = null;
+    let poster = null;
+    if (slug) {
+      try {
+        const html = await fetch(`https://www.3cat.cat/3cat/${encodeURIComponent(slug)}/`, {
+          headers: FETCH_HEADERS
+        }).then((res) => (res.ok ? res.text() : ""));
+        if (html) {
+          const nextMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+          const scan = nextMatch ? nextMatch[1] : html;
+          const imgRegex = /"text":"(https:\/\/img\.3cat\.cat\/[^"]+)"[^}]{0,350}"rel_name":"(img_logo|imatge_169|img_poster)"/g;
+          let m;
+          while ((m = imgRegex.exec(scan)) !== null) {
+            const url = m[1];
+            const rel = m[2];
+            if (rel === "img_logo" && !logo) logo = url;
+            else if (rel === "imatge_169" && !banner) banner = url;
+            else if (rel === "img_poster" && !poster) poster = url;
+            if (logo && banner && poster) break;
+          }
+        }
+      } catch (e) {}
+    }
+    const data = {
+      id: key,
+      titol: prog.titol || "",
+      nombonic: slug,
+      logo: logo || null,
+      banner: banner || fallback169 || poster || null,
+      poster: poster || null
+    };
+    PROGRAM_HERO_CACHE.set(key, { ts: Date.now(), data });
+    return data;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function handleProgramAudios(req, res) {
   const id = String(req.query.id || "").trim();
   const pagina = Math.max(1, Math.min(30, parseInt(req.query.pagina, 10) || 1));
@@ -304,6 +366,7 @@ async function handleProgramAudios(req, res) {
   let sencersData = null;
   let momentsData = null;
   let videosData = null;
+  const heroPromise = pagina === 1 ? fetchProgramHero(id) : Promise.resolve(null);
 
   if (requestedFilter === "auto" && pagina === 1) {
     const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=30&pagina=1`;
@@ -394,6 +457,8 @@ async function handleProgramAudios(req, res) {
     videoFirst = categories.videos && latestVideoTs >= Math.max(latestSencerTs, latestMomentTs);
   }
 
+  const hero = await heroPromise;
+
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
   return res.status(200).json({
@@ -403,6 +468,7 @@ async function handleProgramAudios(req, res) {
     totalPagines: mainData?.resposta?.paginacio?.total_pagines || 1,
     categories,
     videoFirst,
+    hero,
     items
   });
 }
