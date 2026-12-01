@@ -5017,7 +5017,7 @@
       manualPauseRequested = false;
       wasInterruptedExternally = false;
 
-      // Si estem en timeshift o tenim una emissió pausada, preservem l'emissió exacta a reprendre
+      // Si estem en timeshift o tenim una emissió pausada dins d'aquesta sessió, preservem l'emissió exacta a reprendre
       if (isTimeshiftSupported()) {
         if (pendingHourJumpTargetDateMs !== null) {
           // Manté el salt d'hora pendent
@@ -5027,19 +5027,6 @@
           pendingResumeTargetDateMs = pausedAtEmissionMs;
         } else if (currentLagSeconds > 15) {
           pendingResumeTargetDateMs = getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
-        } else {
-          // Si la pàgina s'ha recarregat mentre l'iPhone estava tancat, intentem recuperar de localStorage
-          try {
-            const savedRaw = localStorage.getItem("catradio_timeshift_" + currentStation);
-            if (savedRaw) {
-              const saved = JSON.parse(savedRaw);
-              const liveEmissionMs = getLiveEmissionMs();
-              if (saved?.emissionMs && (liveEmissionMs - saved.emissionMs) < (7100 * 1000) && (liveEmissionMs - saved.emissionMs) > 15000) {
-                pendingResumeTargetDateMs = saved.emissionMs;
-                currentLagSeconds = Math.round((liveEmissionMs - saved.emissionMs) / 1000);
-              }
-            }
-          } catch (e) {}
         }
       }
 
@@ -5156,7 +5143,10 @@
         });
 
         hlsInstance.on(Hls.Events.MANIFEST_PARSED, async () => {
-          if (clipMode) return;
+          if (clipMode) {
+            try { hlsInstance.stopLoad(); } catch (e) {}
+            return;
+          }
           const hasTimeshiftPending = (pendingHourJumpTargetDateMs !== null || pendingResumeTargetDateMs !== null || pausedAtEmissionMs !== null || currentLagSeconds > 15);
           if (!hasTimeshiftPending) {
             seekToLiveEdge();
@@ -5165,11 +5155,17 @@
           }
           try {
             await audio.play();
+            if (clipMode) {
+              try { audio.pause(); } catch (e) {}
+              try { hlsInstance.stopLoad(); } catch (e) {}
+              return;
+            }
             autoplayPending = false;
             setLoading(false);
             setPlayingState(true);
             restorePausedPositionIfNeeded();
           } catch (err) {
+            if (clipMode) return;
             autoplayPending = true;
             setLoading(false);
             setPlayingState(false);
@@ -6088,14 +6084,23 @@
       } catch (e) {}
     }
     const mobileLandscapeQuery = window.matchMedia("(orientation: landscape) and (max-height: 560px)");
+    let videoWasPlayingInFs = false;
+    function resumeVideoIfNeeded() {
+      if (!clipMode || !clipIsVideo || !clipVideo || clipVideo.ended) return;
+      if (clipVideo.paused) {
+        clipVideo.play().catch(() => {});
+      }
+    }
     function syncVideoLandscapeFullscreen(fromOrientationChange = false) {
       const shouldFs = clipMode && clipIsVideo && !sheetCollapsed && mobileLandscapeQuery.matches;
       const wasFs = document.body.classList.contains("video-landscape-fs");
+      const wasPlaying = clipVideo && !clipVideo.paused && !clipVideo.ended;
       document.body.classList.toggle("video-landscape-fs", shouldFs);
       if (clipVideo) {
         clipVideo.controls = shouldFs;
       }
       if (shouldFs && !wasFs && fromOrientationChange && clipVideo) {
+        videoWasPlayingInFs = wasPlaying;
         try {
           if (clipVideo.webkitEnterFullscreen) {
             clipVideo.webkitEnterFullscreen();
@@ -6104,13 +6109,34 @@
           }
         } catch (e) {}
       } else if (!shouldFs && wasFs && clipVideo) {
+        const shouldResume = wasPlaying || videoWasPlayingInFs;
+        videoWasPlayingInFs = false;
         try {
           if (document.fullscreenElement) document.exitFullscreen?.();
           else if (clipVideo.webkitDisplayingFullscreen && clipVideo.webkitExitFullscreen) {
             clipVideo.webkitExitFullscreen();
           }
         } catch (e) {}
+        if (shouldResume) {
+          resumeVideoIfNeeded();
+          setTimeout(resumeVideoIfNeeded, 90);
+          setTimeout(resumeVideoIfNeeded, 260);
+        }
       }
+    }
+    if (clipVideo) {
+      clipVideo.addEventListener("webkitbeginfullscreen", () => {
+        videoWasPlayingInFs = !clipVideo.paused && !clipVideo.ended;
+      });
+      clipVideo.addEventListener("webkitendfullscreen", () => {
+        const shouldResume = videoWasPlayingInFs || (clipMode && clipIsVideo && !clipVideo.ended);
+        videoWasPlayingInFs = false;
+        if (shouldResume) {
+          resumeVideoIfNeeded();
+          setTimeout(resumeVideoIfNeeded, 90);
+          setTimeout(resumeVideoIfNeeded, 260);
+        }
+      });
     }
     const playerSheet = document.getElementById("playerSheet");
     const sheetGrabber = document.getElementById("sheetGrabber");
@@ -7400,6 +7426,7 @@
       if (!clipMode) {
         // Aturem el directe (sense perdre l'estat) i deixem de descarregar segments HLS
         autoplayPending = false;
+        userWantedPlaying = false;
         pausePlayback();
         if (hlsInstance) {
           try { hlsInstance.stopLoad(); } catch (e) {}
@@ -7965,19 +7992,27 @@
       if (!document.hidden) fetchLiveProgramMetadata();
     }, 35000);
 
+    // En obrir l'app de nou, netegem qualsevol estat antic de timeshift perquè el directe arrenqui sempre al punt en directe
+    try {
+      Object.keys(STREAMS).forEach((k) => localStorage.removeItem("catradio_timeshift_" + k));
+    } catch (e) {}
+
     // Intenta reproduir automàticament en entrar a la webapp
     startPlayback(false).then(() => {
       if (isPlaying) autoplayPending = false;
     });
 
-    // Si el navegador bloqueja l'autoplay fins al primer gest, arrenca al primer toc directament al directe (o reprèn timeshift si n'hi ha)
-    const unlockAutoplayOnFirstGesture = () => {
+    // Si el navegador bloqueja l'autoplay fins al primer gest, arrenca al primer toc directament al directe (però MAI si l'usuari toca A la carta o un tall)
+    const unlockAutoplayOnFirstGesture = (e) => {
       if (clipMode || !autoplayPending || isPlaying) {
-        if (isPlaying) {
+        if (isPlaying || clipMode) {
           document.removeEventListener("pointerup", unlockAutoplayOnFirstGesture, true);
           document.removeEventListener("touchend", unlockAutoplayOnFirstGesture, true);
           document.removeEventListener("click", unlockAutoplayOnFirstGesture, true);
         }
+        return;
+      }
+      if (sheetCollapsed || e?.target?.closest("#tallsPage, .mini-player, .sheet-grabber")) {
         return;
       }
       lastAutoplayUnlockMs = Date.now();
@@ -7988,6 +8023,10 @@
       }
       if (audio.src || hlsInstance) {
         audio.play().then(() => {
+          if (clipMode) {
+            try { audio.pause(); } catch (err) {}
+            return;
+          }
           if (hasTimeshiftPending) {
             restorePausedPositionIfNeeded();
           } else {
@@ -8000,10 +8039,10 @@
           document.removeEventListener("touchend", unlockAutoplayOnFirstGesture, true);
           document.removeEventListener("click", unlockAutoplayOnFirstGesture, true);
         }).catch(() => {
-          startPlayback(true);
+          if (!clipMode) startPlayback(true);
         });
       } else {
-        startPlayback(true);
+        if (!clipMode) startPlayback(true);
       }
     };
     document.addEventListener("pointerup", unlockAutoplayOnFirstGesture, true);
