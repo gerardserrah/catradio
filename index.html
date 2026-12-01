@@ -5735,7 +5735,7 @@
     let homeStation = "PUC_CR";
     let tallsManualChoice = false;
     const tallsState = { emissora: null, pagina: 0, totalPagines: 1, loading: false, items: [], token: 0 };
-    const searchState = { open: false, browseMode: "home", prevBrowseMode: "home", query: "", selectedProgram: null, programFilter: "sencers", programs: [], pagina: 0, totalPagines: 1, loading: false, items: [], token: 0, timer: null };
+    const searchState = { open: false, browseMode: "home", prevBrowseMode: "home", query: "", selectedProgram: null, programFilter: "sencers", programHasBoth: false, programs: [], pagina: 0, totalPagines: 1, loading: false, items: [], token: 0, timer: null };
     const suggestedProgramsState = { loaded: false, loading: false, items: [] };
     const sonsState = { loaded: false, loading: false, items: [] };
 
@@ -5964,7 +5964,7 @@
     function updateProgramFilterChips() {
       if (!programFilterChips) return;
       const prog = searchState.selectedProgram;
-      const visible = !!prog;
+      const visible = !!prog && !!searchState.programHasBoth;
       programFilterChips.style.display = visible ? "flex" : "none";
       if (!visible) return;
       const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
@@ -6191,8 +6191,12 @@
       const switchingProgram = !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id);
       if (reset) {
         searchState.selectedProgram = program;
-        if (filterOverride) searchState.programFilter = filterOverride;
-        else if (switchingProgram) searchState.programFilter = "sencers";
+        if (filterOverride) {
+          searchState.programFilter = filterOverride;
+        } else if (switchingProgram) {
+          searchState.programFilter = "sencers";
+          searchState.programHasBoth = false;
+        }
         searchState.pagina = 0;
         searchState.totalPagines = 1;
         searchState.items = [];
@@ -6216,6 +6220,10 @@
         const data = await resp.json();
         if (token !== searchState.token || !isSearchActive()) return;
         const items = Array.isArray(data.items) ? data.items : [];
+        if (typeof data.hasBoth === "boolean") {
+          searchState.programHasBoth = data.hasBoth;
+          updateProgramFilterChips();
+        }
         // Si un programa no té capítols sencers en entrar per primer cop, passem automàticament a Millors moments
         if (reset && nextPage === 1 && items.length === 0 && activeFilter === "sencers" && !filterOverride) {
           searchState.loading = false;

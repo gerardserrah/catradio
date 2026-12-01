@@ -225,12 +225,26 @@ async function handleProgramAudios(req, res) {
   if (filter === "sencers") tipusParam = "&tipus_audio=CRTAPROG";
   else if (filter === "moments") tipusParam = "&tipus_audio=CRTATALL,CRTASEC";
 
-  const resp = await fetch(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=30&pagina=${pagina}`, {
-    headers: FETCH_HEADERS
-  });
-  const data = await resp.json();
-  const raw = data?.resposta?.items?.item || [];
+  const mainUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=30&pagina=${pagina}`;
+  const otherTipus = filter === "sencers" ? "CRTATALL,CRTASEC" : (filter === "moments" ? "CRTAPROG" : null);
+  const probeUrl = (pagina === 1 && otherTipus)
+    ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=${otherTipus}&items_pagina=1&pagina=1`
+    : null;
+
+  const [mainData, probeData] = await Promise.all([
+    fetch(mainUrl, { headers: FETCH_HEADERS }).then((r) => r.json()),
+    probeUrl ? fetch(probeUrl, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null) : Promise.resolve(null)
+  ]);
+
+  const raw = mainData?.resposta?.items?.item || [];
   const items = raw.map((x) => mapAudioItem(x)).filter((i) => i.mp3);
+  const mainTotal = mainData?.resposta?.paginacio?.total_items || items.length;
+  const otherTotal = probeData?.resposta?.paginacio?.total_items || 0;
+
+  let hasBoth = null;
+  if (pagina === 1 && otherTipus) {
+    hasBoth = mainTotal > 0 && otherTotal > 0;
+  }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
@@ -238,7 +252,8 @@ async function handleProgramAudios(req, res) {
     id,
     filter,
     pagina,
-    totalPagines: data?.resposta?.paginacio?.total_pagines || 1,
+    totalPagines: mainData?.resposta?.paginacio?.total_pagines || 1,
+    hasBoth,
     items
   });
 }
