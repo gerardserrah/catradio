@@ -294,23 +294,30 @@ export default async function handler(req, res) {
           )
           .sort((a, b) => b.ts - a.ts);
 
-        const podcastCover = validItems.find((it) => it.rel === "IMG_PODCAST");
-        if (podcastCover) return podcastCover.url;
-
-        const sq1400 = validItems.find((it) => it.mida === "1400X1400" || it.mida === "1500X1500");
+        const sq1400 =
+          validItems.find((it) => it.rel === "IMG_PODCAST" && (it.mida === "1400X1400" || it.mida === "1500X1500")) ||
+          validItems.find((it) => it.mida === "1400X1400" || it.mida === "1500X1500");
         if (sq1400) return sq1400.url;
+
+        const podcastHiRes = validItems.find(
+          (it) => it.rel === "IMG_PODCAST" && it.mida !== "200X200" && it.mida !== "144X144"
+        );
+        if (podcastHiRes) return podcastHiRes.url;
 
         const sq300 = validItems.find(
           (it) =>
             it.mida === "400X400" ||
             it.mida === "314X314" ||
             it.mida === "300X300" ||
-            it.mida === "200X200" ||
-            it.mida === "1:1" ||
-            it.mida === "1X1" ||
-            isDimensionSquare(it.mida)
+            (isDimensionSquare(it.mida) && it.mida !== "200X200" && it.mida !== "144X144")
         );
         if (sq300) return sq300.url;
+
+        const podcastCover = validItems.find((it) => it.rel === "IMG_PODCAST");
+        if (podcastCover) return podcastCover.url;
+
+        const sq200 = validItems.find((it) => it.mida === "200X200" || it.mida === "1:1" || it.mida === "1X1");
+        if (sq200) return sq200.url;
 
         const sq144 = validItems.find((it) => it.mida === "144X144");
         if (sq144) return sq144.url;

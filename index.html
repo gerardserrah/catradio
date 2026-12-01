@@ -5097,18 +5097,31 @@
             ? `A continuació: ${nextHourStr} ${nextTitleClean}`.trim()
             : (isHistorical ? "" : sanitizeProgramTitle(liveChannelData.next || ""));
 
-          const isSameAsLive =
-            !isHistorical ||
-            (effectiveSlot.title && liveChannelData.title && effectiveSlot.title.trim().toLowerCase() === liveChannelData.title.trim().toLowerCase());
+          const liveTitleClean = sanitizeProgramTitle(liveChannelData.programTitle || liveChannelData.title).trim().toLowerCase();
+          const slotTitleClean = sanitizeProgramTitle(effectiveSlot.title || "").trim().toLowerCase();
+          const slotMatchesLive = Boolean(liveTitleClean && slotTitleClean && liveTitleClean === slotTitleClean);
+          const isSameAsLive = !isHistorical || slotMatchesLive;
 
           const rawEffectiveTitle = isSongPresent
             ? formatSongText(songForEmission.title)
             : (isSameAsLive ? (liveChannelData.programTitle || liveChannelData.title || effectiveSlot.title) : effectiveSlot.title);
 
+          const effectiveHost = isSongPresent
+            ? formatSongText(songForEmission.artist || currentProgramName)
+            : ((isSameAsLive
+              ? (liveChannelData.host || (slotMatchesLive ? effectiveSlot.host : ""))
+              : (effectiveSlot.host || "")) || defaultSubtitle);
+
+          const effectiveArtwork = isSongPresent
+            ? (songForEmission.artwork || (slotMatchesLive ? effectiveSlot.artwork : null) || liveChannelData.artwork)
+            : (isSameAsLive
+              ? (liveChannelData.artwork || (slotMatchesLive ? effectiveSlot.artwork : null))
+              : (effectiveSlot.artwork || liveChannelData.artwork));
+
           chosen = {
             title: sanitizeProgramTitle(rawEffectiveTitle),
-            host: isSongPresent ? formatSongText(songForEmission.artist || currentProgramName) : ((isSameAsLive ? (liveChannelData.host || effectiveSlot.host) : (effectiveSlot.host || "")) || defaultSubtitle),
-            artwork: isSongPresent ? (songForEmission.artwork || effectiveSlot.artwork || liveChannelData.artwork) : (isSameAsLive ? (liveChannelData.artwork || effectiveSlot.artwork) : (effectiveSlot.artwork || liveChannelData.artwork)),
+            host: effectiveHost,
+            artwork: effectiveArtwork,
             next: isWithin5Min ? candidateNext : "",
             programContext: isSongPresent ? currentProgramName : ""
           };
@@ -10062,7 +10075,7 @@
         }
       } else {
         pname = String((programContext && programContext.textContent) || (programTitle && programTitle.textContent) || "").trim();
-        const stationName = STATIONS[currentStation]?.name || "";
+        const stationName = STREAMS[currentStation]?.name || "";
         if (!pname || normalizeProgramMatchName(pname) === normalizeProgramMatchName(stationName)) {
           return null;
         }
