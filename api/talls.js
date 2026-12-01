@@ -1,4 +1,4 @@
-// Talls a la carta, Sons del dia, programes suggerits i cercador: proxy de les APIs oficials de 3Cat
+// Talls a la carta, Sons del dia, rànquing de programes (mes-top) i cercador complet (programes sencers + talls)
 const EMISSORES = new Set(["PUC_CR", "PUC_CI", "PUC_ICAT", "PUC_CM"]);
 const DOMINI_TO_EMISSORA = {
   PUCR: "PUC_CR",
@@ -41,7 +41,9 @@ function pickImage(images, mida) {
 
 function pickSquareCover(images) {
   const list = Array.isArray(images) ? images : [];
-  const noLogo = (i) => !/logo/i.test(i.titol || "") && !/logo/i.test(i.alt || "");
+  const podcastImg = list.find((i) => String(i.rel_name || "").toLowerCase() === "img_podcast");
+  if (podcastImg?.text) return podcastImg.text;
+  const noLogo = (i) => !/logo/i.test(i.titol || "") && !/logo/i.test(i.alt || "") && String(i.rel_name || "").toLowerCase() !== "img_logo";
   const isSq = (i) => /^(\d+)x\1$/.test(i.mida || "");
   const progList = list.filter((i) => !i.tipologia || i.tipologia === "WCR_PROGRAMA");
   const pick = (arr) =>
@@ -65,6 +67,7 @@ function mapAudioItem(x, fallbackEmissora = "PUC_CR") {
     entradeta: x.entradeta || "",
     programa: prog.desc || prog.titol || "Catalunya Ràdio",
     programaId: prog.id ? String(prog.id) : null,
+    tipus: x.tipus_audio || "",
     emissora,
     data: parseCcmaDate(x.data_publicacio),
     durada: durationToSeconds(x.durada),
@@ -150,22 +153,45 @@ async function handleSonsDelDia(res) {
   return res.status(200).json({ items });
 }
 
-async function handleSuggestedPrograms(res) {
-  const feeds = [
-    { em: "PUC_CR", n: 80 },
-    { em: "PUC_ICAT", n: 25 },
-    { em: "PUC_CM", n: 20 }
+async function handleProgramsRanking(res) {
+  // 1. Ordre oficial dels més escoltats (https://www.3cat.cat/3cat/mes-top/)
+  const topUrl = "https://api.3cat.cat/programesradio?_format=json&feed=programes-podcasts-3play-app&origen=rankings&items_pagina=50&pagina=1&sdom=img&version=2.0&https=true&master=yes";
+  const extraFeeds = [
+    { em: "PUC_CR", n: 60 },
+    { em: "PUC_ICAT", n: 30 },
+    { em: "PUC_CM", n: 25 }
   ];
-  const results = await Promise.allSettled(
-    feeds.map((f) =>
-      fetch(`https://api.3cat.cat/audios?emissora=${f.em}&tipus_audio=CRTATALL,CRTASEC,CRTAPROG&items_pagina=${f.n}`, {
+
+  const [topRes, ...extraRes] = await Promise.allSettled([
+    fetch(topUrl, { headers: FETCH_HEADERS }).then((r) => r.json()),
+    ...extraFeeds.map((f) =>
+      fetch(`https://api.3cat.cat/audios?emissora=${f.em}&items_pagina=${f.n}`, {
         headers: FETCH_HEADERS
       }).then((r) => r.json()).then((j) => ({ em: f.em, items: j?.resposta?.items?.item || [] }))
     )
-  );
+  ]);
 
   const seen = new Map();
-  for (const r of results) {
+
+  if (topRes.status === "fulfilled") {
+    const topItems = topRes.value?.resposta?.items?.item || [];
+    for (const p of topItems) {
+      if (!p?.id || seen.has(String(p.id))) continue;
+      const imgs = Array.isArray(p.imatges) ? p.imatges : (p?.imatges?.imatge || []);
+      const sq = pickSquareCover(imgs);
+      if (!sq || !p.titol) continue;
+      const domini = String(p.domini || "").toUpperCase();
+      seen.set(String(p.id), {
+        id: String(p.id),
+        titol: p.titol,
+        emissora: DOMINI_TO_EMISSORA[domini] || "PUC_CR",
+        imatge: sq
+      });
+    }
+  }
+
+  // Afegim la resta de programes actius d'emissores a continuació del rànquing
+  for (const r of extraRes) {
     if (r.status !== "fulfilled") continue;
     for (const x of r.value.items) {
       const p = x?.programes?.programa?.[0];
@@ -180,36 +206,27 @@ async function handleSuggestedPrograms(res) {
         emissora: r.value.em,
         imatge: sq
       });
-      if (seen.size >= 18) break;
     }
   }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=1200");
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
   return res.status(200).json({ programs: [...seen.values()] });
 }
 
-async function handleProgramClips(req, res) {
+async function handleProgramAudios(req, res) {
   const id = String(req.query.id || "").trim();
   const pagina = Math.max(1, Math.min(30, parseInt(req.query.pagina, 10) || 1));
   if (!id) return res.status(400).json({ error: "Missing program id" });
 
-  let resp = await fetch(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=30&pagina=${pagina}`, {
+  // Sense filtre de tipus_audio per retornar tant programes sencers (CRTAPROG) com talls (CRTATALL/CRTASEC)
+  const resp = await fetch(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&items_pagina=30&pagina=${pagina}`, {
     headers: FETCH_HEADERS
   });
-  let data = await resp.json();
-  let raw = data?.resposta?.items?.item || [];
-
-  // Si un programa només publica capítols sencers (sense talls separats), mostrem tots els àudios del programa
-  if (pagina === 1 && raw.length === 0) {
-    resp = await fetch(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&items_pagina=30&pagina=${pagina}`, {
-      headers: FETCH_HEADERS
-    });
-    data = await resp.json();
-    raw = data?.resposta?.items?.item || [];
-  }
-
+  const data = await resp.json();
+  const raw = data?.resposta?.items?.item || [];
   const items = raw.map((x) => mapAudioItem(x)).filter((i) => i.mp3);
+
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
   return res.status(200).json({
@@ -228,6 +245,7 @@ async function handleSearch(req, res) {
     return res.status(200).json({ q: "", pagina: 1, totalPagines: 1, programs: [], items: [] });
   }
 
+  // WCR_AUDIO_MM inclou tant programes sencers com talls
   const audioSearchUrl = `https://api.3cat.cat/cercador/tot?_format=json&text=${encodeURIComponent(q)}&tipologia=WCR_AUDIO_MM&items_pagina=25&pagina=${pagina}&version=2.0`;
   const progSearchUrl = `https://api.3cat.cat/cercador/tot?_format=json&text=${encodeURIComponent(q)}&tipologia=WCR_PROGRAMA&items_pagina=12&pagina=1&version=2.0`;
 
@@ -253,26 +271,19 @@ async function handleSearch(req, res) {
   const rawAudios = audioRes?.resposta?.items?.item || [];
   let items = rawAudios.map((x) => mapAudioItem(x)).filter((i) => i.id && i.titol);
 
-  // Si hi ha un programa coincident a la pàgina 1, anteposem els seus últims talls directament a sota
+  // Si hi ha un programa coincident a la pàgina 1, anteposem els seus últims àudios (sencers + talls)
   if (pagina === 1 && programs.length > 0) {
     try {
       const topProg = programs[0];
-      let pResp = await fetch(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(topProg.id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=20&pagina=1`, {
+      const pResp = await fetch(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(topProg.id)}&items_pagina=20&pagina=1`, {
         headers: FETCH_HEADERS
       });
-      let pData = await pResp.json();
-      let pRaw = pData?.resposta?.items?.item || [];
-      if (pRaw.length === 0) {
-        pResp = await fetch(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(topProg.id)}&items_pagina=20&pagina=1`, {
-          headers: FETCH_HEADERS
-        });
-        pData = await pResp.json();
-        pRaw = pData?.resposta?.items?.item || [];
-      }
-      const progClips = pRaw.map((x) => mapAudioItem(x, topProg.emissora)).filter((i) => i.mp3);
-      if (progClips.length > 0) {
-        const seenIds = new Set(progClips.map((c) => String(c.id)));
-        items = progClips.concat(items.filter((c) => !seenIds.has(String(c.id))));
+      const pData = await pResp.json();
+      const pRaw = pData?.resposta?.items?.item || [];
+      const progAudios = pRaw.map((x) => mapAudioItem(x, topProg.emissora)).filter((i) => i.mp3);
+      if (progAudios.length > 0) {
+        const seenIds = new Set(progAudios.map((c) => String(c.id)));
+        items = progAudios.concat(items.filter((c) => !seenIds.has(String(c.id))));
       }
     } catch (e) {}
   }
@@ -292,8 +303,8 @@ async function handleSearch(req, res) {
 export default async function handler(req, res) {
   try {
     if (req.query.mode === "sons") return await handleSonsDelDia(res);
-    if (req.query.mode === "programs") return await handleSuggestedPrograms(res);
-    if (req.query.mode === "program") return await handleProgramClips(req, res);
+    if (req.query.mode === "programs") return await handleProgramsRanking(res);
+    if (req.query.mode === "program") return await handleProgramAudios(req, res);
     if (req.query.mode === "search") return await handleSearch(req, res);
 
     if (req.query.mode === "resolve") {

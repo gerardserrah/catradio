@@ -1767,6 +1767,7 @@
     }
 
     .talls-header-inner {
+      position: relative;
       max-width: 720px;
       margin: 0 auto;
       padding: max(calc(env(safe-area-inset-top, 0px) + 7px), 12px) 18px 10px;
@@ -1782,14 +1783,16 @@
       height: 22px;
       width: auto;
       flex-shrink: 0;
+      opacity: 1;
+      transform: translateX(0);
+      transition: opacity 0.24s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .talls-search-toggle {
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.08);
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
       color: #f3f4f6;
       display: inline-flex;
       align-items: center;
@@ -1797,28 +1800,49 @@
       padding: 0;
       cursor: pointer;
       flex-shrink: 0;
-      transition: background-color 0.2s ease, transform 0.15s ease;
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .talls-search-toggle:active {
-      transform: scale(0.92);
-      background: rgba(255, 255, 255, 0.16);
+      transform: scale(0.88);
+      opacity: 0.7;
     }
 
     .talls-search-bar {
-      display: none;
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 8px;
+      display: flex;
       align-items: center;
       gap: 10px;
-      width: 100%;
+      opacity: 0;
+      transform: translateX(18px) scaleX(0.86);
+      transform-origin: right center;
+      pointer-events: none;
+      transition:
+        opacity 0.26s ease,
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .talls-header.is-searching .talls-logo,
+    .talls-header.is-searching .talls-logo {
+      opacity: 0;
+      transform: translateX(-12px);
+      pointer-events: none;
+    }
+
     .talls-header.is-searching .talls-search-toggle {
-      display: none;
+      opacity: 0;
+      transform: scale(0.75);
+      pointer-events: none;
     }
 
     .talls-header.is-searching .talls-search-bar {
-      display: flex;
+      opacity: 1;
+      transform: translateX(0) scaleX(1);
+      pointer-events: auto;
     }
 
     .talls-search {
@@ -1910,7 +1934,52 @@
 
     .talls-search-cancel:active { opacity: 0.6; }
 
-    /* Programes 1:1 (suggeriments i resultats prioritaris de cerca) */
+    /* Programes 1:1 (carrusel home, graella completa i cerca) */
+    .talls-subhead-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 0 0 10px 0;
+      padding: 0;
+      border: none;
+      background: none;
+      font-family: var(--font-bold);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+      color: #f3f4f6;
+      cursor: pointer;
+    }
+
+    .talls-subhead-btn svg {
+      color: #9ca3af;
+      transition: transform 0.15s ease;
+    }
+
+    .talls-subhead-btn:active { opacity: 0.7; }
+    .talls-subhead-btn:active svg { transform: translateX(2px); }
+
+    .browse-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 0 14px 0;
+      padding: 6px 12px 6px 8px;
+      border-radius: 999px;
+      border: 1px solid #2b2b2b;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f3f4f6;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .browse-back-btn:active { opacity: 0.65; }
+
+    .home-programs-section {
+      margin-bottom: 20px;
+    }
+
     .programs-section {
       margin-bottom: 20px;
     }
@@ -2470,6 +2539,12 @@
       </div>
     </header>
     <div class="talls-inner">
+      <button type="button" class="browse-back-btn" id="browseBackBtn" style="display:none;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+        <span id="browseBackLabel">Enrere</span>
+      </button>
       <div class="programs-section" id="programsSection" style="display:none;">
         <h3 class="talls-subhead" id="programsHeading">Programes suggerits</h3>
         <div class="programs-grid" id="programsGrid"></div>
@@ -2477,6 +2552,15 @@
       <div class="sons-section" id="sonsSection" style="display:none;">
         <h3 class="talls-subhead">Sons del dia</h3>
         <div class="sons-track" id="sonsTrack"></div>
+      </div>
+      <div class="home-programs-section" id="homeProgramsSection" style="display:none;">
+        <button type="button" class="talls-subhead-btn" id="openAllProgramsBtn">
+          <span>Programes</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+        <div class="programs-grid is-strip" id="homeProgramsTrack"></div>
       </div>
       <h3 class="talls-subhead" id="tallsListHeading">Últims talls</h3>
       <div class="talls-chips" id="tallsChips">
@@ -5482,9 +5566,14 @@
     const tallsHeader = document.getElementById("tallsHeader");
     const tallsSearchToggle = document.getElementById("tallsSearchToggle");
     const tallsSearchCancel = document.getElementById("tallsSearchCancel");
+    const browseBackBtn = document.getElementById("browseBackBtn");
+    const browseBackLabel = document.getElementById("browseBackLabel");
     const programsSection = document.getElementById("programsSection");
     const programsHeading = document.getElementById("programsHeading");
     const programsGrid = document.getElementById("programsGrid");
+    const homeProgramsSection = document.getElementById("homeProgramsSection");
+    const homeProgramsTrack = document.getElementById("homeProgramsTrack");
+    const openAllProgramsBtn = document.getElementById("openAllProgramsBtn");
     const sonsSection = document.getElementById("sonsSection");
     const sonsTrack = document.getElementById("sonsTrack");
     const tallsSearchBox = document.getElementById("tallsSearchBox");
@@ -5536,7 +5625,7 @@
     let suppressSheetClick = false;
     let tallsManualChoice = false;
     const tallsState = { emissora: null, pagina: 0, totalPagines: 1, loading: false, items: [], token: 0 };
-    const searchState = { open: false, query: "", selectedProgram: null, programs: [], pagina: 0, totalPagines: 1, loading: false, items: [], token: 0, timer: null };
+    const searchState = { open: false, browseMode: "home", prevBrowseMode: "home", query: "", selectedProgram: null, programs: [], pagina: 0, totalPagines: 1, loading: false, items: [], token: 0, timer: null };
     const suggestedProgramsState = { loaded: false, loading: false, items: [] };
     const sonsState = { loaded: false, loading: false, items: [] };
 
@@ -5642,11 +5731,34 @@
     }
 
     function isSearchActive() {
-      return searchState.open;
+      return searchState.open || searchState.browseMode !== "home";
     }
 
     function hasSearchQueryOrProgram() {
       return searchState.selectedProgram !== null || searchState.query.trim().length >= 2;
+    }
+
+    function buildProgramCardsHtml(programs, selectedId = null) {
+      return programs.map((p, idx) => {
+        const st = EMISSORA_INFO[p.emissora]?.station || "catradio";
+        const accent = STREAMS[st]?.accent || "#ffd100";
+        const isSel = selectedId && selectedId === String(p.id);
+        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent}">
+          <div class="program-card-art"><img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" /></div>
+          <div class="program-card-title">${escapeHtml(p.titol)}</div>
+        </button>`;
+      }).join("");
+    }
+
+    function renderHomeProgramsStrip() {
+      if (!homeProgramsSection || !homeProgramsTrack) return;
+      const list = suggestedProgramsState.items.slice(0, 16);
+      if (!list.length) {
+        homeProgramsSection.style.display = "none";
+        return;
+      }
+      homeProgramsTrack.innerHTML = buildProgramCardsHtml(list);
+      homeProgramsSection.style.display = (!searchState.open && searchState.browseMode === "home") ? "block" : "none";
     }
 
     function renderProgramsCards(programs, isStrip) {
@@ -5658,21 +5770,17 @@
       }
       programsGrid.classList.toggle("is-strip", !!isStrip);
       const selectedId = searchState.selectedProgram?.id ? String(searchState.selectedProgram.id) : null;
-      programsGrid.innerHTML = programs.map((p, idx) => {
-        const st = EMISSORA_INFO[p.emissora]?.station || "catradio";
-        const accent = STREAMS[st]?.accent || "#ffd100";
-        const isSel = selectedId && selectedId === String(p.id);
-        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent}">
-          <div class="program-card-art"><img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" /></div>
-          <div class="program-card-title">${escapeHtml(p.titol)}</div>
-        </button>`;
-      }).join("");
+      programsGrid.innerHTML = buildProgramCardsHtml(programs, selectedId);
       programsSection.style.display = "block";
     }
 
     async function loadSuggestedPrograms() {
       if (suggestedProgramsState.loaded || suggestedProgramsState.loading) {
-        if (searchState.open && !hasSearchQueryOrProgram()) {
+        renderHomeProgramsStrip();
+        if (searchState.browseMode === "all-programs" && !searchState.open) {
+          if (programsHeading) programsHeading.textContent = "Tots els programes";
+          renderProgramsCards(suggestedProgramsState.items, false);
+        } else if (searchState.open && !hasSearchQueryOrProgram()) {
           if (programsHeading) programsHeading.textContent = "Programes suggerits";
           renderProgramsCards(suggestedProgramsState.items, false);
         }
@@ -5684,7 +5792,11 @@
         const data = await r.json();
         suggestedProgramsState.items = Array.isArray(data.programs) ? data.programs : [];
         suggestedProgramsState.loaded = true;
-        if (searchState.open && !hasSearchQueryOrProgram()) {
+        renderHomeProgramsStrip();
+        if (searchState.browseMode === "all-programs" && !searchState.open) {
+          if (programsHeading) programsHeading.textContent = "Tots els programes";
+          renderProgramsCards(suggestedProgramsState.items, false);
+        } else if (searchState.open && !hasSearchQueryOrProgram()) {
           if (programsHeading) programsHeading.textContent = "Programes suggerits";
           renderProgramsCards(suggestedProgramsState.items, false);
         }
@@ -5717,15 +5829,30 @@
 
     function updateSearchChrome() {
       const open = searchState.open;
+      const mode = searchState.browseMode;
+      const isHome = !open && mode === "home";
       const hasResults = hasSearchQueryOrProgram();
       if (tallsHeader) tallsHeader.classList.toggle("is-searching", open);
       if (sonsSection) {
-        sonsSection.style.display = (!open && sonsState.items.length) ? "block" : "none";
+        sonsSection.style.display = (isHome && sonsState.items.length) ? "block" : "none";
+      }
+      if (homeProgramsSection) {
+        homeProgramsSection.style.display = (isHome && suggestedProgramsState.items.length) ? "block" : "none";
       }
       if (tallsChips) {
-        tallsChips.style.display = open ? "none" : "flex";
+        tallsChips.style.display = isHome ? "flex" : "none";
       }
-      if (!open) {
+      if (browseBackBtn) {
+        const showBack = !open && mode !== "home";
+        browseBackBtn.style.display = showBack ? "inline-flex" : "none";
+        if (browseBackLabel) {
+          browseBackLabel.textContent = mode === "program" && searchState.prevBrowseMode === "all-programs"
+            ? "Programes"
+            : "Enrere";
+        }
+      }
+
+      if (isHome) {
         if (programsSection) programsSection.style.display = "none";
         if (tallsListHeading) {
           tallsListHeading.style.display = "block";
@@ -5733,7 +5860,19 @@
         }
         return;
       }
-      if (!hasResults) {
+
+      if (!open && mode === "all-programs") {
+        if (programsHeading) programsHeading.textContent = "Programes";
+        renderProgramsCards(suggestedProgramsState.items, false);
+        if (tallsListHeading) tallsListHeading.style.display = "none";
+        tallsList.innerHTML = "";
+        tallsStatus.style.display = suggestedProgramsState.loading ? "block" : "none";
+        tallsStatus.textContent = suggestedProgramsState.loading ? "Carregant programes…" : "";
+        tallsMore.style.display = "none";
+        return;
+      }
+
+      if (open && !hasResults) {
         if (programsHeading) programsHeading.textContent = "Programes suggerits";
         renderProgramsCards(suggestedProgramsState.items, false);
         if (tallsListHeading) tallsListHeading.style.display = "none";
@@ -5746,10 +5885,67 @@
         if (tallsListHeading) {
           tallsListHeading.style.display = "block";
           tallsListHeading.textContent = searchState.selectedProgram
-            ? `Talls de ${searchState.selectedProgram.titol}`
-            : "Talls";
+            ? searchState.selectedProgram.titol
+            : "Programes i talls";
         }
       }
+    }
+
+    function openAllProgramsView() {
+      searchState.open = false;
+      searchState.prevBrowseMode = "home";
+      searchState.browseMode = "all-programs";
+      searchState.selectedProgram = null;
+      searchState.programs = [];
+      tallsPage.scrollTop = 0;
+      updateSearchChrome();
+      loadSuggestedPrograms();
+    }
+
+    function returnToTallsHome() {
+      searchState.token++;
+      searchState.open = false;
+      searchState.browseMode = "home";
+      searchState.prevBrowseMode = "home";
+      searchState.selectedProgram = null;
+      searchState.programs = [];
+      searchState.items = [];
+      searchState.loading = false;
+      updateSearchChrome();
+      if (tallsState.items.length) {
+        renderTallsItems(tallsState.items, false, tallsState.items);
+        tallsStatus.style.display = "none";
+        tallsMore.style.display = tallsState.pagina < tallsState.totalPagines ? "block" : "none";
+      } else {
+        loadTalls(tallsState.emissora || STATION_TO_EMISSORA[currentStation] || "PUC_CR", true);
+      }
+    }
+
+    if (openAllProgramsBtn) {
+      openAllProgramsBtn.addEventListener("click", openAllProgramsView);
+    }
+
+    if (browseBackBtn) {
+      browseBackBtn.addEventListener("click", () => {
+        if (searchState.browseMode === "program" && searchState.prevBrowseMode === "all-programs") {
+          openAllProgramsView();
+        } else {
+          returnToTallsHome();
+        }
+      });
+    }
+
+    if (homeProgramsTrack) {
+      homeProgramsTrack.addEventListener("click", (e) => {
+        const card = e.target.closest(".program-card");
+        if (!card) return;
+        const prog = suggestedProgramsState.items[Number(card.dataset.idx)];
+        if (!prog) return;
+        searchState.prevBrowseMode = "home";
+        searchState.browseMode = "program";
+        searchState.programs = [prog];
+        loadProgramClips(prog, true);
+      });
     }
 
     async function loadProgramClips(program, reset = true) {
@@ -5775,17 +5971,17 @@
         const nextPage = searchState.pagina + 1;
         const resp = await fetch(`/api/talls?mode=program&id=${encodeURIComponent(program.id)}&pagina=${nextPage}`);
         const data = await resp.json();
-        if (token !== searchState.token || !searchState.open) return;
+        if (token !== searchState.token || !isSearchActive()) return;
         const items = Array.isArray(data.items) ? data.items : [];
         searchState.pagina = nextPage;
         searchState.totalPagines = data.totalPagines || 1;
         searchState.items = searchState.items.concat(items);
         renderTallsItems(items, !reset, searchState.items);
         tallsStatus.style.display = searchState.items.length ? "none" : "block";
-        tallsStatus.textContent = searchState.items.length ? "" : "No hi ha talls disponibles d'aquest programa";
+        tallsStatus.textContent = searchState.items.length ? "" : "No hi ha àudios disponibles d'aquest programa";
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
       } catch (e) {
-        if (token !== searchState.token || !searchState.open) return;
+        if (token !== searchState.token || !isSearchActive()) return;
         tallsStatus.style.display = "block";
         tallsStatus.textContent = "No s'han pogut carregar els talls";
       } finally {
@@ -5876,6 +6072,8 @@
       }
       searchState.token++;
       searchState.open = false;
+      searchState.browseMode = "home";
+      searchState.prevBrowseMode = "home";
       searchState.query = "";
       searchState.selectedProgram = null;
       searchState.programs = [];
@@ -5910,13 +6108,20 @@
       programsGrid.addEventListener("click", (e) => {
         const card = e.target.closest(".program-card");
         if (!card) return;
-        const source = hasSearchQueryOrProgram()
-          ? (searchState.programs.length ? searchState.programs : (searchState.selectedProgram ? [searchState.selectedProgram] : []))
-          : suggestedProgramsState.items;
+        const inAllPrograms = !searchState.open && searchState.browseMode === "all-programs";
+        const source = inAllPrograms
+          ? suggestedProgramsState.items
+          : (hasSearchQueryOrProgram()
+            ? (searchState.programs.length ? searchState.programs : (searchState.selectedProgram ? [searchState.selectedProgram] : []))
+            : suggestedProgramsState.items);
         const prog = source[Number(card.dataset.idx)];
         if (!prog) return;
         if (tallsSearchInput) tallsSearchInput.blur();
-        if (!searchState.programs.length) {
+        if (inAllPrograms) {
+          searchState.prevBrowseMode = "all-programs";
+          searchState.browseMode = "program";
+          searchState.programs = [prog];
+        } else if (!searchState.programs.length) {
           searchState.programs = [prog];
         }
         loadProgramClips(prog, true);
@@ -6006,6 +6211,7 @@
 
     function ensureTallsForCurrentStation() {
       loadSonsDelDia();
+      loadSuggestedPrograms();
       const wanted = STATION_TO_EMISSORA[currentStation] || "PUC_CR";
       if (!tallsState.emissora || (!tallsManualChoice && tallsState.emissora !== wanted)) {
         loadTalls(wanted, true);
