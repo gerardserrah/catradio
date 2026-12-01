@@ -610,9 +610,99 @@ function parseSearchDateQuery(rawQuery) {
   return null;
 }
 
+function parseIsoYmd(str) {
+  const m = String(str || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return dt;
+}
+
+function formatDdMmYyyyUtc(dt) {
+  const pad2 = (n) => String(n).padStart(2, "0");
+  return `${pad2(dt.getUTCDate())}/${pad2(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}`;
+}
+
 async function handleSearch(req, res) {
   const q = String(req.query.q || "").trim();
+  const fromParam = String(req.query.from || "").trim();
+  const toParam = String(req.query.to || "").trim();
   const pagina = Math.max(1, Math.min(30, parseInt(req.query.pagina, 10) || 1));
+
+  // Cerca per rang de dates (from / to en format YYYY-MM-DD), sola o combinada amb text q
+  const fromDt = parseIsoYmd(fromParam);
+  const toDt = parseIsoYmd(toParam) || fromDt;
+  if (fromDt || toDt) {
+    let startDt = fromDt || toDt;
+    let endDt = toDt || fromDt;
+    if (startDt.getTime() > endDt.getTime()) {
+      const tmp = startDt; startDt = endDt; endDt = tmp;
+    }
+    const dayStrings = [];
+    const cursor = new Date(endDt.getTime());
+    while (cursor.getTime() >= startDt.getTime() && dayStrings.length < 31) {
+      dayStrings.push(formatDdMmYyyyUtc(cursor));
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+
+    const normQ = q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const matchesQ = (item) => {
+      if (!normQ) return true;
+      const hay = `${item.titol || ""} ${item.programa || ""} ${item.entradeta || ""}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+      return hay.includes(normQ);
+    };
+
+    let items = [];
+    let totalPagines = 1;
+    if (dayStrings.length === 1) {
+      const url = `https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(dayStrings[0])}&items_pagina=30&pagina=${pagina}`;
+      const r = await fetch(url, { headers: FETCH_HEADERS }).then((x) => x.json()).catch(() => null);
+      const raw = r?.resposta?.items?.item || [];
+      items = raw.map((x) => mapAudioItem(x)).filter((i) => i.mp3 && matchesQ(i));
+      totalPagines = r?.resposta?.paginacio?.total_pagines || 1;
+    } else {
+      // Paginem el rang en blocs de 4 dies en paral·lel (del més recent al més antic)
+      const DAYS_PER_PAGE = 4;
+      totalPagines = Math.max(1, Math.ceil(dayStrings.length / DAYS_PER_PAGE));
+      const slice = dayStrings.slice((pagina - 1) * DAYS_PER_PAGE, pagina * DAYS_PER_PAGE);
+      const results = await Promise.all(
+        slice.map((ds) =>
+          fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(ds)}&items_pagina=30&pagina=1`, {
+            headers: FETCH_HEADERS
+          }).then((x) => x.json()).catch(() => null)
+        )
+      );
+      const seenIds = new Set();
+      for (const r of results) {
+        const raw = r?.resposta?.items?.item || [];
+        for (const x of raw) {
+          const mapped = mapAudioItem(x);
+          if (!mapped.mp3 || seenIds.has(String(mapped.id)) || !matchesQ(mapped)) continue;
+          seenIds.add(String(mapped.id));
+          items.push(mapped);
+        }
+      }
+      items.sort((a, b) => String(b.data || "").localeCompare(String(a.data || "")));
+    }
+
+    const fromLabel = formatDdMmYyyyUtc(startDt);
+    const toLabel = formatDdMmYyyyUtc(endDt);
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
+    return res.status(200).json({
+      q,
+      date: fromLabel === toLabel ? fromLabel : `${fromLabel} – ${toLabel}`,
+      pagina,
+      totalPagines,
+      programs: [],
+      items
+    });
+  }
+
   if (!q) {
     res.setHeader("Access-Control-Allow-Origin", "*");
     return res.status(200).json({ q: "", pagina: 1, totalPagines: 1, programs: [], items: [] });

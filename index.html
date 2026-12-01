@@ -3050,6 +3050,113 @@
       cursor: pointer;
     }
 
+    .talls-date-btn {
+      width: 36px;
+      height: 36px;
+      flex: 0 0 36px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.1);
+      color: #e5e7eb;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+    }
+
+    .talls-date-btn:active {
+      transform: scale(0.92);
+    }
+
+    .talls-date-btn.is-active {
+      background: var(--home-accent, #ffd100);
+      border-color: transparent;
+      color: #0a0a0a;
+    }
+
+    .date-presets {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .date-preset-chip {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e5e7eb;
+      font-family: var(--font-bold);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, transform 0.14s ease;
+    }
+
+    .date-preset-chip:active {
+      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .date-inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .date-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .date-field label {
+      font-size: 11.5px;
+      color: #9ca3af;
+      font-family: var(--font-bold);
+      letter-spacing: 0.02em;
+    }
+
+    .date-field input[type="date"] {
+      width: 100%;
+      height: 40px;
+      padding: 0 10px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: 14px;
+      color-scheme: dark;
+      outline: none;
+    }
+
+    .date-field input[type="date"]:focus {
+      border-color: rgba(255, 255, 255, 0.36);
+    }
+
+    .date-modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .date-modal-apply {
+      width: 100%;
+      height: 42px;
+      border-radius: 12px;
+      border: none;
+      background: #ffd100;
+      color: #0a0a0a;
+      font-family: var(--font-bold);
+      font-size: 14px;
+      cursor: pointer;
+    }
+
     .clip-fs-btn {
       display: none;
       position: absolute;
@@ -3477,6 +3584,14 @@
             <input type="search" id="tallsSearchInput" placeholder="Cerca programes, talls o dates…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Cerca programes, talls o dates" />
             <button type="button" class="talls-search-clear" id="tallsSearchClear" aria-label="Esborra la cerca">×</button>
           </div>
+          <button type="button" class="talls-date-btn" id="tallsDateBtn" aria-label="Filtra per rang de dates">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2.5"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </button>
           <button type="button" class="talls-search-cancel" id="tallsSearchCancel">Cancel·la</button>
         </div>
       </div>
@@ -3785,6 +3900,33 @@
       <p class="dl-modal-sub" id="dlModalSub"></p>
       <div class="dl-modal-options" id="dlModalOptions"></div>
       <button type="button" class="dl-modal-cancel" id="dlModalCancel">Cancel·la</button>
+    </div>
+  </div>
+
+  <!-- Selector de rang de dates per al cercador -->
+  <div class="dl-modal-backdrop" id="dateRangeModal" aria-hidden="true">
+    <div class="dl-modal-card" role="dialog" aria-modal="true" aria-labelledby="dateModalTitle">
+      <h3 class="dl-modal-title" id="dateModalTitle">Cerca per dates</h3>
+      <p class="dl-modal-sub">Tria un dia concret o un rang de dates</p>
+      <div class="date-presets" id="datePresets">
+        <button type="button" class="date-preset-chip" data-preset="today">Avui</button>
+        <button type="button" class="date-preset-chip" data-preset="yesterday">Ahir</button>
+        <button type="button" class="date-preset-chip" data-preset="week">Últims 7 dies</button>
+      </div>
+      <div class="date-inputs-grid">
+        <div class="date-field">
+          <label for="dateRangeFrom">Des de</label>
+          <input type="date" id="dateRangeFrom" />
+        </div>
+        <div class="date-field">
+          <label for="dateRangeTo">Fins a</label>
+          <input type="date" id="dateRangeTo" />
+        </div>
+      </div>
+      <div class="date-modal-actions">
+        <button type="button" class="dl-modal-cancel" id="dateRangeClear">Esborra</button>
+        <button type="button" class="date-modal-apply" id="dateRangeApply">Aplica</button>
+      </div>
     </div>
   </div>
 
@@ -6873,7 +7015,7 @@
     }
 
     function hasSearchQueryOrProgram() {
-      return searchState.selectedProgram !== null || searchState.query.trim().length >= 2;
+      return searchState.selectedProgram !== null || searchState.query.trim().length >= 2 || !!(searchState.dateFrom || searchState.dateTo);
     }
 
     function animateViewEnter(...els) {
@@ -8450,9 +8592,98 @@
       });
     }
 
+    const tallsDateBtn = document.getElementById("tallsDateBtn");
+    const dateRangeModal = document.getElementById("dateRangeModal");
+    const dateRangeFrom = document.getElementById("dateRangeFrom");
+    const dateRangeTo = document.getElementById("dateRangeTo");
+    const dateRangeClear = document.getElementById("dateRangeClear");
+    const dateRangeApply = document.getElementById("dateRangeApply");
+    const datePresets = document.getElementById("datePresets");
+
+    function toLocalIsoDate(dt) {
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const d = String(dt.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function updateDateBtnState() {
+      if (!tallsDateBtn) return;
+      tallsDateBtn.classList.toggle("is-active", !!(searchState.dateFrom || searchState.dateTo));
+    }
+
+    function openDateRangeModal() {
+      if (!dateRangeModal) return;
+      if (tallsSearchInput) tallsSearchInput.blur();
+      const todayIso = toLocalIsoDate(new Date());
+      if (dateRangeFrom) {
+        dateRangeFrom.max = todayIso;
+        dateRangeFrom.value = searchState.dateFrom || todayIso;
+      }
+      if (dateRangeTo) {
+        dateRangeTo.max = todayIso;
+        dateRangeTo.value = searchState.dateTo || searchState.dateFrom || todayIso;
+      }
+      dateRangeModal.classList.add("is-open");
+      dateRangeModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeDateRangeModal() {
+      if (!dateRangeModal) return;
+      dateRangeModal.classList.remove("is-open");
+      dateRangeModal.setAttribute("aria-hidden", "true");
+    }
+
+    function applyDateRange(fromIso, toIso) {
+      searchState.dateFrom = fromIso || "";
+      searchState.dateTo = toIso || fromIso || "";
+      updateDateBtnState();
+      closeDateRangeModal();
+      const q = (tallsSearchInput?.value || "").trim();
+      if (searchState.dateFrom || searchState.dateTo || q.length >= 2) {
+        loadSearch(q, true);
+      } else {
+        resetSearchQueryOnly(false);
+      }
+    }
+
+    if (tallsDateBtn) tallsDateBtn.addEventListener("click", openDateRangeModal);
+    if (dateRangeModal) {
+      dateRangeModal.addEventListener("click", (e) => {
+        if (e.target === dateRangeModal) closeDateRangeModal();
+      });
+    }
+    if (dateRangeClear) {
+      dateRangeClear.addEventListener("click", () => applyDateRange("", ""));
+    }
+    if (dateRangeApply) {
+      dateRangeApply.addEventListener("click", () => {
+        applyDateRange(dateRangeFrom?.value || "", dateRangeTo?.value || "");
+      });
+    }
+    if (datePresets) {
+      datePresets.addEventListener("click", (e) => {
+        const btn = e.target.closest(".date-preset-chip");
+        if (!btn) return;
+        const now = new Date();
+        const todayIso = toLocalIsoDate(now);
+        if (btn.dataset.preset === "today") {
+          applyDateRange(todayIso, todayIso);
+        } else if (btn.dataset.preset === "yesterday") {
+          const y = new Date(now.getTime() - 86400000);
+          const yIso = toLocalIsoDate(y);
+          applyDateRange(yIso, yIso);
+        } else if (btn.dataset.preset === "week") {
+          const w = new Date(now.getTime() - 6 * 86400000);
+          applyDateRange(toLocalIsoDate(w), todayIso);
+        }
+      });
+    }
+
     async function loadSearch(query, reset = true) {
       const q = String(query || "").trim();
-      if (q.length < 2) return;
+      const hasDateRange = !!(searchState.dateFrom || searchState.dateTo);
+      if (q.length < 2 && !hasDateRange) return;
       if (!reset && (searchState.loading || searchState.pagina >= searchState.totalPagines)) return;
       const token = ++searchState.token;
       if (reset) {
@@ -8472,7 +8703,10 @@
       tallsMore.style.display = "none";
       try {
         const nextPage = searchState.pagina + 1;
-        const resp = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(q)}&pagina=${nextPage}`);
+        const dateParams = hasDateRange
+          ? `&from=${encodeURIComponent(searchState.dateFrom || "")}&to=${encodeURIComponent(searchState.dateTo || "")}`
+          : "";
+        const resp = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(q)}${dateParams}&pagina=${nextPage}`);
         const data = await resp.json();
         if (token !== searchState.token || !searchState.open) return;
         if (reset) {
@@ -8480,7 +8714,9 @@
           renderProgramsCards(searchState.programs, true);
           if (data.date && tallsListHeading) {
             tallsListHeading.style.display = "block";
-            tallsListHeading.textContent = `Talls del ${data.date}`;
+            tallsListHeading.textContent = q
+              ? `Resultats · ${data.date}`
+              : `Talls · ${data.date}`;
           }
         }
         const items = Array.isArray(data.items) ? data.items : [];
@@ -8490,7 +8726,9 @@
         renderTallsItems(items, !reset, searchState.items);
         if (reset) animateViewEnter(tallsList);
         tallsStatus.style.display = (searchState.items.length || searchState.programs.length) ? "none" : "block";
-        tallsStatus.textContent = (searchState.items.length || searchState.programs.length) ? "" : `Cap resultat per «${q}»`;
+        tallsStatus.textContent = (searchState.items.length || searchState.programs.length)
+          ? ""
+          : (hasDateRange ? "Cap resultat en aquestes dates" : `Cap resultat per «${q}»`);
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
       } catch (e) {
         if (token !== searchState.token || !searchState.open) return;
@@ -8523,6 +8761,9 @@
       }
       searchState.token++;
       searchState.query = "";
+      searchState.dateFrom = "";
+      searchState.dateTo = "";
+      updateDateBtnState();
       searchState.selectedProgram = null;
       searchState.programs = [];
       searchState.pagina = 0;
@@ -8546,6 +8787,9 @@
       searchState.browseMode = "home";
       searchState.prevBrowseMode = "home";
       searchState.query = "";
+      searchState.dateFrom = "";
+      searchState.dateTo = "";
+      updateDateBtnState();
       searchState.selectedProgram = null;
       searchState.programs = [];
       searchState.pagina = 0;
