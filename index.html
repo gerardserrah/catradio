@@ -2688,7 +2688,7 @@
       top: 4px;
       bottom: 4px;
       left: 4px;
-      width: calc((100% - 8px) / 5);
+      width: calc((100% - 8px) / 6);
       z-index: 2;
       overflow: hidden;
       border-radius: 999px;
@@ -2711,7 +2711,7 @@
       top: 0;
       bottom: 0;
       left: 0;
-      width: 500%;
+      width: 600%;
       display: flex;
       align-items: center;
       pointer-events: none;
@@ -2792,8 +2792,101 @@
     }
 
     /* Secció Graella (programació per emissores) */
-    .graella-section {
+    .graella-section,
+    .directes-section {
       margin-bottom: 12px;
+    }
+
+    .directes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .directes-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      text-align: left;
+      width: 100%;
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.16s ease, border-color 0.2s ease;
+    }
+
+    .directes-card:active {
+      transform: scale(0.985);
+    }
+
+    .directes-card.is-current {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: color-mix(in srgb, var(--st-accent, #ffd100) 55%, transparent);
+    }
+
+    .directes-art {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: #141414;
+      flex-shrink: 0;
+    }
+
+    .directes-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .directes-station-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .directes-station-name {
+      font-family: var(--font-bold);
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--st-accent, #ffd100);
+    }
+
+    .directes-live-badge {
+      font-family: var(--font-bold);
+      font-size: 9.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--st-accent, #ffd100);
+      color: #0a0a0a;
+    }
+
+    .directes-card.is-light-text .directes-live-badge {
+      color: #ffffff;
+    }
+
+    .directes-title {
+      font-family: var(--font-bold);
+      font-size: 15px;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .directes-host {
+      font-size: 12.5px;
+      color: #9ca3af;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     #graellaChips .talls-chip.is-active {
@@ -4042,6 +4135,10 @@
         </button>
         <div class="programs-grid is-strip" id="homeProgramsTrack"></div>
       </div>
+      <div class="directes-section" id="directesSection" style="display:none;">
+        <h3 class="talls-subhead">Directes</h3>
+        <div class="directes-list" id="directesList"></div>
+      </div>
       <div class="graella-section" id="graellaSection" style="display:none;">
         <h3 class="talls-subhead" id="graellaHeading">Graella d'avui</h3>
         <div class="talls-chips" id="graellaChips">
@@ -4365,10 +4462,13 @@
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.06l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 0 0 1.061 1.06l8.69-8.69Z"/><path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"/></svg>
         </div>
         <div class="bottom-nav-lens-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+        </div>
+        <div class="bottom-nav-lens-item">
           <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg>
         </div>
         <div class="bottom-nav-lens-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         </div>
         <div class="bottom-nav-lens-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/></svg>
@@ -4384,6 +4484,15 @@
         <path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"/>
       </svg>
     </button>
+    <button type="button" class="bottom-nav-item" data-tab="live" aria-label="Directes" title="Directes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/>
+        <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
+        <circle cx="12" cy="12" r="2" fill="currentColor"/>
+        <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
+        <path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/>
+      </svg>
+    </button>
     <button type="button" class="bottom-nav-item" data-tab="all-programs" aria-label="Programes" title="Programes">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/>
@@ -4394,11 +4503,10 @@
     </button>
     <button type="button" class="bottom-nav-item" data-tab="graella" aria-label="Graella" title="Graella">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/>
-        <path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/>
-        <circle cx="12" cy="12" r="2" fill="currentColor"/>
-        <path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/>
-        <path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/>
+        <rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/>
+        <line x1="16" y1="2.5" x2="16" y2="6.5"/>
+        <line x1="8" y1="2.5" x2="8" y2="6.5"/>
+        <line x1="3" y1="10" x2="21" y2="10"/>
       </svg>
     </button>
     <button type="button" class="bottom-nav-item" data-tab="downloads" aria-label="Descàrregues" title="Descàrregues">
@@ -7389,6 +7497,8 @@
     const tallsStatus = document.getElementById("tallsStatus");
     const tallsMore = document.getElementById("tallsMore");
     const tallsChips = document.getElementById("tallsChips");
+    const directesSection = document.getElementById("directesSection");
+    const directesList = document.getElementById("directesList");
     const graellaSection = document.getElementById("graellaSection");
     const graellaHeading = document.getElementById("graellaHeading");
     const graellaChips = document.getElementById("graellaChips");
@@ -7913,19 +8023,21 @@
       });
     }
 
-    const BOTTOM_NAV_TABS = ["home", "all-programs", "graella", "downloads", "search"];
+    const BOTTOM_NAV_TABS = ["home", "live", "all-programs", "graella", "downloads", "search"];
 
     function updateBottomNavActive(overrideTab = null) {
       if (!bottomNav) return;
       const activeTab = overrideTab || (searchState.open
         ? "search"
-        : (searchState.browseMode === "all-programs"
-          ? "all-programs"
-          : (searchState.browseMode === "graella"
-            ? "graella"
-            : (searchState.browseMode === "downloads"
-              ? "downloads"
-              : "home"))));
+        : (searchState.browseMode === "live"
+          ? "live"
+          : (searchState.browseMode === "all-programs"
+            ? "all-programs"
+            : (searchState.browseMode === "graella"
+              ? "graella"
+              : (searchState.browseMode === "downloads"
+                ? "downloads"
+                : "home")))));
       bottomNav.querySelectorAll(".bottom-nav-item").forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.tab === activeTab);
       });
@@ -7933,7 +8045,7 @@
         const idx = Math.max(0, BOTTOM_NAV_TABS.indexOf(activeTab));
         bottomNavPill.style.transform = `translate3d(${idx * 100}%, 0, 0)`;
         if (bottomNavPillInner) {
-          bottomNavPillInner.style.transform = `translate3d(${-idx * 20}%, 0, 0)`;
+          bottomNavPillInner.style.transform = `translate3d(${(-idx * (100 / BOTTOM_NAV_TABS.length)).toFixed(4)}%, 0, 0)`;
         }
       }
     }
@@ -7957,13 +8069,16 @@
       }
       updateProgramFilterChips();
       const showingProgramHero = !!searchState.selectedProgram;
+      if (directesSection) {
+        directesSection.style.display = (!open && mode === "live" && !showingProgramHero) ? "block" : "none";
+      }
       if (graellaSection) {
         graellaSection.style.display = (!open && mode === "graella" && !showingProgramHero) ? "block" : "none";
       }
       if (tallsPage) tallsPage.classList.toggle("is-program-view", showingProgramHero);
       renderProgramHero();
       if (browseBackBtn) {
-        const showBack = !open && mode !== "home" && mode !== "graella" && mode !== "all-programs" && mode !== "downloads" && !showingProgramHero;
+        const showBack = !open && mode !== "home" && mode !== "live" && mode !== "graella" && mode !== "all-programs" && mode !== "downloads" && !showingProgramHero;
         browseBackBtn.style.display = showBack ? "inline-flex" : "none";
         if (browseBackLabel) {
           browseBackLabel.textContent = mode === "program" && searchState.prevBrowseMode === "all-programs"
@@ -7984,6 +8099,16 @@
       if (showingProgramHero) {
         if (programsSection) programsSection.style.display = "none";
         if (tallsListHeading) tallsListHeading.style.display = "none";
+        return;
+      }
+
+      if (!open && mode === "live") {
+        if (programsSection) programsSection.style.display = "none";
+        if (tallsListHeading) tallsListHeading.style.display = "none";
+        tallsList.innerHTML = "";
+        tallsStatus.style.display = "none";
+        tallsMore.style.display = "none";
+        renderDirectes();
         return;
       }
 
@@ -8884,9 +9009,77 @@
       });
     }
 
+    async function renderDirectes() {
+      if (!directesList) return;
+      if (!allChannelsData) {
+        directesList.innerHTML = `<div class="talls-status" style="display:block;">Carregant directes…</div>`;
+        await fetchLiveProgramMetadata();
+      }
+      const order = ["catradio", "digital", "catinfo", "icat", "catmusica"];
+      const ACCENTS = {
+        catradio: "#FFD100",
+        digital: "#38BDF8",
+        catinfo: "#F56115",
+        icat: "#C4162A",
+        catmusica: "#74A337"
+      };
+      directesList.innerHTML = order.map((stKey) => {
+        const st = STREAMS[stKey];
+        if (!st) return "";
+        const ch = allChannelsData?.[stKey] || {};
+        const accent = ACCENTS[stKey] || st.accent || "#FFD100";
+        const isCurrent = !clipMode && currentStation === stKey;
+        const isLight = LIGHT_ICON_STATIONS.includes(stKey);
+        const title = sanitizeProgramTitle(ch.title || st.name);
+        const host = ch.host || st.name;
+        const art = ch.artwork || st.logo;
+        return `<button type="button" class="directes-card${isCurrent ? " is-current" : ""}${isLight ? " is-light-text" : ""}" data-station="${escapeHtml(stKey)}" style="--st-accent:${escapeHtml(accent)}">
+          <img class="directes-art" src="${escapeHtml(art)}" alt="" loading="lazy" decoding="async" />
+          <div class="directes-info">
+            <div class="directes-station-row">
+              <span class="directes-station-name">${escapeHtml(st.name)}</span>
+              ${isCurrent ? `<span class="directes-live-badge">En directe</span>` : ""}
+            </div>
+            <div class="directes-title">${escapeHtml(title)}</div>
+            ${host && host !== title ? `<div class="directes-host">${escapeHtml(host)}</div>` : ""}
+          </div>
+        </button>`;
+      }).join("");
+    }
+
+    function openDirectesView(skipAnim = false) {
+      searchState.open = false;
+      searchState.prevBrowseMode = "home";
+      searchState.browseMode = "live";
+      searchState.selectedProgram = null;
+      searchState.programs = [];
+      if (!skipAnim) tallsPage.scrollTop = 0;
+      updateSearchChrome();
+      if (!skipAnim) animateViewEnter(directesSection);
+    }
+
+    if (directesList) {
+      directesList.addEventListener("click", (e) => {
+        const card = e.target.closest(".directes-card");
+        if (!card) return;
+        const stKey = card.dataset.station || "catradio";
+        if (clipMode) {
+          exitClipToLive(stKey);
+        } else if (stKey !== currentStation) {
+          lastStationSwitchTimestamp = Date.now();
+          setNextPillVisible(false);
+          lastCommittedStation = stKey;
+          applyStationThemeAndMetadata(stKey, true);
+        }
+        openSheet();
+      });
+    }
+
     function activateBottomNavTab(tab) {
       if (tab === "home") {
         returnToTallsHome(false);
+      } else if (tab === "live") {
+        openDirectesView(false);
       } else if (tab === "all-programs") {
         openAllProgramsView(false);
       } else if (tab === "graella") {
@@ -9822,7 +10015,7 @@
     });
 
     tallsPage.addEventListener("scroll", () => {
-      if (searchState.browseMode === "downloads" || searchState.browseMode === "all-programs" || searchState.browseMode === "graella") return;
+      if (searchState.browseMode === "downloads" || searchState.browseMode === "all-programs" || searchState.browseMode === "graella" || searchState.browseMode === "live") return;
       if (tallsPage.scrollTop + tallsPage.clientHeight > tallsPage.scrollHeight - 400) {
         if (searchState.selectedProgram) loadProgramClips(searchState.selectedProgram, false);
         else if (isSearchActive()) loadSearch(searchState.query, false);
