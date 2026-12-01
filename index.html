@@ -2554,10 +2554,10 @@
       display: block;
     }
 
-    .clip-fs-btn,
-    .clip-pip-btn {
+    .clip-fs-btn {
       display: none;
       position: absolute;
+      right: 10px;
       bottom: 10px;
       z-index: 4;
       width: 34px;
@@ -2572,18 +2572,22 @@
       cursor: pointer;
     }
 
-    .clip-fs-btn { right: 10px; }
-    .clip-pip-btn { right: 52px; }
-
-    .clip-fs-btn:active,
-    .clip-pip-btn:active { transform: scale(0.92); }
+    .clip-fs-btn:active { transform: scale(0.92); }
 
     body.clip-video-mode .clip-fs-btn {
       display: inline-flex;
     }
 
-    body.clip-video-mode .clip-pip-btn.is-supported {
-      display: inline-flex;
+    .clip-stage .program-meta-box {
+      z-index: 3;
+    }
+
+    @media (max-height: 720px) and (orientation: portrait) {
+      .clip-stage .artwork-wrapper {
+        width: min(320px, 86vw) !important;
+        height: auto !important;
+        aspect-ratio: 16 / 9 !important;
+      }
     }
 
     @media (orientation: portrait) and (max-width: 959px) {
@@ -2600,24 +2604,37 @@
       }
     }
 
-    .clip-stage .program-meta-box {
-      z-index: 3;
-    }
-
-    @media (max-height: 720px) and (orientation: portrait) {
-      .clip-stage .artwork-wrapper {
-        width: min(320px, 86vw) !important;
-        height: auto !important;
-        aspect-ratio: 16 / 9 !important;
-      }
-    }
-
     @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
       .clip-stage .artwork-wrapper {
         width: min(100%, clamp(280px, 42vw, 480px)) !important;
         height: auto !important;
         aspect-ratio: 16 / 9 !important;
       }
+    }
+
+    body.clip-video-mode.video-landscape-fs .clip-stage .artwork-wrapper {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100lvh !important;
+      max-width: none !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      background: #000000 !important;
+      box-shadow: none !important;
+      transform: none !important;
+      z-index: 9999 !important;
+    }
+
+    body.clip-video-mode.video-landscape-fs .clip-video {
+      object-fit: contain !important;
+      background: #000000 !important;
+    }
+
+    body.clip-video-mode.video-landscape-fs .clip-fs-btn {
+      display: none !important;
     }
     .clip-stage .clip-tag {
       position: relative;
@@ -3125,13 +3142,7 @@
     <div class="center-stage clip-stage clip-el">
       <div class="artwork-wrapper" id="clipArtworkWrapper">
         <img id="clipArtwork" class="artwork artwork-current is-loaded" alt="Tall" />
-        <video id="clipVideo" class="clip-video" playsinline autopictureinpicture preload="auto" x-webkit-airplay="allow"></video>
-        <button type="button" class="clip-pip-btn" id="clipPipBtn" aria-label="Picture in Picture">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-            <rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor" stroke="none"></rect>
-          </svg>
-        </button>
+        <video id="clipVideo" class="clip-video" playsinline webkit-playsinline autopictureinpicture preload="auto" x-webkit-airplay="allow"></video>
         <button type="button" class="clip-fs-btn" id="clipFsBtn" aria-label="Pantalla completa">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="15 3 21 3 21 9"></polyline>
@@ -6040,33 +6051,24 @@
     const clipAudio = document.getElementById("clipAudio");
     const clipVideo = document.getElementById("clipVideo");
     const clipFsBtn = document.getElementById("clipFsBtn");
-    const clipPipBtn = document.getElementById("clipPipBtn");
     function getActiveClipMedia() {
       return (clipIsVideo && clipVideo) ? clipVideo : clipAudio;
     }
-    function supportsVideoPiP() {
-      if (!clipVideo) return false;
-      if (document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture) return true;
-      if (typeof clipVideo.webkitSupportsPresentationMode === "function") {
-        try { return !!clipVideo.webkitSupportsPresentationMode("picture-in-picture"); } catch (e) {}
-      }
-      return false;
-    }
-    async function enterVideoPiP() {
+    function enterVideoPiP() {
       if (!clipMode || !clipIsVideo || !clipVideo || clipVideo.paused || clipVideo.ended) return false;
-      try {
-        if (document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture) {
-          if (document.pictureInPictureElement !== clipVideo) {
-            await clipVideo.requestPictureInPicture();
-          }
-          return true;
-        }
-      } catch (e) {}
+      // Safari / iOS WebKit: crida síncrona dins del mateix tick
       try {
         if (typeof clipVideo.webkitSupportsPresentationMode === "function" &&
             clipVideo.webkitSupportsPresentationMode("picture-in-picture") &&
             clipVideo.webkitPresentationMode !== "picture-in-picture") {
           clipVideo.webkitSetPresentationMode("picture-in-picture");
+          return true;
+        }
+      } catch (e) {}
+      try {
+        if (document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture &&
+            document.pictureInPictureElement !== clipVideo) {
+          clipVideo.requestPictureInPicture().catch(() => {});
           return true;
         }
       } catch (e) {}
@@ -6084,6 +6086,31 @@
           clipVideo.webkitSetPresentationMode("inline");
         }
       } catch (e) {}
+    }
+    const mobileLandscapeQuery = window.matchMedia("(orientation: landscape) and (max-height: 560px)");
+    function syncVideoLandscapeFullscreen(fromOrientationChange = false) {
+      const shouldFs = clipMode && clipIsVideo && !sheetCollapsed && mobileLandscapeQuery.matches;
+      const wasFs = document.body.classList.contains("video-landscape-fs");
+      document.body.classList.toggle("video-landscape-fs", shouldFs);
+      if (clipVideo) {
+        clipVideo.controls = shouldFs;
+      }
+      if (shouldFs && !wasFs && fromOrientationChange && clipVideo) {
+        try {
+          if (clipVideo.webkitEnterFullscreen) {
+            clipVideo.webkitEnterFullscreen();
+          } else if (clipVideo.requestFullscreen) {
+            clipVideo.requestFullscreen().catch(() => {});
+          }
+        } catch (e) {}
+      } else if (!shouldFs && wasFs && clipVideo) {
+        try {
+          if (document.fullscreenElement) document.exitFullscreen?.();
+          else if (clipVideo.webkitDisplayingFullscreen && clipVideo.webkitExitFullscreen) {
+            clipVideo.webkitExitFullscreen();
+          }
+        } catch (e) {}
+      }
     }
     const playerSheet = document.getElementById("playerSheet");
     const sheetGrabber = document.getElementById("sheetGrabber");
@@ -7431,6 +7458,7 @@
       markCurrentTall();
       if (!isVideo) loadTranscriptForClip(item.id, info.station);
       openSheet();
+      syncVideoLandscapeFullscreen(false);
 
       const startClipMedia = (mediaUrl) => {
         if (!clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
@@ -7522,9 +7550,12 @@
         el.removeAttribute("src");
         try { el.load(); } catch (e) {}
       });
-      if (clipVideo) clipVideo.poster = "";
+      if (clipVideo) {
+        clipVideo.poster = "";
+        clipVideo.controls = false;
+      }
       setClipLoading(false);
-      document.body.classList.remove("clip-mode", "clip-video-mode");
+      document.body.classList.remove("clip-mode", "clip-video-mode", "video-landscape-fs");
       if (!skipPillReset) {
         document.documentElement.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
         document.body.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
@@ -7580,17 +7611,6 @@
       });
     });
 
-    if (clipPipBtn && clipVideo) {
-      if (supportsVideoPiP()) clipPipBtn.classList.add("is-supported");
-      clipPipBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (!clipIsVideo) return;
-        const inPip = document.pictureInPictureElement === clipVideo || clipVideo.webkitPresentationMode === "picture-in-picture";
-        if (inPip) exitVideoPiP();
-        else enterVideoPiP();
-      });
-    }
-
     // Picture-in-Picture automàtic en sortir de la webapp mentre es reprodueix un vídeo
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden" && clipMode && clipIsVideo && clipVideo && !clipVideo.paused && !clipVideo.ended) {
@@ -7601,6 +7621,16 @@
       if (clipMode && clipIsVideo && clipVideo && !clipVideo.paused && !clipVideo.ended) {
         enterVideoPiP();
       }
+    });
+
+    // Pantalla completa automàtica en girar el mòbil a horitzontal mentre mires un vídeo
+    if (typeof mobileLandscapeQuery.addEventListener === "function") {
+      mobileLandscapeQuery.addEventListener("change", () => syncVideoLandscapeFullscreen(true));
+    } else if (typeof mobileLandscapeQuery.addListener === "function") {
+      mobileLandscapeQuery.addListener(() => syncVideoLandscapeFullscreen(true));
+    }
+    window.addEventListener("orientationchange", () => {
+      setTimeout(() => syncVideoLandscapeFullscreen(true), 60);
     });
 
     if (clipFsBtn && clipVideo) {
@@ -7748,10 +7778,12 @@
       playerSheet.setAttribute("aria-hidden", collapsed ? "true" : "false");
       setSheetOffset(collapsed ? getSheetTravel() : 0);
       if (collapsed) {
+        syncVideoLandscapeFullscreen(false);
         updateMiniPlayer();
         ensureTallsForCurrentStation();
       } else {
         updateDvrClockUI();
+        syncVideoLandscapeFullscreen(false);
       }
       sheetAnimTimer = setTimeout(() => {
         setSheetAnimating(false);
@@ -7765,7 +7797,8 @@
 
     playerSheet.addEventListener("pointerdown", (e) => {
       if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
-      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-desc-panel, .clip-fs-btn, .clip-pip-btn")) return;
+      if (document.body.classList.contains("video-landscape-fs")) return;
+      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-desc-panel, .clip-fs-btn")) return;
       sheetDrag = {
         id: e.pointerId,
         startX: e.clientX,
