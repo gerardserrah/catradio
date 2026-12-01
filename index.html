@@ -2561,44 +2561,65 @@
       margin-top: 2px;
     }
 
-    .clip-desc {
+    .clip-desc-panel {
       display: none;
-      margin: 7px auto 0;
-      padding: 0;
-      border: none;
-      background: none;
-      max-width: 94%;
-      font-family: var(--font-main);
-      font-size: 12.5px;
-      line-height: 1.42;
-      color: #9ca3af;
-      text-align: center;
-      cursor: pointer;
-      overflow: hidden;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      transition: color 0.25s ease;
-    }
-
-    .clip-desc.has-text {
-      display: -webkit-box;
-    }
-
-    .clip-desc.is-expanded {
-      display: block;
-      -webkit-line-clamp: unset;
-      max-height: 150px;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: 48dvh;
       overflow-y: auto;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      color: #d1d5db;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      text-align: left;
+      padding: 16px 12px 24px;
       scrollbar-width: none;
     }
 
-    .clip-desc.is-expanded::-webkit-scrollbar { display: none; }
+    .clip-desc-panel::-webkit-scrollbar { display: none; }
 
-    body.clip-desc-open .clip-stage .artwork-wrapper {
-      width: min(260px, 68vw);
-      margin-bottom: 10px;
+    .clip-desc-panel .desc-prog {
+      font-family: var(--font-bold);
+      font-size: 12.5px;
+      color: var(--clip-accent, var(--accent-color));
+      margin: 0 0 6px 0;
+    }
+
+    .clip-desc-panel .desc-title {
+      font-family: var(--font-bold);
+      font-size: 18px;
+      line-height: 1.28;
+      color: #ffffff;
+      margin: 0 0 6px 0;
+    }
+
+    .clip-desc-panel .desc-date {
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #9ca3af;
+      margin: 0 0 16px 0;
+    }
+
+    .clip-desc-panel .desc-body {
+      font-size: 15px;
+      line-height: 1.55;
+      color: #e5e7eb;
+      margin: 0;
+      white-space: pre-line;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    body.desc-open .clip-stage .artwork-wrapper,
+    body.desc-open .clip-stage .program-meta-box {
+      display: none !important;
+    }
+
+    body.desc-open .clip-stage .clip-desc-panel {
+      display: block;
+      animation: tallsViewEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
     .clip-stage .program-title {
@@ -2625,56 +2646,147 @@
 
     .clip-controls .jump-pill svg { color: var(--clip-accent, var(--accent-color)); }
 
-    .clip-transcript-btn {
+    .clip-transcript-btn,
+    .clip-desc-btn {
       display: none;
     }
 
-    .clip-transcript-btn.is-available {
+    .clip-transcript-btn.is-available,
+    .clip-desc-btn.is-available {
       display: inline-flex;
     }
 
-    .clip-transcript-btn.is-active {
+    .clip-transcript-btn.is-active,
+    .clip-desc-btn.is-active {
       background: var(--clip-accent, var(--accent-color));
       border-color: var(--clip-accent, var(--accent-color));
       color: #0a0a0a;
     }
 
-    .clip-transcript-btn.is-active svg {
+    .clip-transcript-btn.is-active svg,
+    .clip-desc-btn.is-active svg {
       color: #0a0a0a;
     }
 
     .clip-transcript-btn.is-active.light-text,
-    .clip-transcript-btn.is-active.light-text svg {
+    .clip-transcript-btn.is-active.light-text svg,
+    .clip-desc-btn.is-active.light-text,
+    .clip-desc-btn.is-active.light-text svg {
       color: #ffffff;
     }
 
-    .clip-transcript-panel {
+    .clip-transcript-wrap {
       display: none;
+      flex-direction: column;
       width: 100%;
       flex: 1 1 auto;
       min-height: 0;
       max-height: 48dvh;
+    }
+
+    .transcript-search {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 34px;
+      padding: 0 10px 0 11px;
+      margin: 0 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+    }
+
+    .transcript-search:focus-within {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .transcript-search svg {
+      width: 14px;
+      height: 14px;
+      color: #9ca3af;
+      flex-shrink: 0;
+    }
+
+    .transcript-search input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: #ffffff;
+      font-family: var(--font-main);
+      font-size: 13.5px;
+      padding: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .transcript-search input::placeholder { color: #8b929c; }
+    .transcript-search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+
+    .transcript-search-count {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: #9ca3af;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .transcript-search-clear {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .transcript-search.has-value .transcript-search-clear { display: inline-flex; }
+
+    .clip-transcript-panel {
+      display: block;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
       overscroll-behavior: contain;
       text-align: left;
-      padding: 18px 4px 28px;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 88%, transparent 100%);
+      padding: 12px 4px 28px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 88%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 88%, transparent 100%);
       scrollbar-width: none;
     }
 
     .clip-transcript-panel::-webkit-scrollbar { display: none; }
+
+    .transcript-seg mark {
+      background: color-mix(in srgb, var(--clip-accent, #ffd100) 32%, transparent);
+      color: #ffffff;
+      border-radius: 4px;
+      padding: 0 2px;
+    }
 
     body.transcript-open .clip-stage .artwork-wrapper,
     body.transcript-open .clip-stage .program-meta-box {
       display: none !important;
     }
 
-    body.transcript-open .clip-stage .clip-transcript-panel {
-      display: block;
+    body.transcript-open .clip-stage .clip-transcript-wrap {
+      display: flex;
       animation: tallsViewEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
@@ -2725,7 +2837,8 @@
     }
 
     @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
-      .clip-transcript-panel {
+      .clip-transcript-wrap,
+      .clip-desc-panel {
         max-height: 62dvh;
       }
     }
@@ -2940,9 +3053,20 @@
         <p class="clip-tag" id="clipTag">A LA CARTA</p>
         <h1 class="program-title" id="clipTitle"></h1>
         <p class="program-host" id="clipProgram"></p>
-        <button type="button" class="clip-desc" id="clipDesc" aria-expanded="false"></button>
       </div>
-      <div class="clip-transcript-panel" id="clipTranscriptPanel" aria-label="Transcripció sincronitzada"></div>
+      <div class="clip-desc-panel" id="clipDescPanel" aria-label="Descripció del tall"></div>
+      <div class="clip-transcript-wrap" id="clipTranscriptWrap">
+        <div class="transcript-search" id="transcriptSearchBox">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7.5"></circle>
+            <line x1="20" y1="20" x2="16.4" y2="16.4"></line>
+          </svg>
+          <input type="search" id="transcriptSearchInput" placeholder="Cerca a la transcripció…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Cerca a la transcripció" />
+          <span class="transcript-search-count" id="transcriptSearchCount"></span>
+          <button type="button" class="transcript-search-clear" id="transcriptSearchClear" aria-label="Esborra la cerca">×</button>
+        </div>
+        <div class="clip-transcript-panel" id="clipTranscriptPanel" aria-label="Transcripció sincronitzada"></div>
+      </div>
     </div>
 
     <div class="bottom-controls clip-controls clip-el">
@@ -2950,6 +3074,14 @@
         <div class="time-labels">
           <span class="clip-time" id="clipElapsed">0:00</span>
           <div class="time-actions">
+            <button class="jump-pill clip-desc-btn" id="clipDescBtn" aria-label="Veure la descripció" aria-pressed="false">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5"></circle>
+                <line x1="12" y1="16" x2="12" y2="11.5"></line>
+                <circle cx="12" cy="8.2" r="0.8" fill="currentColor" stroke="none"></circle>
+              </svg>
+              <span>Descripció</span>
+            </button>
             <button class="jump-pill clip-transcript-btn" id="clipTranscriptBtn" aria-label="Activar o desactivar la transcripció" aria-pressed="false">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
@@ -5854,7 +5986,8 @@
     const clipTag = document.getElementById("clipTag");
     const clipTitle = document.getElementById("clipTitle");
     const clipProgram = document.getElementById("clipProgram");
-    const clipDesc = document.getElementById("clipDesc");
+    const clipDescBtn = document.getElementById("clipDescBtn");
+    const clipDescPanel = document.getElementById("clipDescPanel");
     const clipElapsed = document.getElementById("clipElapsed");
     const clipRemaining = document.getElementById("clipRemaining");
     const clipScrubber = document.getElementById("clipScrubber");
@@ -5865,7 +5998,12 @@
     const clipBack15Btn = document.getElementById("clipBack15Btn");
     const clipFwd15Btn = document.getElementById("clipFwd15Btn");
     const clipTranscriptBtn = document.getElementById("clipTranscriptBtn");
+    const clipTranscriptWrap = document.getElementById("clipTranscriptWrap");
     const clipTranscriptPanel = document.getElementById("clipTranscriptPanel");
+    const transcriptSearchBox = document.getElementById("transcriptSearchBox");
+    const transcriptSearchInput = document.getElementById("transcriptSearchInput");
+    const transcriptSearchCount = document.getElementById("transcriptSearchCount");
+    const transcriptSearchClear = document.getElementById("transcriptSearchClear");
 
     const EMISSORA_INFO = {
       PUC_CR: { station: "catradio", name: "Catalunya Ràdio" },
@@ -5879,7 +6017,7 @@
 
     let currentClip = null;
     let clipScrubbing = false;
-    const transcriptState = { open: false, clipId: null, items: [], activeIdx: -1, token: 0, userScrollUntil: 0 };
+    const transcriptState = { open: false, descOpen: false, clipId: null, items: [], query: "", activeIdx: -1, token: 0, userScrollUntil: 0 };
     let sheetCollapsed = false;
     let sheetDrag = null;
     let suppressSheetClick = false;
@@ -6716,8 +6854,73 @@
       }
     }
 
+    function normalizeForSearch(str) {
+      return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
+
+    function highlightTranscriptMatches(text, rawQuery) {
+      const q = normalizeForSearch(rawQuery).trim();
+      if (!q) return escapeHtml(text);
+      const norm = normalizeForSearch(text);
+      let out = "";
+      let pos = 0;
+      let idx = norm.indexOf(q, pos);
+      while (idx !== -1) {
+        out += escapeHtml(text.slice(pos, idx));
+        out += `<mark>${escapeHtml(text.slice(idx, idx + q.length))}</mark>`;
+        pos = idx + q.length;
+        idx = norm.indexOf(q, pos);
+      }
+      out += escapeHtml(text.slice(pos));
+      return out;
+    }
+
+    function renderTranscriptList() {
+      if (!clipTranscriptPanel) return;
+      const items = transcriptState.items;
+      const q = transcriptState.query.trim();
+      const normQ = normalizeForSearch(q);
+      const matched = [];
+      for (let i = 0; i < items.length; i++) {
+        if (!normQ || normalizeForSearch(items[i].text).includes(normQ)) {
+          matched.push({ seg: items[i], origIdx: i });
+        }
+      }
+      if (transcriptSearchCount) {
+        transcriptSearchCount.textContent = normQ ? `${matched.length}` : "";
+      }
+      if (!matched.length) {
+        clipTranscriptPanel.innerHTML = `<p class="transcript-note">Cap coincidència per «${escapeHtml(q)}»</p>`;
+        return;
+      }
+      const header = normQ
+        ? `<p class="transcript-note">${matched.length} ${matched.length === 1 ? "coincidència" : "coincidències"} · Toca per saltar-hi</p>`
+        : `<p class="transcript-note">Transcripció automàtica de 3Cat · Toca qualsevol paràgraf per saltar-hi</p>`;
+      clipTranscriptPanel.innerHTML = header + matched.map(({ seg, origIdx }) =>
+        `<button type="button" class="transcript-seg" data-idx="${origIdx}"><span class="transcript-ts">${formatClipTime(seg.start)}</span>${highlightTranscriptMatches(seg.text, q)}</button>`
+      ).join("");
+      transcriptState.activeIdx = -1;
+      if (!normQ) syncTranscriptToTime(clipAudio.currentTime || 0, true);
+    }
+
+    function setDescOpen(open) {
+      const hasDesc = !!(clipDescBtn && clipDescBtn.classList.contains("is-available"));
+      transcriptState.descOpen = !!open && hasDesc;
+      if (transcriptState.descOpen && transcriptState.open) {
+        setTranscriptOpen(false);
+      }
+      document.body.classList.toggle("desc-open", transcriptState.descOpen);
+      if (clipDescBtn) {
+        clipDescBtn.classList.toggle("is-active", transcriptState.descOpen);
+        clipDescBtn.setAttribute("aria-pressed", transcriptState.descOpen ? "true" : "false");
+      }
+    }
+
     function setTranscriptOpen(open) {
       transcriptState.open = !!open && transcriptState.items.length > 0;
+      if (transcriptState.open && transcriptState.descOpen) {
+        setDescOpen(false);
+      }
       document.body.classList.toggle("transcript-open", transcriptState.open);
       if (clipTranscriptBtn) {
         clipTranscriptBtn.classList.toggle("is-active", transcriptState.open);
@@ -6732,20 +6935,30 @@
     function resetTranscriptUI() {
       transcriptState.token++;
       transcriptState.open = false;
+      transcriptState.descOpen = false;
       transcriptState.clipId = null;
       transcriptState.items = [];
+      transcriptState.query = "";
       transcriptState.activeIdx = -1;
-      document.body.classList.remove("transcript-open");
+      document.body.classList.remove("transcript-open", "desc-open");
       if (clipTranscriptBtn) {
         clipTranscriptBtn.classList.remove("is-available", "is-active", "light-text");
         clipTranscriptBtn.setAttribute("aria-pressed", "false");
       }
+      if (clipDescBtn) {
+        clipDescBtn.classList.remove("is-available", "is-active", "light-text");
+        clipDescBtn.setAttribute("aria-pressed", "false");
+      }
+      if (clipDescPanel) clipDescPanel.innerHTML = "";
       if (clipTranscriptPanel) clipTranscriptPanel.innerHTML = "";
+      if (transcriptSearchInput) transcriptSearchInput.value = "";
+      if (transcriptSearchBox) transcriptSearchBox.classList.remove("has-value");
+      if (transcriptSearchCount) transcriptSearchCount.textContent = "";
     }
 
     function syncTranscriptToTime(sec, forceScroll = false) {
       const items = transcriptState.items;
-      if (!items.length || !clipTranscriptPanel) return;
+      if (!items.length || !clipTranscriptPanel || transcriptState.query.trim()) return;
       let idx = -1;
       for (let i = 0; i < items.length; i++) {
         const nextStart = i + 1 < items.length ? items[i + 1].start : Infinity;
@@ -6771,7 +6984,6 @@
     }
 
     async function loadTranscriptForClip(clipId, stationId) {
-      resetTranscriptUI();
       if (!clipId) return;
       const token = ++transcriptState.token;
       transcriptState.clipId = String(clipId);
@@ -6782,13 +6994,7 @@
         const items = Array.isArray(data.items) ? data.items : [];
         if (!items.length) return;
         transcriptState.items = items;
-        if (clipTranscriptPanel) {
-          clipTranscriptPanel.innerHTML =
-            `<p class="transcript-note">Transcripció automàtica de 3Cat · Toca qualsevol paràgraf per saltar-hi</p>` +
-            items.map((seg, i) =>
-              `<button type="button" class="transcript-seg" data-idx="${i}"><span class="transcript-ts">${formatClipTime(seg.start)}</span>${escapeHtml(seg.text)}</button>`
-            ).join("");
-        }
+        renderTranscriptList();
         if (clipTranscriptBtn) {
           clipTranscriptBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(stationId));
           clipTranscriptBtn.classList.add("is-available");
@@ -6796,9 +7002,44 @@
       } catch (e) {}
     }
 
+    if (clipDescBtn) {
+      clipDescBtn.addEventListener("click", () => {
+        setDescOpen(!transcriptState.descOpen);
+      });
+    }
+
     if (clipTranscriptBtn) {
       clipTranscriptBtn.addEventListener("click", () => {
         setTranscriptOpen(!transcriptState.open);
+      });
+    }
+
+    if (transcriptSearchInput) {
+      transcriptSearchInput.addEventListener("input", () => {
+        transcriptState.query = transcriptSearchInput.value;
+        if (transcriptSearchBox) transcriptSearchBox.classList.toggle("has-value", transcriptState.query.length > 0);
+        renderTranscriptList();
+      });
+      transcriptSearchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          transcriptState.query = "";
+          transcriptSearchInput.value = "";
+          if (transcriptSearchBox) transcriptSearchBox.classList.remove("has-value");
+          renderTranscriptList();
+          transcriptSearchInput.blur();
+        }
+      });
+    }
+
+    if (transcriptSearchClear) {
+      transcriptSearchClear.addEventListener("click", () => {
+        transcriptState.query = "";
+        if (transcriptSearchInput) {
+          transcriptSearchInput.value = "";
+          transcriptSearchInput.focus();
+        }
+        if (transcriptSearchBox) transcriptSearchBox.classList.remove("has-value");
+        renderTranscriptList();
       });
     }
 
@@ -6811,11 +7052,12 @@
         if (!segEl) return;
         const seg = transcriptState.items[Number(segEl.dataset.idx)];
         if (!seg) return;
+        if (transcriptSearchInput) transcriptSearchInput.blur();
         transcriptState.userScrollUntil = 0;
         try { clipAudio.currentTime = seg.start; } catch (err) {}
         if (clipAudio.paused) clipAudio.play().catch(() => {});
         updateClipProgressUI();
-        syncTranscriptToTime(seg.start, true);
+        if (!transcriptState.query.trim()) syncTranscriptToTime(seg.start, true);
         updateClipPositionState();
       });
     }
@@ -6985,18 +7227,21 @@
       });
       updateStationPillToCurrent(false, false);
 
+      resetTranscriptUI();
       clipTag.textContent = item.programa || info.name;
       clipTitle.textContent = item.titol;
       clipProgram.textContent = formatClipFullDate(item.data);
-      const cleanDesc = String(item.entradeta || "").replace(/\s+/g, " ").trim();
-      if (clipDesc) {
-        clipDesc.textContent = cleanDesc;
-        clipDesc.classList.toggle("has-text", !!cleanDesc);
-        clipDesc.classList.remove("is-expanded");
-        clipDesc.setAttribute("aria-expanded", "false");
-        clipDesc.scrollTop = 0;
+      const cleanDesc = String(item.entradeta || "").trim();
+      if (cleanDesc && clipDescPanel && clipDescBtn) {
+        clipDescPanel.innerHTML =
+          `<p class="desc-prog">${escapeHtml(item.programa || info.name)}</p>` +
+          `<h2 class="desc-title">${escapeHtml(item.titol)}</h2>` +
+          `<p class="desc-date">${escapeHtml(formatClipFullDate(item.data))}</p>` +
+          `<p class="desc-body">${escapeHtml(cleanDesc)}</p>`;
+        clipDescPanel.scrollTop = 0;
+        clipDescBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(info.station));
+        clipDescBtn.classList.add("is-available");
       }
-      document.body.classList.remove("clip-desc-open");
       clipArtwork.src = item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo;
       clipPlayBtn.classList.toggle("light-icon", LIGHT_ICON_STATIONS.includes(info.station));
 
@@ -7056,11 +7301,6 @@
     function stopClipMode(skipPillReset = false) {
       if (!clipMode) return;
       resetTranscriptUI();
-      document.body.classList.remove("clip-desc-open");
-      if (clipDesc) {
-        clipDesc.classList.remove("is-expanded", "has-text");
-        clipDesc.textContent = "";
-      }
       clipMode = false;
       currentClip = null;
       try { clipAudio.pause(); } catch (e) {}
@@ -7129,16 +7369,6 @@
       seekClipBy(CLIP_SKIP_SECONDS);
       animateClipSkip(clipFwd15Btn, "fwd");
     });
-
-    if (clipDesc) {
-      clipDesc.addEventListener("click", () => {
-        if (!clipDesc.classList.contains("has-text")) return;
-        const expanded = clipDesc.classList.toggle("is-expanded");
-        clipDesc.setAttribute("aria-expanded", expanded ? "true" : "false");
-        document.body.classList.toggle("clip-desc-open", expanded);
-        if (!expanded) clipDesc.scrollTop = 0;
-      });
-    }
 
     clipScrubber.addEventListener("pointerdown", () => { clipScrubbing = true; });
     clipScrubber.addEventListener("touchstart", () => { clipScrubbing = true; }, { passive: true });
@@ -7272,7 +7502,7 @@
 
     playerSheet.addEventListener("pointerdown", (e) => {
       if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
-      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-panel, .clip-desc.is-expanded")) return;
+      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-desc-panel")) return;
       sheetDrag = {
         id: e.pointerId,
         startX: e.clientX,
@@ -7348,7 +7578,7 @@
     let wheelCooldownUntil = 0;
     playerSheet.addEventListener("wheel", (e) => {
       if (sheetCollapsed) return;
-      if (e.target.closest(".clip-transcript-panel")) return;
+      if (e.target.closest(".clip-transcript-wrap, .clip-desc-panel")) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || Math.abs(e.deltaY) < 1) return;
       e.preventDefault();
       const now = performance.now();
