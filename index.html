@@ -2134,21 +2134,21 @@
     }
 
     .program-upcoming-logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
       flex-shrink: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       background: rgba(255, 255, 255, 0.08);
-      padding: 5px;
+      padding: 0;
       box-sizing: border-box;
     }
 
     .program-upcoming-logo img {
-      width: 100%;
-      height: 100%;
+      width: 74%;
+      height: 74%;
       object-fit: contain;
       display: block;
     }
@@ -8436,10 +8436,10 @@
     }
 
     const CHANNEL_META_MAP = {
-      CATRADIO: { name: "Catalunya Ràdio", logo: "/logos/catradio.svg", bg: "#FFD100" },
-      CATINFORMA: { name: "3CatInfo", logo: "/logos/info.svg", bg: "#F56115" },
-      CATCULTURA: { name: "iCat", logo: "/logos/icat.svg", bg: "#C4162A" },
-      CATMUSICA: { name: "Catalunya Música", logo: "/logos/catmusica.svg", bg: "#74A337" }
+      CATRADIO: { name: "Catalunya Ràdio", logo: "/logos/catradio.svg", bg: "#FFD100", filter: "brightness(0)" },
+      CATINFORMA: { name: "3CatInfo", logo: "/logos/info.svg", bg: "#F56115", filter: "brightness(0) invert(1)" },
+      CATCULTURA: { name: "iCat", logo: "/logos/icat.svg", bg: "#C4162A", filter: "none" },
+      CATMUSICA: { name: "Catalunya Música", logo: "/logos/catmus.svg", bg: "#74A337", filter: "brightness(0) invert(1)" }
     };
 
     async function loadProgramInfoTab(program, tab) {
@@ -8491,11 +8491,12 @@
           const chMeta = CHANNEL_META_MAP[u.channel] || {
             name: u.channel || EMISSORA_INFO[program.emissora]?.name || "Catalunya Ràdio",
             logo: STREAMS[station]?.logo || "/logos/catradio.svg",
-            bg: STREAMS[station]?.accent || "#FFD100"
+            bg: STREAMS[station]?.accent || "#FFD100",
+            filter: station === "catradio" ? "brightness(0)" : (station === "icat" ? "none" : "brightness(0) invert(1)")
           };
           const meta = u.reemissio ? `${chMeta.name} · Reemissió` : chMeta.name;
           return `<div class="program-upcoming-item">
-            <span class="program-upcoming-logo" style="background:${escapeHtml(chMeta.bg)}"><img src="${escapeHtml(chMeta.logo)}" alt="${escapeHtml(chMeta.name)}" /></span>
+            <span class="program-upcoming-logo" style="background:${escapeHtml(chMeta.bg)}"><img src="${escapeHtml(chMeta.logo)}" alt="${escapeHtml(chMeta.name)}" style="filter:${escapeHtml(chMeta.filter || "none")}" /></span>
             <div class="program-upcoming-left">
               <div class="program-upcoming-day">${escapeHtml(dayLabel)}</div>
               <div class="program-upcoming-meta">${escapeHtml(meta)}</div>
