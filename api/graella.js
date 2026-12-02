@@ -641,7 +641,8 @@ export default async function handler(req, res) {
     "el suplement": "Roger Escapa",
     "crims": "Carles Porta",
     "el búnquer": "Peyu, Jair Domínguez i Neus Rossell",
-    "la nit dels ignorants 3.0": "Xavier Solà",
+    "la nit dels ignorants": "Marta Romagosa",
+    "la nit dels ignorants 3.0": "Marta Romagosa",
     "solidaris": "Mercè Folch",
     "un restaurant caníbal a berlín": "Paula Molés",
     "revolució 4.0": "Xantal Llavina",
@@ -650,11 +651,12 @@ export default async function handler(req, res) {
     "ciutat maragda": "David Guzmán",
     "adolescents xl": "Roger Carandell, Juliana Canet i Marta Montaner",
     "els experts": "Albert Miralles i Roger Seró",
-    "loft": "Xènia Casado i Berta Aroca",
+    "loft": "Gal·la Castelltort i Alberto Gadel",
     "casa babylon": "Jordi Turtós",
-    "tots els matins del món": "Ester Plana i Joan Vives",
+    "tots els matins del món": "Maria Montes i Ester Pinart",
     "assaig general": "Albert Torrens i Marta Lanau",
-    "els homes clàssics": "Albert Galceran i Pedro Pardo"
+    "els homes clàssics": "Albert Galceran i Pedro Pardo",
+    "fixa't com sona": "Xavier Solà"
   };
 
   function lookupKnownHost(title) {
@@ -700,11 +702,14 @@ export default async function handler(req, res) {
       const cleanTitle = sanitizeProgramTitle(title);
       const host = extractHostFromScheduleNode(node, cleanTitle);
       const artwork = extractMultimediaUrl(JSON.stringify(node), node);
+      const progObj = Array.isArray(node.programa) ? node.programa[0] : null;
       items.push({
         startMs,
         endMs: endMs || null,
         title: cleanTitle,
         host,
+        programId: progObj?.id ? String(progObj.id) : null,
+        slug: progObj?.nom_bonic || null,
         artwork: artwork || null
       });
     }
@@ -824,17 +829,37 @@ export default async function handler(req, res) {
     return null;
   }
 
-  const dayOffsetRaw = Number(req.query?.dayOffset || 0);
-  if (dayOffsetRaw === 1 || dayOffsetRaw === 2) {
-    const targetMs = Date.now() + dayOffsetRaw * 86400000;
+  function getMadridDateParts(ms) {
     const parts = new Intl.DateTimeFormat("en-GB", {
       timeZone: "Europe/Madrid",
       day: "2-digit",
       month: "2-digit",
-      year: "numeric"
-    }).formatToParts(new Date(targetMs));
-    const getPart = (t) => parts.find((p) => p.type === t)?.value || "";
-    const dateStr = `${getPart("day")}/${getPart("month")}/${getPart("year")}`;
+      year: "numeric",
+      hour: "2-digit",
+      hour12: false
+    }).formatToParts(new Date(ms));
+    const g = (t) => parts.find((p) => p.type === t)?.value || "";
+    return {
+      day: Number(g("day")),
+      month: Number(g("month")),
+      year: Number(g("year")),
+      hour: Number(g("hour")),
+      dmy: `${g("day")}/${g("month")}/${g("year")}`,
+      iso: `${g("year")}-${g("month")}-${g("day")}`
+    };
+  }
+
+  const dayOffsetRaw = Number(req.query?.dayOffset || 0);
+  if (dayOffsetRaw === -1 || dayOffsetRaw === 1 || dayOffsetRaw === 2) {
+    // El dia radiofònic comença a les 05:00 i acaba a les 05:00 de l'endemà (hora de Barcelona)
+    const nowParts = getMadridDateParts(Date.now());
+    const radioBaseMs = Date.now() - (nowParts.hour < 5 ? 86400000 : 0);
+    const targetDayMs = radioBaseMs + dayOffsetRaw * 86400000;
+    const nextDayMs = targetDayMs + 86400000;
+    const targetParts = getMadridDateParts(targetDayMs);
+    const nextParts = getMadridDateParts(nextDayMs);
+    const radioStartMs = parseTimestampMs(`${targetParts.dmy} 05:00:00`);
+    const radioEndMs = parseTimestampMs(`${nextParts.dmy} 05:00:00`);
 
     const FUTURE_EMISSORES = {
       catradio: "CATRADIO",
@@ -842,22 +867,28 @@ export default async function handler(req, res) {
       icat: "CATCULTURA",
       catmusica: "CATMUSICA"
     };
-    const futureChannels = {};
+    const dayChannels = {};
     await Promise.all(
       Object.entries(FUTURE_EMISSORES).map(async ([chKey, emCode]) => {
         const rawItems = [];
-        try {
-          const url = `https://api.3cat.cat/v2/graellaradiofutur?_format=json&emissora=${emCode}&data_emissio=${encodeURIComponent(dateStr)}&pagina=1&sdom=img&version=2.0&master=yes`;
-          const r = await fetch(url, { headers });
-          if (r.ok) {
-            const j = await r.json();
-            const list = Array.isArray(j?.resposta?.items?.item) ? j.resposta.items.item : [];
-            collectScheduleItems(list, rawItems);
-          }
-        } catch (e) {}
+        await Promise.all(
+          [targetParts.dmy, nextParts.dmy].map(async (ds) => {
+            try {
+              const url = `https://api.3cat.cat/v2/graellaradiofutur?_format=json&emissora=${emCode}&data_emissio=${encodeURIComponent(ds)}&pagina=1&sdom=img&version=2.0&master=yes`;
+              const r = await fetch(url, { headers });
+              if (r.ok) {
+                const j = await r.json();
+                const list = Array.isArray(j?.resposta?.items?.item) ? j.resposta.items.item : [];
+                collectScheduleItems(list, rawItems);
+              }
+            } catch (e) {}
+          })
+        );
         rawItems.sort((a, b) => a.startMs - b.startMs);
         const deduped = [];
         for (const item of rawItems) {
+          if (radioStartMs && item.startMs < radioStartMs) continue;
+          if (radioEndMs && item.startMs >= radioEndMs) continue;
           if (!deduped.some((d) => Math.abs(d.startMs - item.startMs) < 60000 && d.title === item.title)) {
             deduped.push({
               ...item,
@@ -870,13 +901,14 @@ export default async function handler(req, res) {
             deduped[i].endMs = deduped[i + 1].startMs;
           }
         }
-        futureChannels[chKey] = { schedule: deduped };
+        dayChannels[chKey] = { schedule: deduped };
       })
     );
     return res.status(200).json({
-      date: dateStr,
+      date: targetParts.dmy,
+      isoDate: targetParts.iso,
       dayOffset: dayOffsetRaw,
-      channels: futureChannels
+      channels: dayChannels
     });
   }
 

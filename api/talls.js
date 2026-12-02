@@ -837,6 +837,208 @@ async function handleTranscript(req, res) {
   return res.status(200).json({ id, items });
 }
 
+const PROGRAM_INFO_CACHE = new Map();
+const PROGRAM_INFO_TTL_MS = 30 * 60 * 1000;
+
+function sanitizeMesInfoHtml(rawHtml) {
+  if (!rawHtml || typeof rawHtml !== "string") return "";
+  return rawHtml
+    .replace(/<(script|style|iframe|object|embed)[^>]*>[\s\S]*?<\/\1>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\sstyle\s*=\s*(?:"[^"]*"|'[^']*')/gi, "")
+    .replace(/\sclass\s*=\s*(?:"[^"]*"|'[^']*')/gi, "")
+    .replace(/\sid\s*=\s*(?:"[^"]*"|'[^']*')/gi, "")
+    .replace(/<p>\s*(?:&nbsp;|\u00a0|\s)*<\/p>/gi, "")
+    .trim();
+}
+
+async function handleProgramInfo(req, res) {
+  const id = String(req.query.id || "").trim();
+  let slug = String(req.query.slug || "").trim() || null;
+  if (!id && !slug) return res.status(400).json({ error: "Missing program id or slug" });
+
+  const cacheKey = `${id}:${slug || ""}`;
+  const cached = PROGRAM_INFO_CACHE.get(cacheKey);
+  if (cached && (Date.now() - cached.ts) < PROGRAM_INFO_TTL_MS) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=1800");
+    return res.status(200).json(cached.data);
+  }
+
+  let progMeta = null;
+  if (id) {
+    try {
+      const pr = await fetch(`https://api.3cat.cat/programesradio?id=${encodeURIComponent(id)}`, {
+        headers: FETCH_HEADERS,
+        signal: AbortSignal.timeout(2500)
+      });
+      if (pr.ok) {
+        const pj = await pr.json();
+        progMeta = pj?.resposta?.items?.lletra?.[0]?.item?.[0] || null;
+        if (!slug && progMeta?.nombonic) slug = progMeta.nombonic;
+      }
+    } catch (e) {}
+  }
+
+  let cosHtml = "";
+  let upcoming = [];
+  if (slug) {
+    try {
+      const r = await fetch(`https://www.3cat.cat/3cat/${encodeURIComponent(slug)}/mes-info/`, {
+        headers: FETCH_HEADERS,
+        signal: AbortSignal.timeout(3000)
+      });
+      if (r.ok) {
+        const html = await r.text();
+        const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+        if (m && m[1]) {
+          const pp = JSON.parse(m[1])?.props?.pageProps;
+          const walk = (node) => {
+            if (!node || typeof node !== "object") return;
+            if (node.name === "ItemNoticia" && node.finalProps?.cos && !cosHtml) {
+              cosHtml = sanitizeMesInfoHtml(node.finalProps.cos);
+            }
+            if (node.name === "ProperesEmissions" && Array.isArray(node.finalProps?.items)) {
+              for (const grp of node.finalProps.items) {
+                const arr = Array.isArray(grp?.item) ? grp.item : [];
+                for (const it of arr) {
+                  const startIso = parseCcmaDate(it.data_emissio);
+                  const endIso = parseCcmaDate(it.data_emissio_fi);
+                  if (!startIso) continue;
+                  upcoming.push({
+                    start: startIso,
+                    end: endIso || null,
+                    title: it.titol || progMeta?.titol || "",
+                    channel: it.emissora || "",
+                    reemissio: !!it.reemissio
+                  });
+                }
+              }
+            }
+            for (const k of ["structure", "children"]) {
+              if (Array.isArray(node[k])) node[k].forEach(walk);
+            }
+          };
+          walk(pp?.layout);
+        }
+      }
+    } catch (e) {}
+  }
+
+  // Dedupliquem i ordenem properes emissions cronològicament
+  const seenUp = new Set();
+  upcoming = upcoming
+    .filter((u) => {
+      const k = `${u.start}|${u.channel}`;
+      if (seenUp.has(k)) return false;
+      seenUp.add(k);
+      return true;
+    })
+    .sort((a, b) => String(a.start).localeCompare(String(b.start)));
+
+  const data = {
+    id: id || null,
+    slug: slug || null,
+    presentador: progMeta?.presentador || "",
+    infoDistribucio: progMeta?.info_distribucio || "",
+    entradeta: progMeta?.entradeta || "",
+    cosHtml,
+    upcoming
+  };
+
+  PROGRAM_INFO_CACHE.set(cacheKey, { ts: Date.now(), data });
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=1800");
+  return res.status(200).json(data);
+}
+
+async function handleProgramDay(req, res) {
+  let id = String(req.query.id || "").trim();
+  const title = String(req.query.title || "").trim();
+  const dateStr = String(req.query.date || "").trim(); // DD/MM/YYYY
+  if (!dateStr || (!id && !title)) {
+    return res.status(400).json({ error: "Missing date or program id/title" });
+  }
+
+  if (!id && title) {
+    try {
+      const sr = await fetch(
+        `https://api.3cat.cat/cercador/tot?_format=json&text=${encodeURIComponent(title)}&tipologia=WCR_PROGRAMA&items_pagina=5&pagina=1&version=2.0`,
+        { headers: FETCH_HEADERS }
+      );
+      const sj = await sr.json();
+      const progs = sj?.resposta?.items?.item || [];
+      const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      const targetNorm = norm(title);
+      const match = progs.find((p) => norm(p.titol) === targetNorm) || progs[0];
+      if (match?.id) id = String(match.id);
+    } catch (e) {}
+  }
+
+  if (!id) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.status(200).json({ id: null, date: dateStr, items: [] });
+  }
+
+  // Consultem els últims 30 capítols sencers del programa i filtrem els del dia demanat (05:00 a 05:00 de l'endemà)
+  const dmyMatch = dateStr.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const targetIsoPrefix = dmyMatch ? `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}` : "";
+  let nextIsoPrefix = "";
+  if (dmyMatch) {
+    const dt = new Date(Date.UTC(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]) + 1));
+    const pad2 = (n) => String(n).padStart(2, "0");
+    nextIsoPrefix = `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+  }
+
+  const matchesRadioDay = (iso) => {
+    if (!iso || !targetIsoPrefix) return false;
+    if (iso.startsWith(targetIsoPrefix)) {
+      const hh = Number(iso.slice(11, 13));
+      return !Number.isFinite(hh) || hh >= 5;
+    }
+    if (nextIsoPrefix && iso.startsWith(nextIsoPrefix)) {
+      const hh = Number(iso.slice(11, 13));
+      return Number.isFinite(hh) && hh < 5;
+    }
+    return false;
+  };
+
+  let raw = [];
+  try {
+    const r = await fetch(
+      `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=30&pagina=1`,
+      { headers: FETCH_HEADERS }
+    );
+    const j = await r.json();
+    raw = j?.resposta?.items?.item || [];
+  } catch (e) {}
+
+  let items = raw
+    .map((x) => mapAudioItem(x))
+    .filter((i) => i.mp3 && (matchesRadioDay(i.data) || String(i.data || "").startsWith(targetIsoPrefix)))
+    .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
+
+  // Fallback si el programa només publica talls (sense CRTAPROG)
+  if (!items.length) {
+    try {
+      const r2 = await fetch(
+        `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&items_pagina=30&pagina=1`,
+        { headers: FETCH_HEADERS }
+      );
+      const j2 = await r2.json();
+      const raw2 = j2?.resposta?.items?.item || [];
+      items = raw2
+        .map((x) => mapAudioItem(x))
+        .filter((i) => i.mp3 && (matchesRadioDay(i.data) || String(i.data || "").startsWith(targetIsoPrefix)))
+        .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
+    } catch (e) {}
+  }
+
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+  return res.status(200).json({ id, date: dateStr, items });
+}
+
 export default async function handler(req, res) {
   try {
     if (req.query.mode === "sons") return await handleSonsDelDia(res);
@@ -852,6 +1054,14 @@ export default async function handler(req, res) {
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
       return res.status(200).json(resolved);
+    }
+
+    if (req.query.mode === "programInfo") {
+      return await handleProgramInfo(req, res);
+    }
+
+    if (req.query.mode === "programDay") {
+      return await handleProgramDay(req, res);
     }
 
     if (req.query.mode === "resolve") {

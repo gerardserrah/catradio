@@ -1980,6 +1980,181 @@
       opacity: 0.7;
     }
 
+    .talls-header.is-program-header {
+      background: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-bottom-color: transparent;
+      transition: background-color 0.28s ease, border-color 0.28s ease;
+    }
+
+    .talls-header.is-program-header.is-program-scrolled {
+      background: rgba(10, 10, 10, 0.76);
+      -webkit-backdrop-filter: blur(24px) saturate(1.5);
+      backdrop-filter: blur(24px) saturate(1.5);
+      border-bottom-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .talls-header.is-program-header .talls-logo-wrap,
+    .talls-header.is-program-header .talls-header-actions {
+      display: none !important;
+    }
+
+    .program-header-back {
+      display: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 12, 12, 0.52);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      color: #ffffff;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      z-index: 3;
+      transition: transform 0.16s ease, background-color 0.2s ease;
+    }
+
+    .program-header-back:active {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .talls-header.is-program-header .program-header-back {
+      display: inline-flex;
+    }
+
+    .program-sticky-brand {
+      position: absolute;
+      left: 50%;
+      bottom: 10px;
+      transform: translate(-50%, 6px) scale(0.92);
+      max-width: calc(100% - 120px);
+      height: 34px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .talls-header.is-program-header .program-sticky-brand {
+      display: flex;
+    }
+
+    .talls-header.is-program-header.is-program-scrolled .program-sticky-brand {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .program-sticky-brand img {
+      max-height: 28px;
+      max-width: 190px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.6));
+    }
+
+    .program-sticky-brand span {
+      font-family: var(--font-bold);
+      font-size: 15px;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .program-info-panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 6px;
+      padding-bottom: 16px;
+    }
+
+    .program-info-card {
+      padding: 16px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: #e5e7eb;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .program-info-meta-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .program-info-meta-row strong {
+      color: #ffffff;
+    }
+
+    .program-info-body p {
+      margin: 0 0 10px 0;
+    }
+
+    .program-info-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .program-info-body h2,
+    .program-info-body h3 {
+      margin: 16px 0 8px 0;
+      font-family: var(--font-bold);
+      font-size: 15px;
+      color: #ffffff;
+    }
+
+    .program-upcoming-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .program-upcoming-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .program-upcoming-day {
+      font-family: var(--font-bold);
+      font-size: 14px;
+      color: #ffffff;
+      text-transform: capitalize;
+    }
+
+    .program-upcoming-meta {
+      font-size: 12.5px;
+      color: #9ca3af;
+    }
+
+    .program-upcoming-time {
+      flex-shrink: 0;
+      font-family: var(--font-bold);
+      font-size: 13.5px;
+      color: var(--upcoming-accent, #ffd100);
+      font-variant-numeric: tabular-nums;
+    }
+
     .talls-search-bar {
       width: 100%;
       display: flex;
@@ -2241,8 +2416,8 @@
     /* Capçalera estil 3Cat per a pàgina de programa */
     .program-hero {
       position: relative;
-      margin: -14px -18px 16px;
-      height: clamp(248px, 35vh, 336px);
+      margin: calc(-1 * (max(calc(env(safe-area-inset-top, 0px) + 7px), 12px) + 58px)) -18px 16px;
+      height: clamp(296px, 41vh, 390px);
       overflow: hidden;
       background: #0d0d0d;
       display: flex;
@@ -2252,9 +2427,9 @@
 
     @media (min-width: 720px) {
       .program-hero {
-        margin: 0 0 18px;
-        border-radius: 18px;
-        height: 316px;
+        margin: -68px 0 18px;
+        border-radius: 0 0 18px 18px;
+        height: 360px;
       }
     }
 
@@ -2690,7 +2865,7 @@
       top: 4px;
       bottom: 4px;
       left: 4px;
-      width: calc((100% - 8px) / 6);
+      width: calc((100% - 8px) / 5);
       z-index: 2;
       overflow: hidden;
       border-radius: 999px;
@@ -2713,7 +2888,7 @@
       top: 0;
       bottom: 0;
       left: 0;
-      width: 600%;
+      width: 500%;
       display: flex;
       align-items: center;
       pointer-events: none;
@@ -2908,6 +3083,12 @@
       margin-top: 10px;
     }
 
+    .graella-slot-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
     .graella-slot {
       display: flex;
       align-items: center;
@@ -2921,7 +3102,57 @@
       font-family: inherit;
       color: inherit;
       cursor: pointer;
+      scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 84px);
       transition: background 0.2s ease, transform 0.16s ease, border-color 0.2s ease;
+    }
+
+    .graella-hours-drawer {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 6px 6px 6px 14px;
+      margin: -2px 0 4px 18px;
+      border-left: 2px solid color-mix(in srgb, var(--slot-accent, #ffd100) 45%, transparent);
+      animation: tallsViewEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .graella-hour-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f3f4f6;
+      font-family: inherit;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.14s ease;
+    }
+
+    .graella-hour-btn:active {
+      transform: scale(0.98);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .graella-hour-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      font-family: var(--font-bold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .graella-hour-dur {
+      flex-shrink: 0;
+      font-size: 11.5px;
+      color: #9ca3af;
+      font-variant-numeric: tabular-nums;
     }
 
     .clip-controls .controls-row {
@@ -4072,6 +4303,15 @@
   <div class="talls-page" id="tallsPage" aria-hidden="true">
     <header class="talls-header" id="tallsHeader">
       <div class="talls-header-inner">
+        <button type="button" class="program-header-back" id="programHeaderBack" aria-label="Enrere">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <div class="program-sticky-brand" id="programStickyBrand" aria-hidden="true">
+          <img id="programStickyLogo" alt="" style="display:none;" />
+          <span id="programStickyTitle" style="display:none;"></span>
+        </div>
         <div class="talls-logo-wrap" id="tallsLogoWrap">
           <img class="talls-logo" id="tallsLogoImg" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
         </div>
@@ -4108,7 +4348,6 @@
               <line x1="3" y1="10" x2="21" y2="10"></line>
             </svg>
           </button>
-          <button type="button" class="talls-search-cancel" id="tallsSearchCancel">Cancel·la</button>
         </div>
       </div>
     </header>
@@ -4150,6 +4389,7 @@
           <button type="button" class="talls-chip" data-station="catmusica">CatMúsica</button>
         </div>
         <div class="talls-chips" id="graellaDayChips">
+          <button type="button" class="talls-chip" data-day="-1">Ahir</button>
           <button type="button" class="talls-chip is-active" data-day="0">Avui</button>
           <button type="button" class="talls-chip" data-day="1">Demà</button>
           <button type="button" class="talls-chip" data-day="2">Demà passat</button>
@@ -4159,13 +4399,7 @@
       <div class="program-hero" id="programHero" style="display:none;">
         <img class="program-hero-bg" id="programHeroBg" alt="" />
         <div class="program-hero-scrim" aria-hidden="true"></div>
-        <button type="button" class="program-hero-back" id="programHeroBack" aria-label="Enrere">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
-          <span id="programHeroBackLabel">Enrere</span>
-        </button>
-        <div class="program-hero-brand">
+        <div class="program-hero-brand" id="programHeroBrand">
           <img class="program-hero-logo" id="programHeroLogo" alt="" style="display:none;" />
           <h2 class="program-hero-title" id="programHeroTitle" style="display:none;"></h2>
         </div>
@@ -4175,7 +4409,10 @@
         <button type="button" class="talls-chip" data-filter="sencers">Programes sencers</button>
         <button type="button" class="talls-chip" data-filter="moments">Millors moments</button>
         <button type="button" class="talls-chip" data-filter="videos">Vídeos</button>
+        <button type="button" class="talls-chip" data-filter="upcoming">Properes emissions</button>
+        <button type="button" class="talls-chip" data-filter="info">Més info</button>
       </div>
+      <div class="program-info-panel" id="programInfoPanel" style="display:none;"></div>
       <div class="talls-chips" id="tallsChips">
         <button class="talls-chip" data-emissora="PUC_CR">Catalunya Ràdio</button>
         <button class="talls-chip" data-emissora="PUC_CI">3CatInfo</button>
@@ -4475,9 +4712,6 @@
         <div class="bottom-nav-lens-item">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/></svg>
         </div>
-        <div class="bottom-nav-lens-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.4" y2="16.4"/></svg>
-        </div>
       </div>
     </div>
     <button type="button" class="bottom-nav-item is-active" data-tab="home" aria-label="Inici" title="Inici">
@@ -4517,13 +4751,7 @@
         <polyline points="7 10 12 15 17 10"/>
         <path d="M4 19h16"/>
       </svg>
-      <span class="bottom-nav-badge" id="bottomNavDownloadsBadge">0</span>
-    </button>
-    <button type="button" class="bottom-nav-item" data-tab="search" aria-label="Cerca" title="Cerca">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="11" cy="11" r="7.5"/>
-        <line x1="20" y1="20" x2="16.4" y2="16.4"/>
-      </svg>
+      <span class="bottom-nav-badge" id="bottomNavDownloadsBadge">0%</span>
     </button>
   </nav>
 
@@ -7932,25 +8160,50 @@
 
     const programHero = document.getElementById("programHero");
     const programHeroBg = document.getElementById("programHeroBg");
+    const programHeroBrand = document.getElementById("programHeroBrand");
     const programHeroLogo = document.getElementById("programHeroLogo");
     const programHeroTitle = document.getElementById("programHeroTitle");
-    const programHeroBack = document.getElementById("programHeroBack");
-    const programHeroBackLabel = document.getElementById("programHeroBackLabel");
+    const programHeaderBack = document.getElementById("programHeaderBack");
+    const programStickyLogo = document.getElementById("programStickyLogo");
+    const programStickyTitle = document.getElementById("programStickyTitle");
+    const programInfoPanel = document.getElementById("programInfoPanel");
     const programHeroCache = new Map();
+    const programInfoCache = new Map();
+
+    function updateProgramStickyHeader() {
+      if (!tallsHeader || !tallsPage) return;
+      if (!searchState.selectedProgram) {
+        tallsHeader.classList.remove("is-program-scrolled");
+        if (programHeroBrand) programHeroBrand.style.opacity = "";
+        return;
+      }
+      const headerH = tallsHeader.offsetHeight || 58;
+      const heroRect = programHero ? programHero.getBoundingClientRect() : null;
+      const scrolledPast = heroRect ? (heroRect.bottom <= headerH + 64) : (tallsPage.scrollTop > 160);
+      tallsHeader.classList.toggle("is-program-scrolled", scrolledPast);
+      if (programHeroBrand) {
+        if (scrolledPast) {
+          programHeroBrand.style.opacity = "0";
+        } else if (heroRect) {
+          const dist = Math.max(0, heroRect.bottom - (headerH + 64));
+          const fade = Math.min(1, dist / 64);
+          programHeroBrand.style.opacity = fade.toFixed(2);
+        } else {
+          programHeroBrand.style.opacity = "1";
+        }
+      }
+    }
 
     function renderProgramHero() {
       if (!programHero) return;
       const prog = searchState.selectedProgram;
       if (!prog) {
         programHero.style.display = "none";
+        if (tallsHeader) tallsHeader.classList.remove("is-program-scrolled");
+        if (programInfoPanel) programInfoPanel.style.display = "none";
         return;
       }
       programHero.style.display = "flex";
-      if (programHeroBackLabel) {
-        programHeroBackLabel.textContent = searchState.open
-          ? "Cerca"
-          : (searchState.prevBrowseMode === "all-programs" ? "Programes" : "Enrere");
-      }
       const hero = searchState.programHero;
       const bgUrl = hero?.banner || "";
       if (programHeroBg) {
@@ -7999,47 +8252,147 @@
           programHeroTitle.style.display = "block";
         }
       }
+      if (programStickyLogo && programStickyTitle) {
+        if (logoUrl) {
+          programStickyTitle.style.display = "none";
+          programStickyLogo.style.display = "block";
+          programStickyLogo.src = logoUrl;
+          programStickyLogo.alt = prog.titol || "";
+        } else {
+          programStickyLogo.style.display = "none";
+          programStickyLogo.removeAttribute("src");
+          programStickyTitle.textContent = prog.titol || "";
+          programStickyTitle.style.display = "block";
+        }
+      }
+      updateProgramStickyHeader();
     }
 
     function updateProgramFilterChips() {
       if (!programFilterChips) return;
       const prog = searchState.selectedProgram;
       const cats = searchState.programCategories || { sencers: false, moments: false, videos: false };
-      const availableCount = (cats.sencers ? 1 : 0) + (cats.moments ? 1 : 0) + (cats.videos ? 1 : 0);
-      const visible = !!prog && availableCount >= 2;
+      const visible = !!prog;
       programFilterChips.style.display = visible ? "flex" : "none";
       if (!visible) return;
       const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
       const accent = STREAMS[station]?.accent || "#ffd100";
       const lightText = LIGHT_ICON_STATIONS.includes(station);
       const orderMap = searchState.programVideoFirst
-        ? { videos: 0, sencers: 1, moments: 2 }
-        : { sencers: 0, moments: 1, videos: 2 };
+        ? { videos: 0, sencers: 1, moments: 2, upcoming: 3, info: 4 }
+        : { sencers: 0, moments: 1, videos: 2, upcoming: 3, info: 4 };
       programFilterChips.querySelectorAll(".talls-chip").forEach((chip) => {
         const f = chip.dataset.filter;
-        chip.style.display = cats[f] ? "" : "none";
-        chip.style.order = String(orderMap[f] ?? 3);
+        const isStaticInfoTab = (f === "upcoming" || f === "info");
+        chip.style.display = (isStaticInfoTab || cats[f]) ? "" : "none";
+        chip.style.order = String(orderMap[f] ?? 5);
         chip.classList.toggle("is-active", f === searchState.programFilter);
         chip.classList.toggle("light-text", lightText);
         chip.style.setProperty("--chip-accent", accent);
       });
     }
 
-    const BOTTOM_NAV_TABS = ["home", "live", "all-programs", "graella", "downloads", "search"];
+    const CHANNEL_LABEL_MAP = {
+      CATRADIO: "Catalunya Ràdio",
+      CATINFORMA: "3CatInfo",
+      CATCULTURA: "iCat",
+      CATMUSICA: "Catalunya Música"
+    };
+
+    async function loadProgramInfoTab(program, tab) {
+      if (!program?.id || !programInfoPanel) return;
+      const token = ++searchState.token;
+      searchState.programFilter = tab;
+      updateProgramFilterChips();
+      tallsList.innerHTML = "";
+      tallsMore.style.display = "none";
+      tallsStatus.style.display = "none";
+      programInfoPanel.style.display = "flex";
+
+      const station = EMISSORA_INFO[program.emissora]?.station || "catradio";
+      const accent = STREAMS[station]?.accent || "#ffd100";
+      programInfoPanel.style.setProperty("--upcoming-accent", accent);
+
+      const cacheKey = String(program.id);
+      let info = programInfoCache.get(cacheKey);
+      if (!info) {
+        programInfoPanel.innerHTML = `<div class="talls-status" style="display:block;">Carregant informació…</div>`;
+        try {
+          const slug = program.nombonic || searchState.programHero?.nombonic || "";
+          const params = new URLSearchParams({ mode: "programInfo", id: String(program.id) });
+          if (slug) params.set("slug", slug);
+          const resp = await fetch(`/api/talls?${params.toString()}`);
+          info = await resp.json();
+          if (info && !info.error) programInfoCache.set(cacheKey, info);
+        } catch (e) {
+          info = null;
+        }
+      }
+      if (token !== searchState.token || searchState.programFilter !== tab) return;
+
+      if (tab === "upcoming") {
+        const list = Array.isArray(info?.upcoming) ? info.upcoming : [];
+        if (!list.length) {
+          programInfoPanel.innerHTML = `<div class="talls-status" style="display:block;">No hi ha properes emissions programades</div>`;
+          return;
+        }
+        programInfoPanel.innerHTML = list.map((u) => {
+          const dStart = new Date(u.start);
+          const dEnd = u.end ? new Date(u.end) : null;
+          const dayLabel = isNaN(dStart.getTime())
+            ? ""
+            : dStart.toLocaleDateString("ca-ES", { weekday: "long", day: "numeric", month: "short" });
+          const startHm = isNaN(dStart.getTime()) ? "" : dStart.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
+          const endHm = (dEnd && !isNaN(dEnd.getTime())) ? dEnd.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" }) : "";
+          const timeText = endHm ? `${startHm} – ${endHm}` : startHm;
+          const chName = CHANNEL_LABEL_MAP[u.channel] || u.channel || EMISSORA_INFO[program.emissora]?.name || "Catalunya Ràdio";
+          const meta = u.reemissio ? `${chName} · Reemissió` : chName;
+          return `<div class="program-upcoming-item">
+            <div class="program-upcoming-left">
+              <div class="program-upcoming-day">${escapeHtml(dayLabel)}</div>
+              <div class="program-upcoming-meta">${escapeHtml(meta)}</div>
+            </div>
+            <div class="program-upcoming-time">${escapeHtml(timeText)}</div>
+          </div>`;
+        }).join("");
+        animateViewEnter(programInfoPanel);
+        return;
+      }
+
+      // tab === "info"
+      const hasBody = !!(info?.cosHtml || info?.entradeta || info?.presentador || info?.infoDistribucio);
+      if (!hasBody) {
+        programInfoPanel.innerHTML = `<div class="talls-status" style="display:block;">No hi ha informació addicional disponible</div>`;
+        return;
+      }
+      const metaParts = [];
+      if (info.presentador) metaParts.push(`<div><strong>Presentació:</strong> ${escapeHtml(info.presentador)}</div>`);
+      if (info.infoDistribucio) metaParts.push(`<div><strong>Emissió:</strong> ${escapeHtml(info.infoDistribucio)}</div>`);
+      const metaHtml = metaParts.length ? `<div class="program-info-meta-row">${metaParts.join("")}</div>` : "";
+      const bodyHtml = info.cosHtml
+        ? `<div class="program-info-body">${info.cosHtml}</div>`
+        : `<div class="program-info-body"><p>${escapeHtml(info.entradeta || "")}</p></div>`;
+      programInfoPanel.innerHTML = `<div class="program-info-card">${metaHtml}${bodyHtml}</div>`;
+      animateViewEnter(programInfoPanel);
+    }
+
+    const BOTTOM_NAV_TABS = ["home", "live", "all-programs", "graella", "downloads"];
 
     function updateBottomNavActive(overrideTab = null) {
       if (!bottomNav) return;
-      const activeTab = overrideTab || (searchState.open
-        ? "search"
+      const activeTab = overrideTab || (searchState.open || searchState.browseMode === "all-programs"
+        ? "all-programs"
         : (searchState.browseMode === "live"
           ? "live"
-          : (searchState.browseMode === "all-programs"
-            ? "all-programs"
-            : (searchState.browseMode === "graella"
-              ? "graella"
-              : (searchState.browseMode === "downloads"
-                ? "downloads"
-                : "home")))));
+          : (searchState.browseMode === "graella"
+            ? "graella"
+            : (searchState.browseMode === "downloads"
+              ? "downloads"
+              : (searchState.browseMode === "program" && searchState.prevBrowseMode === "all-programs"
+                ? "all-programs"
+                : (searchState.browseMode === "program" && searchState.prevBrowseMode === "graella"
+                  ? "graella"
+                  : "home"))))));
       bottomNav.querySelectorAll(".bottom-nav-item").forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.tab === activeTab);
       });
@@ -8057,8 +8410,12 @@
       const mode = searchState.browseMode;
       const isHome = !open && mode === "home";
       const hasResults = hasSearchQueryOrProgram();
+      const showingProgramHero = !!searchState.selectedProgram;
       updateBottomNavActive();
-      if (tallsHeader) tallsHeader.classList.toggle("is-searching", open);
+      if (tallsHeader) {
+        tallsHeader.classList.toggle("is-searching", open && !showingProgramHero);
+        tallsHeader.classList.toggle("is-program-header", showingProgramHero);
+      }
       const isDefaultHome = homeStation === "PUC_CR";
       if (sonsSection) {
         sonsSection.style.display = (isHome && isDefaultHome && sonsState.items.length) ? "block" : "none";
@@ -8070,7 +8427,6 @@
         tallsChips.style.display = (isHome && isDefaultHome) ? "flex" : "none";
       }
       updateProgramFilterChips();
-      const showingProgramHero = !!searchState.selectedProgram;
       if (directesSection) {
         directesSection.style.display = (!open && mode === "live" && !showingProgramHero) ? "block" : "none";
       }
@@ -8149,8 +8505,8 @@
       }
 
       if (open && !hasResults) {
-        if (programsHeading) programsHeading.textContent = "Programes suggerits";
-        renderProgramsCards(suggestedProgramsState.items, false);
+        if (programsHeading) programsHeading.textContent = "Programes";
+        renderProgramsCards(getVisibleHomePrograms(), false);
         if (tallsListHeading) tallsListHeading.style.display = "none";
         tallsList.innerHTML = "";
         tallsStatus.style.display = suggestedProgramsState.loading ? "block" : "none";
@@ -8382,16 +8738,22 @@
       syncDownloadWakeLock();
       const count = downloadsList.length;
       const hasAny = count > 0 || activeDownloads.size > 0;
-      const badgeText = activeDownloads.size > 0 && count === 0 ? "…" : String(count);
+      const activeArr = [...activeDownloads.values()];
+      let activePctText = "";
+      if (activeArr.length > 0) {
+        const avgPct = Math.round(activeArr.reduce((acc, e) => acc + (e.pct || 0), 0) / activeArr.length);
+        activePctText = avgPct > 0 ? `${avgPct}%` : "…";
+      }
       if (tallsDownloadsToggle) {
         tallsDownloadsToggle.classList.toggle("has-items", hasAny);
       }
       if (tallsDownloadsBadge) {
-        tallsDownloadsBadge.textContent = badgeText;
+        tallsDownloadsBadge.textContent = activePctText || String(count);
       }
       if (bottomNavDownloadsBadge) {
-        bottomNavDownloadsBadge.textContent = badgeText;
-        bottomNavDownloadsBadge.classList.toggle("is-visible", hasAny);
+        // Al menú inferior només mostrem el % mentre hi ha una descàrrega en curs
+        bottomNavDownloadsBadge.textContent = activePctText;
+        bottomNavDownloadsBadge.classList.toggle("is-visible", activeArr.length > 0);
       }
     }
 
@@ -8444,6 +8806,7 @@
 
     function updateActiveDownloadRowUI(idKey) {
       syncInlineDownloadBtnUI(idKey);
+      updateDownloadsHeaderIcon();
       if (searchState.browseMode !== "downloads" || !tallsList) return;
       const entry = activeDownloads.get(String(idKey));
       const row = tallsList.querySelector(`[data-active-dl-id="${CSS.escape(String(idKey))}"]`);
@@ -8786,7 +9149,10 @@
     updateDownloadsHeaderIcon();
 
     function openAllProgramsView(skipAnim = false) {
-      searchState.open = false;
+      if (tallsLogoWrap) {
+        tallsLogoWrap.classList.remove("logo-swap-left", "logo-swap-right");
+      }
+      searchState.open = true;
       searchState.prevBrowseMode = "home";
       searchState.browseMode = "all-programs";
       searchState.selectedProgram = null;
@@ -8795,7 +9161,7 @@
       updateSearchChrome();
       loadSuggestedPrograms();
       if (!skipAnim) {
-        animateViewEnter(browseBackBtn, programsHeading);
+        animateViewEnter(programsHeading);
         triggerProgramsCascade();
       }
     }
@@ -8822,7 +9188,7 @@
       }
     }
 
-    const graellaState = { station: null, dayOffset: 0, futureCache: new Map() };
+    const graellaState = { station: null, dayOffset: 0, dayCache: new Map(), dayDates: new Map(), programDayCache: new Map() };
 
     function formatGraellaTime(ms) {
       if (!ms || !Number.isFinite(ms)) return "--:--";
@@ -8843,9 +9209,9 @@
 
       const accent = getGraellaStationColor(station);
       if (graellaHeading) {
-        graellaHeading.textContent = dayOffset === 1
-          ? "Graella de demà"
-          : (dayOffset === 2 ? "Graella de demà passat" : "Graella d'avui");
+        graellaHeading.textContent = dayOffset === -1
+          ? "Graella d'ahir"
+          : (dayOffset === 1 ? "Graella de demà" : (dayOffset === 2 ? "Graella de demà passat" : "Graella d'avui"));
       }
 
       if (graellaChips) {
@@ -8868,6 +9234,7 @@
       }
 
       let ch = null;
+      let dayDateStr = "";
       if (dayOffset === 0) {
         if (!allChannelsData || !allChannelsData[station]) {
           graellaList.innerHTML = `<div class="talls-status" style="display:block;">Carregant graella…</div>`;
@@ -8875,21 +9242,23 @@
         }
         ch = allChannelsData?.[station];
       } else {
-        let cachedFuture = graellaState.futureCache.get(dayOffset);
-        if (!cachedFuture) {
+        let cachedDay = graellaState.dayCache.get(dayOffset);
+        if (!cachedDay) {
           graellaList.innerHTML = `<div class="talls-status" style="display:block;">Carregant graella…</div>`;
           try {
             const resp = await fetch(`/api/graella?dayOffset=${dayOffset}`);
             if (resp.ok) {
               const data = await resp.json();
               if (data?.channels) {
-                cachedFuture = data.channels;
-                graellaState.futureCache.set(dayOffset, cachedFuture);
+                cachedDay = data.channels;
+                graellaState.dayCache.set(dayOffset, cachedDay);
+                if (data.date) graellaState.dayDates.set(dayOffset, data.date);
               }
             }
           } catch (e) {}
         }
-        ch = cachedFuture?.[station];
+        ch = cachedDay?.[station];
+        dayDateStr = graellaState.dayDates.get(dayOffset) || "";
       }
 
       const schedule = Array.isArray(ch?.schedule) ? ch.schedule : [];
@@ -8912,30 +9281,34 @@
         const isSameTitleAsLive = isLive && liveTitleNorm && slotTitle.trim().toLowerCase() === liveTitleNorm;
         const artUrl = (isSameTitleAsLive && ch?.artwork) ? ch.artwork : (slot.artwork || fallbackArt);
         const hostText = (isSameTitleAsLive && ch?.host) ? ch.host : (slot.host || STREAMS[station]?.name || "");
-        return `<button type="button" class="graella-slot${isLive ? " is-live" : ""}${isPast ? " is-past" : ""}" data-title="${escapeHtml(slotTitle)}" data-station="${escapeHtml(station)}" style="--slot-accent:${escapeHtml(accent)}">
-          <div class="graella-time">
-            <span class="graella-time-start">${escapeHtml(formatGraellaTime(startMs))}</span>
-            <span class="graella-time-end">${escapeHtml(formatGraellaTime(endMs))}</span>
-          </div>
-          <img class="graella-art" src="${escapeHtml(artUrl)}" alt="" loading="lazy" decoding="async" />
-          <div class="graella-info">
-            ${isLive ? `<div class="graella-live-pill"><span class="graella-live-dot"></span><span>En directe</span></div>` : ""}
-            <div class="graella-title">${escapeHtml(slotTitle)}</div>
-            ${hostText ? `<div class="graella-host">${escapeHtml(hostText)}</div>` : ""}
-          </div>
-        </button>`;
+        const progIdAttr = slot.programId ? ` data-program-id="${escapeHtml(slot.programId)}"` : "";
+        return `<div class="graella-slot-wrap" style="--slot-accent:${escapeHtml(accent)}">
+          <button type="button" class="graella-slot${isLive ? " is-live" : ""}${isPast ? " is-past" : ""}" data-title="${escapeHtml(slotTitle)}" data-station="${escapeHtml(station)}" data-day="${dayOffset}" data-date="${escapeHtml(dayDateStr)}"${progIdAttr}>
+            <div class="graella-time">
+              <span class="graella-time-start">${escapeHtml(formatGraellaTime(startMs))}</span>
+              <span class="graella-time-end">${escapeHtml(formatGraellaTime(endMs))}</span>
+            </div>
+            <img class="graella-art" src="${escapeHtml(artUrl)}" alt="" loading="lazy" decoding="async" />
+            <div class="graella-info">
+              ${isLive ? `<div class="graella-live-pill"><span class="graella-live-dot"></span><span>En directe</span></div>` : ""}
+              <div class="graella-title">${escapeHtml(slotTitle)}</div>
+              ${hostText ? `<div class="graella-host">${escapeHtml(hostText)}</div>` : ""}
+            </div>
+          </button>
+        </div>`;
       }).join("");
 
       if (dayOffset === 0 && scrollToLive && tallsPage) {
         const liveSlot = graellaList.querySelector(".graella-slot.is-live");
         if (liveSlot) {
-          requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (searchState.browseMode !== "graella" || graellaState.dayOffset !== 0) return;
             const headerH = tallsHeader ? tallsHeader.offsetHeight : 60;
             const pageRect = tallsPage.getBoundingClientRect();
             const slotRect = liveSlot.getBoundingClientRect();
-            const targetTop = tallsPage.scrollTop + (slotRect.top - pageRect.top) - headerH - 16;
+            const targetTop = tallsPage.scrollTop + (slotRect.top - pageRect.top) - headerH - 28;
             tallsPage.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-          });
+          }, 90);
         }
       }
     }
@@ -8969,24 +9342,123 @@
         const chip = e.target.closest(".talls-chip");
         if (!chip) return;
         graellaState.dayOffset = Number(chip.dataset.day || 0);
-        if (tallsPage && graellaState.dayOffset > 0) tallsPage.scrollTop = 0;
+        if (tallsPage && graellaState.dayOffset !== 0) tallsPage.scrollTop = 0;
         renderGraella(true);
       });
     }
 
+    // Slide lateral sobre la Graella per passar d'un dia a l'altre (Ahir <-> Avui <-> Demà <-> Demà passat)
+    if (graellaSection) {
+      let gSwipe = null;
+      graellaSection.addEventListener("touchstart", (e) => {
+        if (searchState.browseMode !== "graella" || e.touches.length !== 1) return;
+        if (e.target.closest(".talls-chips")) return;
+        const t = e.touches[0];
+        gSwipe = { x: t.clientX, y: t.clientY, done: false };
+      }, { passive: true });
+      graellaSection.addEventListener("touchmove", (e) => {
+        if (!gSwipe || gSwipe.done || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - gSwipe.x;
+        const dy = t.clientY - gSwipe.y;
+        if (Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx)) {
+          gSwipe.done = true;
+          return;
+        }
+        if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          gSwipe.done = true;
+          const nextDay = Math.max(-1, Math.min(2, (Number(graellaState.dayOffset) || 0) + (dx < 0 ? 1 : -1)));
+          if (nextDay !== graellaState.dayOffset) {
+            graellaState.dayOffset = nextDay;
+            if (tallsPage && nextDay !== 0) tallsPage.scrollTop = 0;
+            renderGraella(true).then(() => animateViewEnter(graellaList));
+          }
+        }
+      }, { passive: true });
+      graellaSection.addEventListener("touchend", () => { gSwipe = null; }, { passive: true });
+      graellaSection.addEventListener("touchcancel", () => { gSwipe = null; }, { passive: true });
+    }
+
     if (graellaList) {
       graellaList.addEventListener("click", async (e) => {
+        // 1. Clic en una hora desplegada de l'acordió d'Ahir
+        const hourBtn = e.target.closest(".graella-hour-btn");
+        if (hourBtn) {
+          const cacheKey = hourBtn.dataset.cacheKey;
+          const hIdx = Number(hourBtn.dataset.hidx);
+          const items = graellaState.programDayCache.get(cacheKey);
+          const item = Array.isArray(items) ? items[hIdx] : null;
+          if (item) playClip(item, item.emissora || STATION_TO_EMISSORA[graellaState.station] || "PUC_CR");
+          return;
+        }
+
         const slotEl = e.target.closest(".graella-slot");
         if (!slotEl) return;
         const title = String(slotEl.dataset.title || "").trim();
         const stKey = slotEl.dataset.station || graellaState.station || "catradio";
+        const dayOff = Number(slotEl.dataset.day || 0);
+        const dateStr = slotEl.dataset.date || "";
+        const progIdHint = slotEl.dataset.programId || "";
         if (!title) return;
-        let prog = findProgramInList(suggestedProgramsState?.items, null, title);
+
+        // 2. Si som a Ahir, reproduïm el programa sencer d'ahir (o despleguem hores si n'hi ha vàries)
+        if (dayOff === -1 && dateStr) {
+          const wrap = slotEl.closest(".graella-slot-wrap");
+          const existingDrawer = wrap?.querySelector(".graella-hours-drawer");
+          if (existingDrawer) {
+            existingDrawer.remove();
+            return;
+          }
+          const cacheKey = `${progIdHint || title}|${dateStr}`;
+          let items = graellaState.programDayCache.get(cacheKey);
+          if (!items) {
+            let tempDrawer = null;
+            if (wrap) {
+              tempDrawer = document.createElement("div");
+              tempDrawer.className = "graella-hours-drawer";
+              tempDrawer.innerHTML = `<div style="font-size:12.5px;color:#9ca3af;padding:6px 4px;">Cercant programa d'ahir…</div>`;
+              wrap.appendChild(tempDrawer);
+            }
+            try {
+              const params = new URLSearchParams({ mode: "programDay", date: dateStr, title });
+              if (progIdHint) params.set("id", progIdHint);
+              const resp = await fetch(`/api/talls?${params.toString()}`);
+              const data = await resp.json();
+              items = Array.isArray(data?.items) ? data.items : [];
+              graellaState.programDayCache.set(cacheKey, items);
+            } catch (err) {
+              items = [];
+            }
+            if (tempDrawer) tempDrawer.remove();
+          }
+
+          if (items.length === 1) {
+            playClip(items[0], items[0].emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR");
+            return;
+          }
+          if (items.length > 1 && wrap) {
+            // Tanquem qualsevol altre acordió obert
+            graellaList.querySelectorAll(".graella-hours-drawer").forEach((d) => d.remove());
+            const drawer = document.createElement("div");
+            drawer.className = "graella-hours-drawer";
+            drawer.innerHTML = items.map((it, idx) => `
+              <button type="button" class="graella-hour-btn" data-cache-key="${escapeHtml(cacheKey)}" data-hidx="${idx}">
+                <span class="graella-hour-title">${escapeHtml(it.titol)}</span>
+                <span class="graella-hour-dur">${escapeHtml(formatClipTime(it.durada))}</span>
+              </button>
+            `).join("");
+            wrap.appendChild(drawer);
+            return;
+          }
+          // Si no hi ha cap capítol publicat d'ahir, obrim la pàgina del programa com a fallback
+        }
+
+        let prog = findProgramInList(suggestedProgramsState?.items, progIdHint || null, title);
         if (!prog) {
           try {
             const resp = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(title)}&pagina=1`);
             const data = await resp.json();
-            prog = findProgramInList(data?.programs, null, title);
+            prog = findProgramInList(data?.programs, progIdHint || null, title);
             if (!prog && Array.isArray(data?.items) && data.items.length) {
               const norm = normalizeProgramMatchName(title);
               const it = data.items.find((x) => x?.programaId && normalizeProgramMatchName(x.programa) === norm)
@@ -9089,8 +9561,6 @@
         openGraellaView(false);
       } else if (tab === "downloads") {
         openDownloadsView();
-      } else if (tab === "search") {
-        openTallsSearch();
       }
     }
 
@@ -9222,8 +9692,8 @@
       }
     }
 
-    if (programHeroBack) {
-      programHeroBack.addEventListener("click", () => goBackFromProgramView(false));
+    if (programHeaderBack) {
+      programHeaderBack.addEventListener("click", () => goBackFromProgramView(false));
     }
 
     // Gest de lliscament lateral des de l'esquerra (estil iOS) per anar enrere dins d'un programa
@@ -9543,6 +10013,7 @@
       const token = ++searchState.token;
       const switchingProgram = !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id);
       if (reset) {
+        if (programInfoPanel) programInfoPanel.style.display = "none";
         if (!searchState.selectedProgram) {
           captureBackPreviewSnapshot();
         }
@@ -9658,7 +10129,11 @@
         const chip = e.target.closest(".talls-chip");
         if (!chip || !searchState.selectedProgram) return;
         const nextFilter = chip.dataset.filter;
-        if (nextFilter && nextFilter !== searchState.programFilter) {
+        if (!nextFilter || nextFilter === searchState.programFilter) return;
+        if (nextFilter === "upcoming" || nextFilter === "info") {
+          loadProgramInfoTab(searchState.selectedProgram, nextFilter);
+        } else {
+          if (programInfoPanel) programInfoPanel.style.display = "none";
           loadProgramClips(searchState.selectedProgram, true, nextFilter);
         }
       });
@@ -10019,7 +10494,9 @@
     });
 
     tallsPage.addEventListener("scroll", () => {
+      updateProgramStickyHeader();
       if (searchState.browseMode === "downloads" || searchState.browseMode === "all-programs" || searchState.browseMode === "graella" || searchState.browseMode === "live") return;
+      if (searchState.programFilter === "upcoming" || searchState.programFilter === "info") return;
       if (tallsPage.scrollTop + tallsPage.clientHeight > tallsPage.scrollHeight - 400) {
         if (searchState.selectedProgram) loadProgramClips(searchState.selectedProgram, false);
         else if (isSearchActive()) loadSearch(searchState.query, false);
