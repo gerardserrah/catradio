@@ -2441,7 +2441,7 @@
 
     /* Capçalera estil 3Cat per a pàgina de programa */
     .program-hero {
-      --hero-top: max(calc(env(safe-area-inset-top, 0px) + 6px), 16px);
+      --hero-top: max(calc(env(safe-area-inset-top, 0px) - 18px), 8px);
       position: relative;
       margin: calc(-1 * (max(calc(env(safe-area-inset-top, 0px) + 7px), 12px) + 58px)) -18px 16px;
       height: clamp(296px, 41vh, 390px);
@@ -2464,14 +2464,14 @@
       position: absolute;
       left: 0;
       right: 0;
-      top: calc(var(--hero-top) + 28px);
+      top: calc(var(--hero-top) + 20px);
       width: 100%;
       height: calc(100% - var(--hero-top));
       object-fit: cover;
       object-position: center top;
       transform-origin: center top;
       transform: scaleY(-1) scaleX(1.04);
-      filter: blur(10px) saturate(1.06);
+      filter: blur(8px) saturate(1.06);
       opacity: 0;
       transition: opacity 0.35s ease;
       pointer-events: none;
@@ -2490,8 +2490,8 @@
       height: calc(100% - var(--hero-top));
       object-fit: cover;
       object-position: center top;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000000 24px, #000000 100%);
-      mask-image: linear-gradient(to bottom, transparent 0px, #000000 24px, #000000 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000000 18px, #000000 100%);
+      mask-image: linear-gradient(to bottom, transparent 0px, #000000 18px, #000000 100%);
       opacity: 0;
       transition: opacity 0.35s ease;
       pointer-events: none;
