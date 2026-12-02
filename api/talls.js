@@ -553,6 +553,7 @@ async function handleProgramAudios(req, res) {
   const mainTotal = mainData?.resposta?.paginacio?.total_items || items.length;
   let categories = null;
   let videoFirst = false;
+  let videoBeforeMoments = false;
   if (pagina === 1 && !skipMeta) {
     const sData = filter === "sencers" ? mainData : sencersData;
     const mData = filter === "moments" ? mainData : momentsData;
@@ -566,6 +567,7 @@ async function handleProgramAudios(req, res) {
     const latestMomentTs = toTs(mData?.resposta?.items?.item?.[0]);
     const latestVideoTs = toTs(vData?.resposta?.items?.item?.[0]);
     videoFirst = categories.videos && latestVideoTs >= Math.max(latestSencerTs, latestMomentTs);
+    videoBeforeMoments = categories.videos && latestVideoTs >= latestMomentTs;
   }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -578,6 +580,7 @@ async function handleProgramAudios(req, res) {
     totalPagines: mainData?.resposta?.paginacio?.total_pagines || 1,
     categories,
     videoFirst,
+    videoBeforeMoments,
     hero: cachedHero,
     items
   });

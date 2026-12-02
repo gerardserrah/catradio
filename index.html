@@ -8451,7 +8451,9 @@
       const lightText = LIGHT_ICON_STATIONS.includes(station);
       const orderMap = searchState.programVideoFirst
         ? { videos: 0, sencers: 1, moments: 2, upcoming: 3, info: 4 }
-        : { sencers: 0, moments: 1, videos: 2, upcoming: 3, info: 4 };
+        : (searchState.programVideoBeforeMoments
+          ? { sencers: 0, videos: 1, moments: 2, upcoming: 3, info: 4 }
+          : { sencers: 0, moments: 1, videos: 2, upcoming: 3, info: 4 });
       programFilterChips.querySelectorAll(".talls-chip").forEach((chip) => {
         const f = chip.dataset.filter;
         const isStaticInfoTab = (f === "upcoming" || f === "info");
@@ -10480,6 +10482,7 @@
         } else if (switchingProgram) {
           searchState.programFilter = "auto";
           searchState.programVideoFirst = false;
+          searchState.programVideoBeforeMoments = false;
           searchState.programCategories = { sencers: false, moments: false, videos: false };
           searchState.programHero = programHeroCache.get(String(program.id)) || null;
         }
@@ -10517,6 +10520,9 @@
         }
         if (typeof data?.videoFirst === "boolean" && nextPage === 1) {
           searchState.programVideoFirst = data.videoFirst;
+        }
+        if (typeof data?.videoBeforeMoments === "boolean" && nextPage === 1) {
+          searchState.programVideoBeforeMoments = data.videoBeforeMoments;
         }
         if (data?.categories && typeof data.categories === "object") {
           searchState.programCategories = data.categories;
