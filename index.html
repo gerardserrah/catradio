@@ -3136,6 +3136,7 @@
 
     .graella-track {
       position: relative;
+      margin-top: 10px;
       will-change: transform;
     }
 
@@ -3200,7 +3201,6 @@
       display: flex;
       flex-direction: column;
       gap: 10px;
-      margin-top: 10px;
     }
 
     .graella-slot-wrap {
@@ -9602,7 +9602,7 @@
           active: false,
           cancelled: false,
           startT: performance.now(),
-          width: graellaViewport.clientWidth || window.innerWidth
+          width: graellaTrack.clientWidth || (window.innerWidth - 36)
         };
       }, { passive: true });
 
@@ -9672,7 +9672,11 @@
           const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
           graellaTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
           setTimeout(() => {
+            const targetPane = dir > 0 ? graellaPaneNext : graellaPanePrev;
             graellaState.dayOffset = curDay + dir;
+            if (targetPane && targetPane.innerHTML) {
+              graellaList.innerHTML = targetPane.innerHTML;
+            }
             graellaViewport.classList.remove("is-swiping");
             graellaTrack.style.transition = "none";
             graellaTrack.style.transform = "";
