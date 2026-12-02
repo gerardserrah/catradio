@@ -11028,7 +11028,11 @@
         const item = searchState.items[Number(dlBtn.dataset.dlIdx)];
         if (!item) return;
         const idKey = String(item.id);
-        if (activeDownloads.has(idKey) || isClipDownloaded(idKey)) return;
+        if (activeDownloads.has(idKey)) return;
+        if (isClipDownloaded(idKey)) {
+          openDeleteConfirmModal(idKey);
+          return;
+        }
         if (item.isVideo) {
           openVideoDownloadModal(item);
         } else {
