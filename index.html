@@ -2033,12 +2033,67 @@
       display: inline-flex;
     }
 
+    .program-follow-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(12, 12, 12, 0.56);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 12.5px;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      flex-shrink: 0;
+      z-index: 3;
+      transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .program-follow-btn:active {
+      transform: scale(0.93);
+    }
+
+    .program-follow-btn.is-following {
+      background: var(--follow-accent, #ffd100);
+      border-color: var(--follow-accent, #ffd100);
+      color: #0a0a0a;
+    }
+
+    .program-follow-btn.is-following.is-light-text {
+      color: #ffffff;
+    }
+
+    .talls-header.is-program-header .program-follow-btn {
+      display: inline-flex;
+    }
+
+    .my-programs-section {
+      margin-bottom: 22px;
+    }
+
+    .my-programs-empty {
+      margin: 4px 0 0;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      color: #9ca3af;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
     .program-sticky-brand {
       position: absolute;
       left: 50%;
       bottom: 10px;
       transform: translate(-50%, 6px) scale(0.92);
-      max-width: calc(100% - 120px);
+      max-width: calc(100% - 176px);
       height: 34px;
       display: none;
       align-items: center;
@@ -4432,6 +4487,13 @@
           <img id="programStickyLogo" alt="" style="display:none;" />
           <span id="programStickyTitle" style="display:none;"></span>
         </div>
+        <button type="button" class="program-follow-btn" id="programFollowBtn" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Seguir</span>
+        </button>
         <div class="talls-logo-wrap" id="tallsLogoWrap">
           <img class="talls-logo" id="tallsLogoImg" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
         </div>
@@ -4479,6 +4541,11 @@
         </svg>
         <span id="browseBackLabel">Enrere</span>
       </button>
+      <div class="my-programs-section" id="myProgramsSection" style="display:none;">
+        <h3 class="talls-subhead">Els meus programes</h3>
+        <div class="programs-grid" id="myProgramsGrid"></div>
+        <p class="my-programs-empty" id="myProgramsEmpty" style="display:none;">Toca «Seguir» dins d'un programa per tenir-lo sempre a mà.</p>
+      </div>
       <div class="programs-section" id="programsSection" style="display:none;">
         <h3 class="talls-subhead" id="programsHeading">Programes suggerits</h3>
         <div class="programs-grid" id="programsGrid"></div>
@@ -7836,6 +7903,10 @@
     const tallsSearchCancel = document.getElementById("tallsSearchCancel");
     const browseBackBtn = document.getElementById("browseBackBtn");
     const browseBackLabel = document.getElementById("browseBackLabel");
+    const myProgramsSection = document.getElementById("myProgramsSection");
+    const myProgramsGrid = document.getElementById("myProgramsGrid");
+    const myProgramsEmpty = document.getElementById("myProgramsEmpty");
+    const programFollowBtn = document.getElementById("programFollowBtn");
     const programsSection = document.getElementById("programsSection");
     const programsHeading = document.getElementById("programsHeading");
     const programsGrid = document.getElementById("programsGrid");
@@ -8126,6 +8197,106 @@
       } finally {
         suggestedProgramsState.loading = false;
       }
+    }
+
+    // Programes seguits ("Els meus programes") guardats a localStorage
+    const FOLLOWED_PROGRAMS_KEY = "catradio_followed_programs_v1";
+    let followedPrograms = (() => {
+      try {
+        const raw = localStorage.getItem(FOLLOWED_PROGRAMS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter((p) => p && p.id && p.titol) : [];
+      } catch (e) { return []; }
+    })();
+
+    function saveFollowedPrograms() {
+      try {
+        localStorage.setItem(FOLLOWED_PROGRAMS_KEY, JSON.stringify(followedPrograms.slice(0, 60)));
+      } catch (e) {}
+    }
+
+    function isProgramFollowed(id) {
+      if (!id) return false;
+      const key = String(id);
+      return followedPrograms.some((p) => String(p.id) === key);
+    }
+
+    function updateProgramFollowBtn() {
+      if (!programFollowBtn) return;
+      const prog = searchState.selectedProgram;
+      if (!prog?.id) return;
+      const following = isProgramFollowed(prog.id);
+      const emKey = prog.emissora || "PUC_CR";
+      const accent = HOME_STATION_THEMES[emKey]?.itemAccent || "#FFD100";
+      const stKey = EMISSORA_TO_STATION[emKey] || "catradio";
+      programFollowBtn.classList.toggle("is-following", following);
+      programFollowBtn.classList.toggle("is-light-text", LIGHT_ICON_STATIONS.includes(stKey));
+      programFollowBtn.style.setProperty("--follow-accent", accent);
+      programFollowBtn.setAttribute("aria-pressed", following ? "true" : "false");
+      programFollowBtn.innerHTML = following
+        ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Seguint</span>`
+        : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><span>Seguir</span>`;
+    }
+
+    function renderMyProgramsSection() {
+      if (!myProgramsSection || !myProgramsGrid) return;
+      if (followedPrograms.length > 0) {
+        myProgramsGrid.innerHTML = buildProgramCardsHtml(followedPrograms, null);
+        myProgramsGrid.style.display = "grid";
+        if (myProgramsEmpty) myProgramsEmpty.style.display = "none";
+      } else {
+        myProgramsGrid.innerHTML = "";
+        myProgramsGrid.style.display = "none";
+        if (myProgramsEmpty) myProgramsEmpty.style.display = "block";
+      }
+    }
+
+    function toggleFollowProgram(program) {
+      if (!program?.id) return;
+      const key = String(program.id);
+      const idx = followedPrograms.findIndex((p) => String(p.id) === key);
+      if (idx >= 0) {
+        followedPrograms.splice(idx, 1);
+      } else {
+        const hero = searchState.programHero || programHeroCache.get(key) || null;
+        followedPrograms.unshift({
+          id: key,
+          titol: program.titol || hero?.titol || "Programa",
+          nombonic: program.nombonic || hero?.nombonic || null,
+          imatge: program.imatge || hero?.poster || hero?.banner || "",
+          emissora: program.emissora || "PUC_CR",
+          followedAt: Date.now()
+        });
+      }
+      saveFollowedPrograms();
+      updateProgramFollowBtn();
+      renderMyProgramsSection();
+    }
+
+    if (programFollowBtn) {
+      programFollowBtn.addEventListener("click", () => {
+        if (searchState.selectedProgram) toggleFollowProgram(searchState.selectedProgram);
+      });
+    }
+
+    if (myProgramsGrid) {
+      myProgramsGrid.addEventListener("pointerdown", (e) => {
+        const card = e.target.closest(".program-card");
+        if (!card) return;
+        const prog = followedPrograms[Number(card.dataset.idx)];
+        if (prog) prefetchProgram(prog);
+      }, { passive: true });
+      myProgramsGrid.addEventListener("click", (e) => {
+        const card = e.target.closest(".program-card");
+        if (!card) return;
+        const prog = followedPrograms[Number(card.dataset.idx)];
+        if (!prog) return;
+        if (!searchState.open) {
+          searchState.prevBrowseMode = "all-programs";
+          searchState.browseMode = "program";
+        }
+        loadProgramClips(prog, true);
+      });
     }
 
     // Memòria de posició de reproducció per a talls, programes sencers, vídeos i descàrregues
@@ -8583,6 +8754,16 @@
       }
       if (tallsPage) tallsPage.classList.toggle("is-program-view", showingProgramHero);
       renderProgramHero();
+      updateProgramFollowBtn();
+      if (myProgramsSection) {
+        const showMyPrograms = ((!open && mode === "all-programs") || (open && !hasResults)) && !showingProgramHero;
+        if (showMyPrograms) {
+          renderMyProgramsSection();
+          myProgramsSection.style.display = "block";
+        } else {
+          myProgramsSection.style.display = "none";
+        }
+      }
       if (browseBackBtn) {
         const showBack = !open && mode !== "home" && mode !== "live" && mode !== "graella" && mode !== "all-programs" && mode !== "downloads" && !showingProgramHero;
         browseBackBtn.style.display = showBack ? "inline-flex" : "none";
@@ -10476,6 +10657,7 @@
         const items = Array.isArray(data?.items) ? data.items : [];
         if (data?.emissora && searchState.selectedProgram) {
           searchState.selectedProgram.emissora = data.emissora;
+          updateProgramFollowBtn();
         }
         if (data?.hero && nextPage === 1) {
           programHeroCache.set(String(program.id), data.hero);
