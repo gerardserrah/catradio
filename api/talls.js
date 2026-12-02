@@ -543,7 +543,9 @@ async function handleProgramAudios(req, res) {
     sencersData?.resposta?.items?.item?.[0] ||
     momentsData?.resposta?.items?.item?.[0] ||
     (filter !== "videos" ? mainData?.resposta?.items?.item?.[0] : null);
-  const programEmissora = audioSample ? detectItemEmissora(audioSample, "PUC_CR") : "PUC_CR";
+  const hintEmissora = EMISSORES.has(req.query.emissora) ? req.query.emissora : null;
+  const detectedEmissora = audioSample ? detectItemEmissora(audioSample, hintEmissora || "PUC_CR") : null;
+  const programEmissora = detectedEmissora || hintEmissora || "PUC_CR";
 
   const raw = mainData?.resposta?.items?.item || [];
   const items = filter === "videos"
@@ -574,7 +576,7 @@ async function handleProgramAudios(req, res) {
   res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=1800");
   return res.status(200).json({
     id,
-    emissora: programEmissora,
+    emissora: detectedEmissora || hintEmissora || null,
     filter,
     pagina,
     totalPagines: mainData?.resposta?.paginacio?.total_pagines || 1,

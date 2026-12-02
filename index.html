@@ -10446,8 +10446,9 @@
 
     function buildProgramApiUrl(program, filter, page, skipMeta = false) {
       const slugParam = program?.nombonic ? `&slug=${encodeURIComponent(program.nombonic)}` : "";
+      const emParam = program?.emissora ? `&emissora=${encodeURIComponent(program.emissora)}` : "";
       const skipParam = skipMeta ? "&skipMeta=1" : "";
-      return `/api/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(filter)}&pagina=${page}${slugParam}${skipParam}`;
+      return `/api/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(filter)}&pagina=${page}${slugParam}${emParam}${skipParam}`;
     }
 
     function prefetchProgram(program) {
@@ -10552,6 +10553,7 @@
         const items = Array.isArray(data?.items) ? data.items : [];
         if (data?.emissora && searchState.selectedProgram) {
           searchState.selectedProgram.emissora = data.emissora;
+          updateProgramFilterChips();
         }
         if (data?.hero && nextPage === 1) {
           programHeroCache.set(String(program.id), data.hero);
