@@ -1805,13 +1805,12 @@
 
     .talls-page.is-back-swiping .talls-back-preview {
       display: block;
-      transform: scale(calc(0.93 + 0.07 * var(--back-swipe-p, 0)));
-      opacity: calc(0.4 + 0.6 * var(--back-swipe-p, 0));
-      filter: blur(calc((1 - var(--back-swipe-p, 0)) * 6px));
+      transform: translate3d(calc((1 - var(--back-swipe-p, 0)) * -28px), 0, 0);
+      opacity: calc(0.68 + 0.32 * var(--back-swipe-p, 0));
     }
 
     .talls-page.is-back-swiping.is-back-settling .talls-back-preview {
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, filter 0.28s ease;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     }
 
     .talls-back-preview-content {
@@ -1822,10 +1821,8 @@
 
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
-      box-shadow: -20px 0 50px rgba(0, 0, 0, 0.82);
-      border-radius: calc(20px * var(--back-swipe-p, 0));
-      transform-origin: center 35%;
-      will-change: transform, opacity, filter;
+      box-shadow: -18px 0 42px rgba(0, 0, 0, 0.72);
+      will-change: transform;
     }
 
     .talls-header {
@@ -10120,10 +10117,10 @@
       });
     }
 
-    function goBackFromProgramView(fromSwipe = false) {
+    function goBackFromProgramView(fromSwipe = false, keepPreviewUntilNextFrame = false) {
       const restoreScroll = savedBackScrollTop || 0;
       const prevMode = searchState.prevBrowseMode;
-      clearBackPreviewSnapshot();
+      if (!keepPreviewUntilNextFrame) clearBackPreviewSnapshot();
       if (prevMode === "graella") {
         searchState.open = false;
         searchState.browseMode = "graella";
@@ -10189,19 +10186,13 @@
           }
         }
         backSwipe.dx = Math.max(0, dx);
-        const progress = Math.min(1, backSwipe.dx / Math.max(200, window.innerWidth * 0.55));
+        const progress = Math.min(1, backSwipe.dx / Math.max(240, window.innerWidth));
         tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
         if (tallsHeader) {
-          tallsHeader.style.opacity = Math.max(0, 1 - progress * 1.35).toFixed(3);
+          tallsHeader.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
         }
         if (tallsInnerEl) {
-          const tx = Math.min(window.innerWidth * 0.26, backSwipe.dx * 0.32);
-          const sc = 1 - progress * 0.085;
-          const op = 1 - progress * 0.38;
-          const bl = progress * 4.5;
-          tallsInnerEl.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${sc.toFixed(4)})`;
-          tallsInnerEl.style.opacity = op.toFixed(3);
-          tallsInnerEl.style.filter = `blur(${bl.toFixed(2)}px)`;
+          tallsInnerEl.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
         }
       }, { passive: true });
 
@@ -10212,46 +10203,48 @@
         if (!s.active) return;
         const dt = Math.max(1, performance.now() - s.startT);
         const velocity = s.dx / dt;
-        const shouldGoBack = s.dx > 68 || (velocity > 0.45 && s.dx > 34);
+        const shouldGoBack = s.dx > 84 || (velocity > 0.45 && s.dx > 38);
         if (shouldGoBack && searchState.selectedProgram) {
           tallsPage.classList.add("is-back-settling");
           tallsPage.style.setProperty("--back-swipe-p", "1");
           if (tallsHeader) {
-            tallsHeader.style.transition = "opacity 0.2s ease";
-            tallsHeader.style.opacity = "0";
+            tallsHeader.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsHeader.style.transform = "translate3d(100%, 0, 0)";
           }
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease, filter 0.24s ease";
-            tallsInnerEl.style.transform = "scale(0.90)";
-            tallsInnerEl.style.opacity = "0";
-            tallsInnerEl.style.filter = "blur(8px)";
+            tallsInnerEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsInnerEl.style.transform = "translate3d(100%, 0, 0)";
           }
           setTimeout(() => {
-            if (searchState.selectedProgram) goBackFromProgramView(true);
-            tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-            tallsPage.style.removeProperty("--back-swipe-p");
             if (tallsHeader) {
-              tallsHeader.style.transition = "";
+              tallsHeader.style.transition = "none";
+              tallsHeader.style.transform = "";
               tallsHeader.style.opacity = "";
             }
             if (tallsInnerEl) {
-              tallsInnerEl.style.transition = "";
+              tallsInnerEl.style.transition = "none";
               tallsInnerEl.style.transform = "";
               tallsInnerEl.style.opacity = "";
               tallsInnerEl.style.filter = "";
             }
-          }, 250);
+            if (searchState.selectedProgram) goBackFromProgramView(true, true);
+            requestAnimationFrame(() => {
+              tallsPage.classList.remove("is-back-swiping", "is-back-settling");
+              tallsPage.style.removeProperty("--back-swipe-p");
+              if (tallsHeader) tallsHeader.style.transition = "";
+              if (tallsInnerEl) tallsInnerEl.style.transition = "";
+              clearBackPreviewSnapshot();
+            });
+          }, 245);
         } else {
           tallsPage.classList.add("is-back-settling");
           if (tallsHeader) {
-            tallsHeader.style.transition = "opacity 0.24s ease";
-            tallsHeader.style.opacity = "";
+            tallsHeader.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsHeader.style.transform = "";
           }
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, filter 0.26s ease";
+            tallsInnerEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
             tallsInnerEl.style.transform = "";
-            tallsInnerEl.style.opacity = "";
-            tallsInnerEl.style.filter = "";
           }
           tallsPage.style.setProperty("--back-swipe-p", "0");
           setTimeout(() => {
