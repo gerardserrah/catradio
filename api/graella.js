@@ -651,6 +651,7 @@ export default async function handler(req, res) {
     "ciutat maragda": "David Guzmán",
     "adolescents xl": "Roger Carandell, Juliana Canet i Marta Montaner",
     "els experts": "Albert Miralles i Roger Seró",
+    "independents": "Josep Martín i David Talleda",
     "loft": "Gal·la Castelltort i Alberto Gadel",
     "casa babylon": "Jordi Turtós",
     "tots els matins del món": "Maria Montes i Ester Pinart",
@@ -672,12 +673,19 @@ export default async function handler(req, res) {
   function extractHostFromScheduleNode(node, title) {
     const direct = node.presentador || node.subtitol_programa || node.subtitol || "";
     if (typeof direct === "string" && direct.trim()) return decodeHtmlEntities(direct);
+    const known = lookupKnownHost(title);
+    if (known) return known;
     const desc = typeof node.descripcio === "string" ? decodeHtmlEntities(node.descripcio) : "";
     if (desc) {
-      const m = desc.match(/(?:Realitz(?:a|en)|Dirigit(?:\s+i\s+presentat)?\s+per|Presenta(?:t\s+per)?)\s*:?\s*([A-ZÀ-Ý][^.;"<>]{2,60})/i);
-      if (m && m[1]) return m[1].trim();
+      const m = desc.match(/\b(?:Realitz(?:a|en)|realitz(?:a|en)|Dirigit(?:\s+i\s+presentat)?\s+per|dirigit(?:\s+i\s+presentat)?\s+per|Presenta(?:t\s+per)?|presenta(?:t\s+per)?)(?:\s*:\s*|\s+)([A-ZÀ-Ý][A-Za-zÀ-ÿ·'\-\s,]{2,55})/);
+      if (m && m[1]) {
+        const candidate = m[1].trim().replace(/[,\s]+$/, "");
+        if (!/\d/.test(candidate) && candidate.split(/\s+/).length <= 8) {
+          return candidate;
+        }
+      }
     }
-    return lookupKnownHost(title);
+    return "";
   }
 
   function collectScheduleItems(node, items) {
