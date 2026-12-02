@@ -9520,10 +9520,14 @@
 
       graellaList.innerHTML = renderGraellaSlotsHtml(station, dayOffset, channelsForDay?.[station]);
 
-      // Precarreguem els dies veïns perquè l'slide lateral sigui instantani i fluid, i els programes d'ahir/dies passats
+      // Precarreguem els dies veïns perquè l'slide lateral sigui instantani i fluid, i els programes d'avui/ahir/dies passats
       if (dayOffset - 1 >= -7) fetchGraellaDayData(dayOffset - 1);
       if (dayOffset + 1 <= 2) fetchGraellaDayData(dayOffset + 1);
       if (dayOffset <= 0) {
+        if (dayOffset === 0) {
+          const todayDate = graellaState.dayDates.get(0) || formatDmyLocal(getRadioDayDate(0));
+          preloadDayPrograms(todayDate);
+        }
         const yDate = graellaState.dayDates.get(-1) || formatDmyLocal(getRadioDayDate(-1));
         preloadDayPrograms(yDate);
         if (dayOffset < -1) {
@@ -9705,8 +9709,9 @@
         const progIdHint = slotEl.dataset.programId || "";
         if (!title) return;
 
-        // 2. Si som en un dia passat (Ahir fins fa 7 dies), reproduïm o despleguem Àudio / Vídeo / Hores
-        if (dayOff < 0 && dateStr) {
+        // 2. Si som en un dia passat (Ahir fins fa 7 dies) o un programa d'avui que ja s'ha emès, reproduïm o despleguem Àudio / Vídeo / Hores
+        const isPastToday = dayOff === 0 && slotEl.classList.contains("is-past");
+        if ((dayOff < 0 || isPastToday) && dateStr) {
           const wrap = slotEl.closest(".graella-slot-wrap");
           const existingDrawer = wrap?.querySelector(".graella-hours-drawer");
           if (existingDrawer) {
