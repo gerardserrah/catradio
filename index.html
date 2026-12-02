@@ -9716,10 +9716,19 @@
           }
           const preloaded = graellaState.dayProgramsCache.get(dateStr);
           const normTitle = normalizeProgramMatchName(title);
+          const stripLeadingArticle = (s) => s.replace(/^(?:el|la|l|els|les)\s+/, "").trim();
+          const GENERIC_STATIONS = new Set([
+            "catalunya radio", "icat", "3catinfo", "catmusica",
+            "catalunya musica", "catalunya informacio", "tv3", "3cat"
+          ]);
+          const titleCore = stripLeadingArticle(normTitle);
           const matchesSlot = (it) => {
-            if (progIdHint && it.programaId && String(it.programaId) === String(progIdHint)) return true;
+            if (progIdHint && it.programaId) {
+              return String(it.programaId) === String(progIdHint);
+            }
             const pNorm = normalizeProgramMatchName(it.programa || "");
-            return pNorm && (pNorm === normTitle || pNorm.includes(normTitle) || normTitle.includes(pNorm));
+            if (!pNorm || GENERIC_STATIONS.has(pNorm)) return false;
+            return pNorm === normTitle || stripLeadingArticle(pNorm) === titleCore;
           };
 
           let audios = preloaded ? (preloaded.audios || []).filter(matchesSlot) : [];

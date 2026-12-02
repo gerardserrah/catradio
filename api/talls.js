@@ -1018,22 +1018,6 @@ async function handleProgramDay(req, res) {
     .filter((i) => i.mp3 && (matchesRadioDay(i.data) || String(i.data || "").startsWith(targetIsoPrefix)))
     .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
 
-  // Fallback si el programa només publica talls (sense CRTAPROG)
-  if (!items.length) {
-    try {
-      const r2 = await fetch(
-        `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&items_pagina=30&pagina=1`,
-        { headers: FETCH_HEADERS }
-      );
-      const j2 = await r2.json();
-      const raw2 = j2?.resposta?.items?.item || [];
-      items = raw2
-        .map((x) => mapAudioItem(x))
-        .filter((i) => i.mp3 && (matchesRadioDay(i.data) || String(i.data || "").startsWith(targetIsoPrefix)))
-        .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
-    } catch (e) {}
-  }
-
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
   return res.status(200).json({ id, date: dateStr, items });
@@ -1065,7 +1049,7 @@ async function handleDayPrograms(req, res) {
     nextDateStr
       ? fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(nextDateStr)}&tipus_audio=CRTAPROG&items_pagina=30&pagina=1`, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null)
       : Promise.resolve(null),
-    fetch(`https://api.3cat.cat/videos?data_publicacio=${encodeURIComponent(dateStr)}&items_pagina=60&pagina=1`, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null)
+    fetch(`https://api.3cat.cat/videos?data_publicacio=${encodeURIComponent(dateStr)}&tipus_contingut=PPD&ordre=-data_publicacio&items_pagina=80&pagina=1`, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null)
   ]);
 
   const audiosRaw = [
@@ -1082,10 +1066,13 @@ async function handleDayPrograms(req, res) {
     .filter((i) => i.mp3)
     .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
 
-  const videosRaw = vidRes?.resposta?.items?.item || [];
+  // Només vídeos de programes sencers (tipus_contingut === PPD i durada >= 10 min), mai talls
+  const videosRaw = (vidRes?.resposta?.items?.item || []).filter(
+    (x) => String(x.tipus_contingut || "").toUpperCase() === "PPD"
+  );
   const videos = videosRaw
     .map((x) => mapVideoItem(x))
-    .filter((i) => i.id && i.titol && (!targetIsoPrefix || String(i.data || "").startsWith(targetIsoPrefix)))
+    .filter((i) => i.id && i.titol && (i.durada || 0) >= 600 && (!targetIsoPrefix || String(i.data || "").startsWith(targetIsoPrefix)))
     .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
 
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -1126,13 +1113,15 @@ async function handleMatchAltMedia(req, res) {
       res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
       return res.status(200).json({ alt: match });
     } else {
-      // Estem escoltant un àudio -> busquem el vídeo equivalent
+      // Estem escoltant un àudio -> busquem el vídeo de programa sencer (PPD) equivalent
       const r = await fetch(
-        `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(programaId)}&ordre=-data_publicacio&items_pagina=20&pagina=1`,
+        `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(programaId)}&tipus_contingut=PPD&ordre=-data_publicacio&items_pagina=20&pagina=1`,
         { headers: FETCH_HEADERS, signal: AbortSignal.timeout(3000) }
       );
       const j = await r.json();
-      const raw = j?.resposta?.items?.item || [];
+      const raw = (j?.resposta?.items?.item || []).filter(
+        (x) => String(x.tipus_contingut || "").toUpperCase() === "PPD"
+      );
       if (!raw.length) {
         res.setHeader("Access-Control-Allow-Origin", "*");
         res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=1800");
@@ -1140,7 +1129,7 @@ async function handleMatchAltMedia(req, res) {
       }
       // Heretem l'emissora si la passen o la detectem
       const fallbackEm = EMISSORES.has(req.query.emissora) ? req.query.emissora : "PUC_CR";
-      const list = raw.map((x) => mapVideoItem(x, fallbackEm)).filter((i) => i.id && i.titol);
+      const list = raw.map((x) => mapVideoItem(x, fallbackEm)).filter((i) => i.id && i.titol && (i.durada || 0) >= 600);
       const sameDay = targetDay ? list.filter((i) => String(i.data || "").startsWith(targetDay)) : [];
       const match =
         sameDay.find((i) => targetTitleNorm && normalizeMatchText(i.titol).includes(targetTitleNorm.slice(0, 18))) ||
