@@ -10561,13 +10561,13 @@
         if (data?.filter && (activeFilter === "auto" || nextPage === 1)) {
           searchState.programFilter = data.filter;
         }
-        if (typeof data?.videoFirst === "boolean" && nextPage === 1) {
-          searchState.programVideoFirst = data.videoFirst;
-        }
-        if (typeof data?.videoBeforeMoments === "boolean" && nextPage === 1) {
-          searchState.programVideoBeforeMoments = data.videoBeforeMoments;
-        }
         if (data?.categories && typeof data.categories === "object") {
+          if (typeof data.videoFirst === "boolean" && nextPage === 1) {
+            searchState.programVideoFirst = data.videoFirst;
+          }
+          if (typeof data.videoBeforeMoments === "boolean" && nextPage === 1) {
+            searchState.programVideoBeforeMoments = data.videoBeforeMoments;
+          }
           searchState.programCategories = data.categories;
           updateProgramFilterChips();
         } else if (items.length > 0 && searchState.programFilter) {

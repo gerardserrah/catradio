@@ -552,8 +552,8 @@ async function handleProgramAudios(req, res) {
 
   const mainTotal = mainData?.resposta?.paginacio?.total_items || items.length;
   let categories = null;
-  let videoFirst = false;
-  let videoBeforeMoments = false;
+  let videoFirst = null;
+  let videoBeforeMoments = null;
   if (pagina === 1 && !skipMeta) {
     const sData = filter === "sencers" ? mainData : sencersData;
     const mData = filter === "moments" ? mainData : momentsData;
