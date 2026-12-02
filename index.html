@@ -10010,8 +10010,8 @@
 
     if (browseBackBtn) {
       browseBackBtn.addEventListener("click", () => {
-        if (searchState.browseMode === "program" && searchState.prevBrowseMode === "all-programs") {
-          openAllProgramsView();
+        if (searchState.browseMode === "program") {
+          goBackFromProgramView(false);
         } else {
           returnToTallsHome();
         }
@@ -10040,23 +10040,42 @@
       if (tallsBackPreview) tallsBackPreview.innerHTML = "";
     }
 
+    function restoreTallsScrollPosition(scrollY) {
+      if (!tallsPage) return;
+      const y = Math.max(0, Number(scrollY) || 0);
+      tallsPage.scrollTop = y;
+      requestAnimationFrame(() => {
+        if (tallsPage) tallsPage.scrollTop = y;
+        requestAnimationFrame(() => {
+          if (tallsPage) tallsPage.scrollTop = y;
+        });
+      });
+    }
+
     function goBackFromProgramView(fromSwipe = false) {
-      const restoreScroll = fromSwipe ? savedBackScrollTop : 0;
+      const restoreScroll = savedBackScrollTop || 0;
+      const prevMode = searchState.prevBrowseMode;
       clearBackPreviewSnapshot();
-      if (searchState.open) {
+      if (prevMode === "graella") {
+        searchState.open = false;
+        searchState.browseMode = "graella";
+        searchState.prevBrowseMode = "home";
+        searchState.selectedProgram = null;
+        searchState.programs = [];
+        updateSearchChrome();
+        renderGraella(false).then(() => restoreTallsScrollPosition(restoreScroll));
+      } else if (searchState.open) {
         if (searchState.query && searchState.query.length >= 2) {
-          loadSearch(searchState.query, true);
+          Promise.resolve(loadSearch(searchState.query, true)).then(() => restoreTallsScrollPosition(restoreScroll));
         } else {
           resetSearchQueryOnly(false);
         }
-      } else if (searchState.prevBrowseMode === "all-programs") {
-        openAllProgramsView(fromSwipe);
+      } else if (prevMode === "all-programs") {
+        openAllProgramsView(true);
       } else {
-        returnToTallsHome(fromSwipe);
+        returnToTallsHome(true);
       }
-      if (fromSwipe && tallsPage) {
-        tallsPage.scrollTop = restoreScroll;
-      }
+      restoreTallsScrollPosition(restoreScroll);
     }
 
     if (programHeaderBack) {
