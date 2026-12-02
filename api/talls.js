@@ -243,9 +243,43 @@ async function handleProgramsRanking(res) {
     }
   }
 
+  // Ordre editorial per pes a la graella, freqüència diària i pes mediàtic; després la resta
+  const PROGRAM_EDITORIAL_PRIORITY = [
+    "1566", // El matí de Catalunya Ràdio (tòtem diari)
+    "1960", // La tarda de Catalunya Ràdio (tòtem diari)
+    "1358", // El suplement (tòtem cap de setmana)
+    "2037", // Que no surti d'aquí (diari, alt pes mediàtic)
+    "1734", // Tot costa (esportiu diari)
+    "1739", // Catalunya migdia (informatiu diari)
+    "1682", // Catalunya nit (informatiu diari)
+    "2184", // La Renaixença (diari)
+    "1442", // La nit dels ignorants (diari històric)
+    "1859", // Crims (gran pes mediàtic/digital)
+    "1909", // El búnquer (gran pes mediàtic/digital)
+    "1997", // LOFT (diari insígnia iCat)
+    "1040", // Tot gira (esportiu cap de setmana)
+    "1448", // Els experts (matinal diari iCat)
+    "1746", // Tots els matins del món (matinal diari CatMúsica)
+    "2181", // La solució (diari)
+    "1748", // Catalunya al dia (diari)
+    "2179", // Els matiners (diari)
+    "1747", // Assaig general (diari CatMúsica)
+    "1045", // Independents (diari iCat)
+    "2199", // iCat al dia (diari iCat)
+    "944",  // En guàrdia! (referent setmanal)
+    "543",  // La finestra indiscreta (referent setmanal)
+    "1038"  // L'ofici de viure (referent digital)
+  ];
+  const priorityMap = new Map(PROGRAM_EDITORIAL_PRIORITY.map((id, idx) => [id, idx]));
+  const ordered = [...seen.values()].sort((a, b) => {
+    const pa = priorityMap.has(String(a.id)) ? priorityMap.get(String(a.id)) : 9999;
+    const pb = priorityMap.has(String(b.id)) ? priorityMap.get(String(b.id)) : 9999;
+    return pa - pb;
+  });
+
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
-  return res.status(200).json({ programs: [...seen.values()] });
+  return res.status(200).json({ programs: ordered });
 }
 
 function mapVideoItem(x, fallbackEmissora = "PUC_CR") {
