@@ -3128,6 +3128,26 @@
       color: #ffffff;
     }
 
+    .graella-sticky-bar {
+      position: sticky;
+      top: 58px;
+      z-index: 11;
+      margin: 0 -18px 12px;
+      padding: 8px 18px 10px;
+      background: rgba(10, 10, 10, 0.84);
+      -webkit-backdrop-filter: blur(22px) saturate(1.5);
+      backdrop-filter: blur(22px) saturate(1.5);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .graella-sticky-bar .talls-chips {
+      margin: 0 -18px 8px;
+    }
+
+    .graella-sticky-bar .talls-chips:last-child {
+      margin-bottom: 0;
+    }
+
     .graella-viewport {
       overflow: hidden;
       margin: 0 -18px;
@@ -4502,13 +4522,15 @@
       </div>
       <div class="graella-section" id="graellaSection" style="display:none;">
         <h3 class="talls-subhead" id="graellaHeading">Graella d'avui</h3>
-        <div class="talls-chips" id="graellaChips">
-          <button type="button" class="talls-chip is-active" data-station="catradio">Catalunya Ràdio</button>
-          <button type="button" class="talls-chip" data-station="catinfo">3CatInfo</button>
-          <button type="button" class="talls-chip" data-station="icat">iCat</button>
-          <button type="button" class="talls-chip" data-station="catmusica">CatMúsica</button>
+        <div class="graella-sticky-bar" id="graellaStickyBar">
+          <div class="talls-chips" id="graellaChips">
+            <button type="button" class="talls-chip is-active" data-station="catradio">Catalunya Ràdio</button>
+            <button type="button" class="talls-chip" data-station="catinfo">3CatInfo</button>
+            <button type="button" class="talls-chip" data-station="icat">iCat</button>
+            <button type="button" class="talls-chip" data-station="catmusica">CatMúsica</button>
+          </div>
+          <div class="talls-chips" id="graellaDayChips"></div>
         </div>
-        <div class="talls-chips" id="graellaDayChips"></div>
         <div class="graella-viewport" id="graellaViewport">
           <div class="graella-track" id="graellaTrack">
             <div class="graella-pane-prev" id="graellaPanePrev" aria-hidden="true"></div>
@@ -7858,6 +7880,7 @@
     const graellaSection = document.getElementById("graellaSection");
     const graellaHeading = document.getElementById("graellaHeading");
     const graellaChips = document.getElementById("graellaChips");
+    const graellaStickyBar = document.getElementById("graellaStickyBar");
     const graellaDayChips = document.getElementById("graellaDayChips");
     const graellaList = document.getElementById("graellaList");
     const bottomNav = document.getElementById("bottomNav");
@@ -9536,15 +9559,21 @@
         }
       }
 
+      if (graellaStickyBar && tallsHeader) {
+        const hh = tallsHeader.offsetHeight;
+        if (hh > 0) graellaStickyBar.style.top = `${hh}px`;
+      }
+
       if (dayOffset === 0 && scrollToLive && tallsPage) {
         const liveSlot = graellaList.querySelector(".graella-slot.is-live");
         if (liveSlot) {
           setTimeout(() => {
             if (searchState.browseMode !== "graella" || graellaState.dayOffset !== 0) return;
             const headerH = tallsHeader ? tallsHeader.offsetHeight : 60;
+            const stickyH = graellaStickyBar ? graellaStickyBar.offsetHeight : 0;
             const pageRect = tallsPage.getBoundingClientRect();
             const slotRect = liveSlot.getBoundingClientRect();
-            const targetTop = tallsPage.scrollTop + (slotRect.top - pageRect.top) - headerH - 28;
+            const targetTop = tallsPage.scrollTop + (slotRect.top - pageRect.top) - headerH - stickyH - 14;
             tallsPage.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
           }, 90);
         }
@@ -9580,8 +9609,7 @@
         const chip = e.target.closest(".talls-chip");
         if (!chip) return;
         graellaState.dayOffset = Number(chip.dataset.day || 0);
-        if (tallsPage && graellaState.dayOffset !== 0) tallsPage.scrollTop = 0;
-        renderGraella(true);
+        renderGraella(false);
       });
     }
 
@@ -9674,8 +9702,7 @@
             graellaTrack.style.transform = "";
             if (graellaPanePrev) graellaPanePrev.innerHTML = "";
             if (graellaPaneNext) graellaPaneNext.innerHTML = "";
-            if (tallsPage && graellaState.dayOffset !== 0) tallsPage.scrollTop = 0;
-            renderGraella(true);
+            renderGraella(false);
           }, 240);
         } else {
           graellaTrack.style.transform = "translate3d(0, 0, 0)";
