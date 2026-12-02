@@ -1039,6 +1039,125 @@ async function handleProgramDay(req, res) {
   return res.status(200).json({ id, date: dateStr, items });
 }
 
+function normalizeMatchText(s) {
+  return String(s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+async function handleDayPrograms(req, res) {
+  const dateStr = String(req.query.date || "").trim(); // DD/MM/YYYY
+  if (!dateStr) return res.status(400).json({ error: "Missing date" });
+  const dmyMatch = dateStr.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  const targetIsoPrefix = dmyMatch ? `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}` : "";
+  let nextDateStr = "";
+  if (dmyMatch) {
+    const dt = new Date(Date.UTC(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]) + 1));
+    const pad2 = (n) => String(n).padStart(2, "0");
+    nextDateStr = `${pad2(dt.getUTCDate())}/${pad2(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}`;
+  }
+
+  const [aud1, aud2, vidRes] = await Promise.all([
+    fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(dateStr)}&tipus_audio=CRTAPROG&items_pagina=80&pagina=1`, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null),
+    nextDateStr
+      ? fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(nextDateStr)}&tipus_audio=CRTAPROG&items_pagina=30&pagina=1`, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null)
+      : Promise.resolve(null),
+    fetch(`https://api.3cat.cat/videos?data_publicacio=${encodeURIComponent(dateStr)}&items_pagina=60&pagina=1`, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null)
+  ]);
+
+  const audiosRaw = [
+    ...(aud1?.resposta?.items?.item || []),
+    ...(aud2?.resposta?.items?.item || []).filter((x) => {
+      const iso = parseCcmaDate(x.data_publicacio);
+      if (!iso) return false;
+      const hh = Number(iso.slice(11, 13));
+      return Number.isFinite(hh) && hh < 5;
+    })
+  ];
+  const audios = audiosRaw
+    .map((x) => mapAudioItem(x))
+    .filter((i) => i.mp3)
+    .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
+
+  const videosRaw = vidRes?.resposta?.items?.item || [];
+  const videos = videosRaw
+    .map((x) => mapVideoItem(x))
+    .filter((i) => i.id && i.titol && (!targetIsoPrefix || String(i.data || "").startsWith(targetIsoPrefix)))
+    .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
+
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+  return res.status(200).json({ date: dateStr, audios, videos });
+}
+
+async function handleMatchAltMedia(req, res) {
+  const programaId = String(req.query.programaId || "").trim();
+  const isVideo = String(req.query.isVideo || "0") === "1";
+  const dateIso = String(req.query.date || "").trim();
+  const title = String(req.query.title || "").trim();
+  if (!programaId) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.status(200).json({ alt: null });
+  }
+
+  const targetDay = dateIso.slice(0, 10); // YYYY-MM-DD
+  const targetTitleNorm = normalizeMatchText(title);
+
+  try {
+    if (isVideo) {
+      // Estem mirant un vídeo -> busquem l'àudio sencer equivalent
+      const r = await fetch(
+        `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(programaId)}&tipus_audio=CRTAPROG&items_pagina=20&pagina=1`,
+        { headers: FETCH_HEADERS, signal: AbortSignal.timeout(3000) }
+      );
+      const j = await r.json();
+      const list = (j?.resposta?.items?.item || []).map((x) => mapAudioItem(x)).filter((i) => i.mp3);
+      const sameDay = targetDay ? list.filter((i) => String(i.data || "").startsWith(targetDay)) : [];
+      const match =
+        sameDay.find((i) => targetTitleNorm && normalizeMatchText(i.titol).includes(targetTitleNorm.slice(0, 18))) ||
+        (sameDay.length === 1 ? sameDay[0] : null) ||
+        list.find((i) => targetTitleNorm && normalizeMatchText(i.titol) === targetTitleNorm) ||
+        sameDay[0] ||
+        null;
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+      return res.status(200).json({ alt: match });
+    } else {
+      // Estem escoltant un àudio -> busquem el vídeo equivalent
+      const r = await fetch(
+        `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(programaId)}&ordre=-data_publicacio&items_pagina=20&pagina=1`,
+        { headers: FETCH_HEADERS, signal: AbortSignal.timeout(3000) }
+      );
+      const j = await r.json();
+      const raw = j?.resposta?.items?.item || [];
+      if (!raw.length) {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+        res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=1800");
+        return res.status(200).json({ alt: null });
+      }
+      // Heretem l'emissora si la passen o la detectem
+      const fallbackEm = EMISSORES.has(req.query.emissora) ? req.query.emissora : "PUC_CR";
+      const list = raw.map((x) => mapVideoItem(x, fallbackEm)).filter((i) => i.id && i.titol);
+      const sameDay = targetDay ? list.filter((i) => String(i.data || "").startsWith(targetDay)) : [];
+      const match =
+        sameDay.find((i) => targetTitleNorm && normalizeMatchText(i.titol).includes(targetTitleNorm.slice(0, 18))) ||
+        (sameDay.length === 1 ? sameDay[0] : null) ||
+        list.find((i) => targetTitleNorm && normalizeMatchText(i.titol) === targetTitleNorm) ||
+        sameDay[0] ||
+        null;
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+      return res.status(200).json({ alt: match });
+    }
+  } catch (e) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.status(200).json({ alt: null });
+  }
+}
+
 export default async function handler(req, res) {
   try {
     if (req.query.mode === "sons") return await handleSonsDelDia(res);
@@ -1062,6 +1181,14 @@ export default async function handler(req, res) {
 
     if (req.query.mode === "programDay") {
       return await handleProgramDay(req, res);
+    }
+
+    if (req.query.mode === "dayPrograms") {
+      return await handleDayPrograms(req, res);
+    }
+
+    if (req.query.mode === "matchAltMedia") {
+      return await handleMatchAltMedia(req, res);
     }
 
     if (req.query.mode === "resolve") {

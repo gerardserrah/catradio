@@ -1995,6 +1995,10 @@
       border-bottom-color: rgba(255, 255, 255, 0.08);
     }
 
+    .talls-header.is-program-header .talls-header-inner {
+      justify-content: flex-start !important;
+    }
+
     .talls-header.is-program-header .talls-logo-wrap,
     .talls-header.is-program-header .talls-header-actions {
       display: none !important;
@@ -2004,6 +2008,7 @@
       display: none;
       width: 36px;
       height: 36px;
+      margin-right: auto;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.16);
       background: rgba(12, 12, 12, 0.52);
@@ -2128,10 +2133,31 @@
       border: 1px solid rgba(255, 255, 255, 0.07);
     }
 
+    .program-upcoming-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 5px;
+      box-sizing: border-box;
+    }
+
+    .program-upcoming-logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
     .program-upcoming-left {
       display: flex;
       flex-direction: column;
       gap: 2px;
+      flex: 1 1 auto;
       min-width: 0;
     }
 
@@ -2433,13 +2459,35 @@
       }
     }
 
-    .program-hero-bg {
+    .program-hero-blur-top {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 22%;
+      object-position: center top;
+      transform: scale(1.18);
+      filter: blur(26px) brightness(0.72) saturate(1.15);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+    }
+
+    .program-hero-blur-top.is-loaded {
+      opacity: 1;
+    }
+
+    .program-hero-bg {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: max(calc(env(safe-area-inset-top, 0px) + 6px), 16px);
+      width: 100%;
+      height: calc(100% - max(calc(env(safe-area-inset-top, 0px) + 6px), 16px));
+      object-fit: cover;
+      object-position: center top;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.65) 11%, #000000 22%, #000000 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.65) 11%, #000000 22%, #000000 100%);
       opacity: 0;
       transition: opacity 0.35s ease;
       pointer-events: none;
@@ -3074,6 +3122,74 @@
 
     #graellaChips .talls-chip.is-active.is-light-text {
       color: #ffffff;
+    }
+
+    .graella-viewport {
+      overflow: hidden;
+      margin: 0 -18px;
+      padding: 0 18px;
+    }
+
+    .graella-track {
+      position: relative;
+      will-change: transform;
+    }
+
+    .graella-pane-prev,
+    .graella-pane-next {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .graella-pane-prev {
+      transform: translateX(calc(-100% - 22px));
+    }
+
+    .graella-pane-next {
+      transform: translateX(calc(100% + 22px));
+    }
+
+    .graella-viewport.is-swiping .graella-pane-prev,
+    .graella-viewport.is-swiping .graella-pane-next {
+      display: flex;
+    }
+
+    .graella-av-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .graella-av-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.14s ease;
+    }
+
+    .graella-av-btn:active {
+      transform: scale(0.96);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .graella-av-btn.is-video {
+      background: color-mix(in srgb, var(--slot-accent, #ffd100) 20%, rgba(255, 255, 255, 0.06));
+      border-color: color-mix(in srgb, var(--slot-accent, #ffd100) 45%, transparent);
     }
 
     .graella-list {
@@ -4388,15 +4504,17 @@
           <button type="button" class="talls-chip" data-station="icat">iCat</button>
           <button type="button" class="talls-chip" data-station="catmusica">CatMúsica</button>
         </div>
-        <div class="talls-chips" id="graellaDayChips">
-          <button type="button" class="talls-chip" data-day="-1">Ahir</button>
-          <button type="button" class="talls-chip is-active" data-day="0">Avui</button>
-          <button type="button" class="talls-chip" data-day="1">Demà</button>
-          <button type="button" class="talls-chip" data-day="2">Demà passat</button>
+        <div class="talls-chips" id="graellaDayChips"></div>
+        <div class="graella-viewport" id="graellaViewport">
+          <div class="graella-track" id="graellaTrack">
+            <div class="graella-pane-prev" id="graellaPanePrev" aria-hidden="true"></div>
+            <div class="graella-list" id="graellaList"></div>
+            <div class="graella-pane-next" id="graellaPaneNext" aria-hidden="true"></div>
+          </div>
         </div>
-        <div class="graella-list" id="graellaList"></div>
       </div>
       <div class="program-hero" id="programHero" style="display:none;">
+        <img class="program-hero-blur-top" id="programHeroBlurTop" alt="" aria-hidden="true" />
         <img class="program-hero-bg" id="programHeroBg" alt="" />
         <div class="program-hero-scrim" aria-hidden="true"></div>
         <div class="program-hero-brand" id="programHeroBrand">
@@ -4637,6 +4755,10 @@
                 <path d="M4 19h16"></path>
               </svg>
               <span id="clipDownloadLabel" style="display:none"></span>
+            </button>
+            <button class="jump-pill clip-switch-media-btn" id="clipSwitchMediaBtn" style="display:none;" aria-label="Canvia entre àudio i vídeo">
+              <span id="clipSwitchMediaIcon" style="display:inline-flex;align-items:center;"></span>
+              <span id="clipSwitchMediaLabel">Vídeo</span>
             </button>
           </div>
           <span class="clip-time" id="clipRemaining">-0:00</span>
@@ -8159,6 +8281,7 @@
     }
 
     const programHero = document.getElementById("programHero");
+    const programHeroBlurTop = document.getElementById("programHeroBlurTop");
     const programHeroBg = document.getElementById("programHeroBg");
     const programHeroBrand = document.getElementById("programHeroBrand");
     const programHeroLogo = document.getElementById("programHeroLogo");
@@ -8218,9 +8341,25 @@
           } else {
             programHeroBg.classList.add("is-loaded");
           }
+          if (programHeroBlurTop) {
+            if (programHeroBlurTop.getAttribute("src") !== bgUrl) {
+              programHeroBlurTop.classList.remove("is-loaded");
+              programHeroBlurTop.onload = () => programHeroBlurTop.classList.add("is-loaded");
+              programHeroBlurTop.src = bgUrl;
+              if (programHeroBlurTop.complete && programHeroBlurTop.naturalWidth > 0) {
+                programHeroBlurTop.classList.add("is-loaded");
+              }
+            } else {
+              programHeroBlurTop.classList.add("is-loaded");
+            }
+          }
         } else {
           programHeroBg.classList.remove("is-loaded");
           programHeroBg.removeAttribute("src");
+          if (programHeroBlurTop) {
+            programHeroBlurTop.classList.remove("is-loaded");
+            programHeroBlurTop.removeAttribute("src");
+          }
         }
       }
       const logoUrl = hero?.logo || "";
@@ -8292,11 +8431,11 @@
       });
     }
 
-    const CHANNEL_LABEL_MAP = {
-      CATRADIO: "Catalunya Ràdio",
-      CATINFORMA: "3CatInfo",
-      CATCULTURA: "iCat",
-      CATMUSICA: "Catalunya Música"
+    const CHANNEL_META_MAP = {
+      CATRADIO: { name: "Catalunya Ràdio", logo: "/logos/catradio.svg", bg: "#FFD100" },
+      CATINFORMA: { name: "3CatInfo", logo: "/logos/info.svg", bg: "#F56115" },
+      CATCULTURA: { name: "iCat", logo: "/logos/icat.svg", bg: "#C4162A" },
+      CATMUSICA: { name: "Catalunya Música", logo: "/logos/catmusica.svg", bg: "#74A337" }
     };
 
     async function loadProgramInfoTab(program, tab) {
@@ -8345,9 +8484,14 @@
           const startHm = isNaN(dStart.getTime()) ? "" : dStart.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
           const endHm = (dEnd && !isNaN(dEnd.getTime())) ? dEnd.toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" }) : "";
           const timeText = endHm ? `${startHm} – ${endHm}` : startHm;
-          const chName = CHANNEL_LABEL_MAP[u.channel] || u.channel || EMISSORA_INFO[program.emissora]?.name || "Catalunya Ràdio";
-          const meta = u.reemissio ? `${chName} · Reemissió` : chName;
+          const chMeta = CHANNEL_META_MAP[u.channel] || {
+            name: u.channel || EMISSORA_INFO[program.emissora]?.name || "Catalunya Ràdio",
+            logo: STREAMS[station]?.logo || "/logos/catradio.svg",
+            bg: STREAMS[station]?.accent || "#FFD100"
+          };
+          const meta = u.reemissio ? `${chMeta.name} · Reemissió` : chMeta.name;
           return `<div class="program-upcoming-item">
+            <span class="program-upcoming-logo" style="background:${escapeHtml(chMeta.bg)}"><img src="${escapeHtml(chMeta.logo)}" alt="${escapeHtml(chMeta.name)}" /></span>
             <div class="program-upcoming-left">
               <div class="program-upcoming-day">${escapeHtml(dayLabel)}</div>
               <div class="program-upcoming-meta">${escapeHtml(meta)}</div>
@@ -9188,90 +9332,112 @@
       }
     }
 
-    const graellaState = { station: null, dayOffset: 0, dayCache: new Map(), dayDates: new Map(), programDayCache: new Map() };
+    const graellaState = {
+      station: null,
+      dayOffset: 0,
+      dayCache: new Map(),
+      dayDates: new Map(),
+      dayProgramsCache: new Map(),
+      dayProgramsInFlight: new Map(),
+      programDayCache: new Map(),
+      drawerItems: new Map()
+    };
+    const graellaViewport = document.getElementById("graellaViewport");
+    const graellaTrack = document.getElementById("graellaTrack");
+    const graellaPanePrev = document.getElementById("graellaPanePrev");
+    const graellaPaneNext = document.getElementById("graellaPaneNext");
+
+    function getRadioDayDate(dayOffset) {
+      const now = new Date();
+      const radioBase = new Date(now.getTime() - (now.getHours() < 5 ? 86400000 : 0));
+      return new Date(radioBase.getTime() + dayOffset * 86400000);
+    }
+
+    function formatDmyLocal(dt) {
+      const p = (n) => String(n).padStart(2, "0");
+      return `${p(dt.getDate())}/${p(dt.getMonth() + 1)}/${dt.getFullYear()}`;
+    }
+
+    function getGraellaDayLabel(dayOffset) {
+      if (dayOffset === -1) return "Ahir";
+      if (dayOffset === 0) return "Avui";
+      if (dayOffset === 1) return "Demà";
+      if (dayOffset === 2) return "Demà passat";
+      const dt = getRadioDayDate(dayOffset);
+      const wd = dt.toLocaleDateString("ca-ES", { weekday: "short" }).replace(/\.$/, "");
+      return `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${dt.getDate()}`;
+    }
+
+    function getGraellaHeadingText(dayOffset) {
+      if (dayOffset === -1) return "Graella d'ahir";
+      if (dayOffset === 0) return "Graella d'avui";
+      if (dayOffset === 1) return "Graella de demà";
+      if (dayOffset === 2) return "Graella de demà passat";
+      const dt = getRadioDayDate(dayOffset);
+      return `Graella · ${dt.toLocaleDateString("ca-ES", { weekday: "long", day: "numeric", month: "short" })}`;
+    }
+
+    function buildGraellaDayChips() {
+      if (!graellaDayChips || graellaDayChips.children.length > 0) return;
+      const days = [-7, -6, -5, -4, -3, -2, -1, 0, 1, 2];
+      graellaDayChips.innerHTML = days.map((d) =>
+        `<button type="button" class="talls-chip${d === 0 ? " is-active" : ""}" data-day="${d}">${escapeHtml(getGraellaDayLabel(d))}</button>`
+      ).join("");
+    }
 
     function formatGraellaTime(ms) {
       if (!ms || !Number.isFinite(ms)) return "--:--";
       return new Date(ms).toLocaleTimeString("ca-ES", { hour: "2-digit", minute: "2-digit" });
     }
 
-    async function renderGraella(scrollToLive = true) {
-      if (!graellaList) return;
-      let station = graellaState.station || currentStation || "catradio";
-      if (station === "digital") station = "catradio";
-      graellaState.station = station;
-      const dayOffset = Number(graellaState.dayOffset) || 0;
-
-      const getGraellaStationColor = (st) => {
-        const emKey = STATION_TO_EMISSORA[st] || "PUC_CR";
-        return HOME_STATION_THEMES[emKey]?.itemAccent || "#FFD100";
-      };
-
-      const accent = getGraellaStationColor(station);
-      if (graellaHeading) {
-        graellaHeading.textContent = dayOffset === -1
-          ? "Graella d'ahir"
-          : (dayOffset === 1 ? "Graella de demà" : (dayOffset === 2 ? "Graella de demà passat" : "Graella d'avui"));
-      }
-
-      if (graellaChips) {
-        graellaChips.querySelectorAll(".talls-chip").forEach((chip) => {
-          const st = chip.dataset.station || "catradio";
-          const chipColor = getGraellaStationColor(st);
-          chip.classList.toggle("is-active", st === station);
-          chip.classList.toggle("is-light-text", LIGHT_ICON_STATIONS.includes(st));
-          chip.style.setProperty("--chip-accent", chipColor);
-        });
-      }
-
-      if (graellaDayChips) {
-        graellaDayChips.querySelectorAll(".talls-chip").forEach((chip) => {
-          const d = Number(chip.dataset.day || 0);
-          chip.classList.toggle("is-active", d === dayOffset);
-          chip.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(station));
-          chip.style.setProperty("--chip-accent", accent);
-        });
-      }
-
-      let ch = null;
-      let dayDateStr = "";
+    async function fetchGraellaDayData(dayOffset) {
       if (dayOffset === 0) {
-        if (!allChannelsData || !allChannelsData[station]) {
-          graellaList.innerHTML = `<div class="talls-status" style="display:block;">Carregant graella…</div>`;
-          await fetchLiveProgramMetadata();
-        }
-        ch = allChannelsData?.[station];
-      } else {
-        let cachedDay = graellaState.dayCache.get(dayOffset);
-        if (!cachedDay) {
-          graellaList.innerHTML = `<div class="talls-status" style="display:block;">Carregant graella…</div>`;
-          try {
-            const resp = await fetch(`/api/graella?dayOffset=${dayOffset}`);
-            if (resp.ok) {
-              const data = await resp.json();
-              if (data?.channels) {
-                cachedDay = data.channels;
-                graellaState.dayCache.set(dayOffset, cachedDay);
-                if (data.date) graellaState.dayDates.set(dayOffset, data.date);
-              }
-            }
-          } catch (e) {}
-        }
-        ch = cachedDay?.[station];
-        dayDateStr = graellaState.dayDates.get(dayOffset) || "";
+        if (!allChannelsData) await fetchLiveProgramMetadata();
+        return allChannelsData || null;
       }
+      if (graellaState.dayCache.has(dayOffset)) return graellaState.dayCache.get(dayOffset);
+      try {
+        const resp = await fetch(`/api/graella?dayOffset=${dayOffset}`);
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data?.channels) {
+            graellaState.dayCache.set(dayOffset, data.channels);
+            if (data.date) graellaState.dayDates.set(dayOffset, data.date);
+            return data.channels;
+          }
+        }
+      } catch (e) {}
+      return null;
+    }
 
+    function preloadDayPrograms(dateStr) {
+      if (!dateStr || graellaState.dayProgramsCache.has(dateStr) || graellaState.dayProgramsInFlight.has(dateStr)) return;
+      const p = fetch(`/api/talls?mode=dayPrograms&date=${encodeURIComponent(dateStr)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (data && (Array.isArray(data.audios) || Array.isArray(data.videos))) {
+            graellaState.dayProgramsCache.set(dateStr, data);
+          }
+          return data;
+        })
+        .catch(() => null)
+        .finally(() => graellaState.dayProgramsInFlight.delete(dateStr));
+      graellaState.dayProgramsInFlight.set(dateStr, p);
+    }
+
+    function renderGraellaSlotsHtml(station, dayOffset, ch) {
       const schedule = Array.isArray(ch?.schedule) ? ch.schedule : [];
       if (!schedule.length) {
-        graellaList.innerHTML = `<div class="talls-status" style="display:block;">No hi ha programació disponible per a aquesta emissora</div>`;
-        return;
+        return `<div class="talls-status" style="display:block;">No hi ha programació disponible per a aquesta emissora</div>`;
       }
-
+      const emKey = STATION_TO_EMISSORA[station] || "PUC_CR";
+      const accent = HOME_STATION_THEMES[emKey]?.itemAccent || "#FFD100";
       const now = Date.now();
       const fallbackArt = STREAMS[station]?.logo || "/logos/catradio.svg";
       const liveTitleNorm = (dayOffset === 0 && ch?.title) ? ch.title.trim().toLowerCase() : "";
+      const dayDateStr = graellaState.dayDates.get(dayOffset) || formatDmyLocal(getRadioDayDate(dayOffset));
 
-      graellaList.innerHTML = schedule.map((slot, idx) => {
+      return schedule.map((slot, idx) => {
         const startMs = slot.startMs || 0;
         const nextSlot = schedule[idx + 1];
         const endMs = slot.endMs || nextSlot?.startMs || (startMs + 3600000);
@@ -9297,6 +9463,70 @@
           </button>
         </div>`;
       }).join("");
+    }
+
+    async function renderGraella(scrollToLive = true) {
+      if (!graellaList) return;
+      buildGraellaDayChips();
+      let station = graellaState.station || currentStation || "catradio";
+      if (station === "digital") station = "catradio";
+      graellaState.station = station;
+      const dayOffset = Number(graellaState.dayOffset) || 0;
+
+      const getGraellaStationColor = (st) => {
+        const emKey = STATION_TO_EMISSORA[st] || "PUC_CR";
+        return HOME_STATION_THEMES[emKey]?.itemAccent || "#FFD100";
+      };
+
+      const accent = getGraellaStationColor(station);
+      if (graellaHeading) {
+        graellaHeading.textContent = getGraellaHeadingText(dayOffset);
+      }
+
+      if (graellaChips) {
+        graellaChips.querySelectorAll(".talls-chip").forEach((chip) => {
+          const st = chip.dataset.station || "catradio";
+          const chipColor = getGraellaStationColor(st);
+          chip.classList.toggle("is-active", st === station);
+          chip.classList.toggle("is-light-text", LIGHT_ICON_STATIONS.includes(st));
+          chip.style.setProperty("--chip-accent", chipColor);
+        });
+      }
+
+      if (graellaDayChips) {
+        let activeDayChip = null;
+        graellaDayChips.querySelectorAll(".talls-chip").forEach((chip) => {
+          const d = Number(chip.dataset.day || 0);
+          const isAct = d === dayOffset;
+          if (isAct) activeDayChip = chip;
+          chip.classList.toggle("is-active", isAct);
+          chip.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(station));
+          chip.style.setProperty("--chip-accent", accent);
+        });
+        if (activeDayChip) {
+          try { activeDayChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+        }
+      }
+
+      if (dayOffset !== 0 && !graellaState.dayCache.has(dayOffset)) {
+        graellaList.innerHTML = `<div class="talls-status" style="display:block;">Carregant graella…</div>`;
+      }
+      const channelsForDay = await fetchGraellaDayData(dayOffset);
+      if (graellaState.dayOffset !== dayOffset || graellaState.station !== station) return;
+
+      graellaList.innerHTML = renderGraellaSlotsHtml(station, dayOffset, channelsForDay?.[station]);
+
+      // Precarreguem els dies veïns perquè l'slide lateral sigui instantani i fluid, i els programes d'ahir/dies passats
+      if (dayOffset - 1 >= -7) fetchGraellaDayData(dayOffset - 1);
+      if (dayOffset + 1 <= 2) fetchGraellaDayData(dayOffset + 1);
+      if (dayOffset <= 0) {
+        const yDate = graellaState.dayDates.get(-1) || formatDmyLocal(getRadioDayDate(-1));
+        preloadDayPrograms(yDate);
+        if (dayOffset < -1) {
+          const dDate = graellaState.dayDates.get(dayOffset) || formatDmyLocal(getRadioDayDate(dayOffset));
+          preloadDayPrograms(dDate);
+        }
+      }
 
       if (dayOffset === 0 && scrollToLive && tallsPage) {
         const liveSlot = graellaList.querySelector(".graella-slot.is-live");
@@ -9347,47 +9577,117 @@
       });
     }
 
-    // Slide lateral sobre la Graella per passar d'un dia a l'altre (Ahir <-> Avui <-> Demà <-> Demà passat)
-    if (graellaSection) {
+    // Slide lateral LITERAL sobre la Graella: arrossega el dia actual i mostra el dia anterior/següent al costat
+    if (graellaViewport && graellaTrack) {
       let gSwipe = null;
-      graellaSection.addEventListener("touchstart", (e) => {
+      graellaViewport.addEventListener("touchstart", (e) => {
         if (searchState.browseMode !== "graella" || e.touches.length !== 1) return;
-        if (e.target.closest(".talls-chips")) return;
         const t = e.touches[0];
-        gSwipe = { x: t.clientX, y: t.clientY, done: false };
+        gSwipe = {
+          x: t.clientX,
+          y: t.clientY,
+          dx: 0,
+          active: false,
+          cancelled: false,
+          startT: performance.now(),
+          width: graellaViewport.clientWidth || window.innerWidth
+        };
       }, { passive: true });
-      graellaSection.addEventListener("touchmove", (e) => {
-        if (!gSwipe || gSwipe.done || e.touches.length !== 1) return;
+
+      graellaViewport.addEventListener("touchmove", (e) => {
+        if (!gSwipe || gSwipe.cancelled || e.touches.length !== 1) return;
         const t = e.touches[0];
         const dx = t.clientX - gSwipe.x;
         const dy = t.clientY - gSwipe.y;
-        if (Math.abs(dy) > 22 && Math.abs(dy) > Math.abs(dx)) {
-          gSwipe.done = true;
-          return;
-        }
-        if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          gSwipe.done = true;
-          const nextDay = Math.max(-1, Math.min(2, (Number(graellaState.dayOffset) || 0) + (dx < 0 ? 1 : -1)));
-          if (nextDay !== graellaState.dayOffset) {
-            graellaState.dayOffset = nextDay;
-            if (tallsPage && nextDay !== 0) tallsPage.scrollTop = 0;
-            renderGraella(true).then(() => animateViewEnter(graellaList));
+        if (!gSwipe.active) {
+          if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+            gSwipe.cancelled = true;
+            return;
+          }
+          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+            gSwipe.active = true;
+            const curDay = Number(graellaState.dayOffset) || 0;
+            const st = graellaState.station || "catradio";
+            if (graellaPanePrev) {
+              if (curDay > -7) {
+                const prevCh = curDay - 1 === 0 ? allChannelsData?.[st] : graellaState.dayCache.get(curDay - 1)?.[st];
+                graellaPanePrev.innerHTML = prevCh
+                  ? renderGraellaSlotsHtml(st, curDay - 1, prevCh)
+                  : `<div class="talls-status" style="display:block;">Carregant ${escapeHtml(getGraellaDayLabel(curDay - 1))}…</div>`;
+              } else {
+                graellaPanePrev.innerHTML = "";
+              }
+            }
+            if (graellaPaneNext) {
+              if (curDay < 2) {
+                const nextCh = curDay + 1 === 0 ? allChannelsData?.[st] : graellaState.dayCache.get(curDay + 1)?.[st];
+                graellaPaneNext.innerHTML = nextCh
+                  ? renderGraellaSlotsHtml(st, curDay + 1, nextCh)
+                  : `<div class="talls-status" style="display:block;">Carregant ${escapeHtml(getGraellaDayLabel(curDay + 1))}…</div>`;
+              } else {
+                graellaPaneNext.innerHTML = "";
+              }
+            }
+            graellaViewport.classList.add("is-swiping");
+            graellaTrack.style.transition = "none";
+          } else {
+            return;
           }
         }
+        const curDay = Number(graellaState.dayOffset) || 0;
+        let damped = dx;
+        if ((dx > 0 && curDay <= -7) || (dx < 0 && curDay >= 2)) {
+          damped = dx * 0.25;
+        }
+        gSwipe.dx = damped;
+        graellaTrack.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
       }, { passive: true });
-      graellaSection.addEventListener("touchend", () => { gSwipe = null; }, { passive: true });
-      graellaSection.addEventListener("touchcancel", () => { gSwipe = null; }, { passive: true });
+
+      const finishGraellaSwipe = () => {
+        if (!gSwipe) return;
+        const s = gSwipe;
+        gSwipe = null;
+        if (!s.active) return;
+        const curDay = Number(graellaState.dayOffset) || 0;
+        const dt = Math.max(1, performance.now() - s.startT);
+        const vel = Math.abs(s.dx) / dt;
+        let dir = 0;
+        if ((s.dx < -60 || (s.dx < -28 && vel > 0.4)) && curDay < 2) dir = 1;
+        else if ((s.dx > 60 || (s.dx > 28 && vel > 0.4)) && curDay > -7) dir = -1;
+
+        graellaTrack.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+        if (dir !== 0) {
+          const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
+          graellaTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+          setTimeout(() => {
+            graellaState.dayOffset = curDay + dir;
+            graellaViewport.classList.remove("is-swiping");
+            graellaTrack.style.transition = "none";
+            graellaTrack.style.transform = "";
+            if (graellaPanePrev) graellaPanePrev.innerHTML = "";
+            if (graellaPaneNext) graellaPaneNext.innerHTML = "";
+            if (tallsPage && graellaState.dayOffset !== 0) tallsPage.scrollTop = 0;
+            renderGraella(true);
+          }, 240);
+        } else {
+          graellaTrack.style.transform = "translate3d(0, 0, 0)";
+          setTimeout(() => {
+            graellaViewport.classList.remove("is-swiping");
+            graellaTrack.style.transition = "";
+            graellaTrack.style.transform = "";
+          }, 240);
+        }
+      };
+      graellaViewport.addEventListener("touchend", finishGraellaSwipe, { passive: true });
+      graellaViewport.addEventListener("touchcancel", finishGraellaSwipe, { passive: true });
     }
 
     if (graellaList) {
       graellaList.addEventListener("click", async (e) => {
-        // 1. Clic en una hora desplegada de l'acordió d'Ahir
-        const hourBtn = e.target.closest(".graella-hour-btn");
-        if (hourBtn) {
-          const cacheKey = hourBtn.dataset.cacheKey;
-          const hIdx = Number(hourBtn.dataset.hidx);
-          const items = graellaState.programDayCache.get(cacheKey);
-          const item = Array.isArray(items) ? items[hIdx] : null;
+        // 1. Clic en una opció del desplegable (Àudio / Vídeo / Hora)
+        const playOptBtn = e.target.closest(".graella-hour-btn, .graella-av-btn");
+        if (playOptBtn) {
+          const item = graellaState.drawerItems.get(playOptBtn.dataset.itemKey);
           if (item) playClip(item, item.emissora || STATION_TO_EMISSORA[graellaState.station] || "PUC_CR");
           return;
         }
@@ -9401,56 +9701,110 @@
         const progIdHint = slotEl.dataset.programId || "";
         if (!title) return;
 
-        // 2. Si som a Ahir, reproduïm el programa sencer d'ahir (o despleguem hores si n'hi ha vàries)
-        if (dayOff === -1 && dateStr) {
+        // 2. Si som en un dia passat (Ahir fins fa 7 dies), reproduïm o despleguem Àudio / Vídeo / Hores
+        if (dayOff < 0 && dateStr) {
           const wrap = slotEl.closest(".graella-slot-wrap");
           const existingDrawer = wrap?.querySelector(".graella-hours-drawer");
           if (existingDrawer) {
             existingDrawer.remove();
             return;
           }
-          const cacheKey = `${progIdHint || title}|${dateStr}`;
-          let items = graellaState.programDayCache.get(cacheKey);
-          if (!items) {
-            let tempDrawer = null;
-            if (wrap) {
-              tempDrawer = document.createElement("div");
-              tempDrawer.className = "graella-hours-drawer";
-              tempDrawer.innerHTML = `<div style="font-size:12.5px;color:#9ca3af;padding:6px 4px;">Cercant programa d'ahir…</div>`;
-              wrap.appendChild(tempDrawer);
+
+          // Intentem llegir primer la precàrrega del dia (0 ms!)
+          if (graellaState.dayProgramsInFlight.has(dateStr)) {
+            await graellaState.dayProgramsInFlight.get(dateStr);
+          }
+          const preloaded = graellaState.dayProgramsCache.get(dateStr);
+          const normTitle = normalizeProgramMatchName(title);
+          const matchesSlot = (it) => {
+            if (progIdHint && it.programaId && String(it.programaId) === String(progIdHint)) return true;
+            const pNorm = normalizeProgramMatchName(it.programa || "");
+            return pNorm && (pNorm === normTitle || pNorm.includes(normTitle) || normTitle.includes(pNorm));
+          };
+
+          let audios = preloaded ? (preloaded.audios || []).filter(matchesSlot) : [];
+          let videos = preloaded ? (preloaded.videos || []).filter(matchesSlot) : [];
+
+          if (!audios.length && !videos.length) {
+            const cacheKey = `${progIdHint || title}|${dateStr}`;
+            audios = graellaState.programDayCache.get(cacheKey) || [];
+            if (!audios.length) {
+              let tempDrawer = null;
+              if (wrap) {
+                tempDrawer = document.createElement("div");
+                tempDrawer.className = "graella-hours-drawer";
+                tempDrawer.innerHTML = `<div style="font-size:12.5px;color:#9ca3af;padding:6px 4px;">Cercant programa…</div>`;
+                wrap.appendChild(tempDrawer);
+              }
+              try {
+                const params = new URLSearchParams({ mode: "programDay", date: dateStr, title });
+                if (progIdHint) params.set("id", progIdHint);
+                const resp = await fetch(`/api/talls?${params.toString()}`);
+                const data = await resp.json();
+                audios = Array.isArray(data?.items) ? data.items : [];
+                graellaState.programDayCache.set(cacheKey, audios);
+              } catch (err) {
+                audios = [];
+              }
+              if (tempDrawer) tempDrawer.remove();
             }
-            try {
-              const params = new URLSearchParams({ mode: "programDay", date: dateStr, title });
-              if (progIdHint) params.set("id", progIdHint);
-              const resp = await fetch(`/api/talls?${params.toString()}`);
-              const data = await resp.json();
-              items = Array.isArray(data?.items) ? data.items : [];
-              graellaState.programDayCache.set(cacheKey, items);
-            } catch (err) {
-              items = [];
-            }
-            if (tempDrawer) tempDrawer.remove();
           }
 
-          if (items.length === 1) {
-            playClip(items[0], items[0].emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR");
+          // Si només hi ha 1 àudio i cap vídeo -> reproducció directa!
+          if (audios.length === 1 && videos.length === 0) {
+            playClip(audios[0], audios[0].emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR");
             return;
           }
-          if (items.length > 1 && wrap) {
-            // Tanquem qualsevol altre acordió obert
+          // Si només hi ha 1 vídeo i cap àudio -> reproducció directa!
+          if (videos.length === 1 && audios.length === 0) {
+            playClip(videos[0], videos[0].emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR");
+            return;
+          }
+          // Si hi ha Àudio + Vídeo o vàries hores -> despleguem acordió
+          if ((audios.length + videos.length) >= 2 && wrap) {
             graellaList.querySelectorAll(".graella-hours-drawer").forEach((d) => d.remove());
             const drawer = document.createElement("div");
             drawer.className = "graella-hours-drawer";
-            drawer.innerHTML = items.map((it, idx) => `
-              <button type="button" class="graella-hour-btn" data-cache-key="${escapeHtml(cacheKey)}" data-hidx="${idx}">
-                <span class="graella-hour-title">${escapeHtml(it.titol)}</span>
-                <span class="graella-hour-dur">${escapeHtml(formatClipTime(it.durada))}</span>
-              </button>
-            `).join("");
+            const parts = [];
+            if (audios.length === 1 && videos.length >= 1) {
+              const aKey = `a:${audios[0].id}`;
+              const vKey = `v:${videos[0].id}`;
+              graellaState.drawerItems.set(aKey, audios[0]);
+              graellaState.drawerItems.set(vKey, videos[0]);
+              parts.push(`<div class="graella-av-row">
+                <button type="button" class="graella-av-btn" data-item-key="${escapeHtml(aKey)}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+                  <span>Àudio</span>
+                </button>
+                <button type="button" class="graella-av-btn is-video" data-item-key="${escapeHtml(vKey)}">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                  <span>Vídeo</span>
+                </button>
+              </div>`);
+            } else {
+              if (videos.length > 0) {
+                videos.forEach((v) => {
+                  const vKey = `v:${v.id}`;
+                  graellaState.drawerItems.set(vKey, v);
+                  parts.push(`<button type="button" class="graella-hour-btn" data-item-key="${escapeHtml(vKey)}">
+                    <span class="graella-hour-title">▶ Vídeo · ${escapeHtml(v.titol)}</span>
+                    <span class="graella-hour-dur">${escapeHtml(formatClipTime(v.durada))}</span>
+                  </button>`);
+                });
+              }
+              audios.forEach((a) => {
+                const aKey = `a:${a.id}`;
+                graellaState.drawerItems.set(aKey, a);
+                parts.push(`<button type="button" class="graella-hour-btn" data-item-key="${escapeHtml(aKey)}">
+                  <span class="graella-hour-title">${escapeHtml(a.titol)}</span>
+                  <span class="graella-hour-dur">${escapeHtml(formatClipTime(a.durada))}</span>
+                </button>`);
+              });
+            }
+            drawer.innerHTML = parts.join("");
             wrap.appendChild(drawer);
             return;
           }
-          // Si no hi ha cap capítol publicat d'ahir, obrim la pàgina del programa com a fallback
         }
 
         let prog = findProgramInList(suggestedProgramsState?.items, progIdHint || null, title);
@@ -11034,12 +11388,76 @@
       else if (action === "seekforward") seekClipBy(details?.seekOffset || CLIP_SKIP_SECONDS);
     }
 
-    function playClip(item, emissora) {
+    const clipSwitchMediaBtn = document.getElementById("clipSwitchMediaBtn");
+    const clipSwitchMediaIcon = document.getElementById("clipSwitchMediaIcon");
+    const clipSwitchMediaLabel = document.getElementById("clipSwitchMediaLabel");
+    const altMediaCache = new Map();
+    let clipAltMedia = null;
+    let clipAltMediaToken = 0;
+
+    function resetClipSwitchMediaBtn() {
+      clipAltMedia = null;
+      clipAltMediaToken++;
+      if (clipSwitchMediaBtn) clipSwitchMediaBtn.style.display = "none";
+    }
+
+    async function checkAltMediaForClip(item) {
+      resetClipSwitchMediaBtn();
+      if (!clipSwitchMediaBtn || !item?.programaId) return;
+      // Només busquem alternativa en vídeos o programes sencers (o capítols llargs)
+      const eligible = !!item.isVideo || item.tipus === "CRTAPROG" || (Number(item.durada) || 0) >= 900;
+      if (!eligible) return;
+      const token = ++clipAltMediaToken;
+      const cacheKey = `${item.id}:${item.isVideo ? 1 : 0}`;
+      let alt = altMediaCache.has(cacheKey) ? altMediaCache.get(cacheKey) : undefined;
+      if (alt === undefined) {
+        try {
+          const params = new URLSearchParams({
+            mode: "matchAltMedia",
+            programaId: String(item.programaId),
+            isVideo: item.isVideo ? "1" : "0",
+            date: String(item.data || ""),
+            title: String(item.titol || ""),
+            emissora: String(item.emissora || "PUC_CR")
+          });
+          const resp = await fetch(`/api/talls?${params.toString()}`);
+          const data = await resp.json();
+          alt = data?.alt || null;
+          altMediaCache.set(cacheKey, alt);
+        } catch (e) {
+          alt = null;
+        }
+      }
+      if (token !== clipAltMediaToken || !clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+      if (!alt) return;
+      clipAltMedia = alt;
+      if (clipSwitchMediaLabel) clipSwitchMediaLabel.textContent = item.isVideo ? "Àudio" : "Vídeo";
+      if (clipSwitchMediaIcon) {
+        clipSwitchMediaIcon.innerHTML = item.isVideo
+          ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`
+          : `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+      }
+      clipSwitchMediaBtn.style.display = "inline-flex";
+    }
+
+    if (clipSwitchMediaBtn) {
+      clipSwitchMediaBtn.addEventListener("click", () => {
+        if (!clipAltMedia || !clipMode) return;
+        const targetItem = clipAltMedia;
+        const currentPos = getActiveClipMedia()?.currentTime || 0;
+        const em = targetItem.emissora || currentClip?.emissora || "PUC_CR";
+        playClip(targetItem, em, currentPos >= 2 ? currentPos : null);
+      });
+    }
+
+    function playClip(item, emissora, forcedStartSec = null) {
       if (clipMode && currentClip && String(currentClip.id) !== String(item.id)) {
         saveClipProgress(true);
       }
       const savedProg = getClipProgress(item.id);
-      pendingClipSeekTo = (savedProg && !savedProg.done && savedProg.t >= 5) ? savedProg.t : null;
+      pendingClipSeekTo = (forcedStartSec !== null && Number.isFinite(forcedStartSec) && forcedStartSec >= 2)
+        ? forcedStartSec
+        : ((savedProg && !savedProg.done && savedProg.t >= 5) ? savedProg.t : null);
 
       const info = EMISSORA_INFO[emissora] || EMISSORA_INFO.PUC_CR;
       const accent = STREAMS[info.station].accent;
@@ -11107,6 +11525,7 @@
       updateClipPlayingUI();
       markCurrentTall();
       updateClipDownloadBtn();
+      checkAltMediaForClip(currentClip);
       if (!isVideo) loadTranscriptForClip(item.id, info.station);
       openSheet();
       syncVideoLandscapeFullscreen(false);
@@ -11215,6 +11634,7 @@
       exitVideoPiP();
       revokeActiveOfflineBlobUrl();
       resetTranscriptUI();
+      resetClipSwitchMediaBtn();
       clipMode = false;
       clipIsVideo = false;
       currentClip = null;

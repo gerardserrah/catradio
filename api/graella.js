@@ -850,7 +850,7 @@ export default async function handler(req, res) {
   }
 
   const dayOffsetRaw = Number(req.query?.dayOffset || 0);
-  if (dayOffsetRaw === -1 || dayOffsetRaw === 1 || dayOffsetRaw === 2) {
+  if (Number.isInteger(dayOffsetRaw) && dayOffsetRaw >= -7 && dayOffsetRaw <= 2 && dayOffsetRaw !== 0) {
     // El dia radiofònic comença a les 05:00 i acaba a les 05:00 de l'endemà (hora de Barcelona)
     const nowParts = getMadridDateParts(Date.now());
     const radioBaseMs = Date.now() - (nowParts.hour < 5 ? 86400000 : 0);
