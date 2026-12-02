@@ -10465,7 +10465,8 @@
       const nextPage = searchState.pagina + 1;
       const cacheKey = `${program.id}:${activeFilter}`;
       const cached = (reset && nextPage === 1) ? programDataCache.get(cacheKey) : null;
-      const hasAnyCache = !!cached?.data;
+      const cachedHasMeta = !!(cached?.data?.categories && typeof cached.data.categories === "object");
+      const hasAnyCache = !!cached?.data && (activeFilter !== "auto" || cachedHasMeta);
       const hasFreshCache = !!(hasAnyCache && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS);
 
       updateSearchChrome();
@@ -10491,6 +10492,12 @@
         }
         if (data?.categories && typeof data.categories === "object") {
           searchState.programCategories = data.categories;
+          updateProgramFilterChips();
+        } else if (items.length > 0 && searchState.programFilter) {
+          searchState.programCategories = {
+            ...(searchState.programCategories || { sencers: false, moments: false, videos: false }),
+            [searchState.programFilter]: true
+          };
           updateProgramFilterChips();
         }
         const resolvedFilter = searchState.programFilter || "sencers";
@@ -10546,7 +10553,9 @@
           const ts = Date.now();
           programDataCache.set(cacheKey, { ts, data });
           if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
-          saveProgramCacheToStorage(program.id, data);
+          if (data.categories && typeof data.categories === "object") {
+            saveProgramCacheToStorage(program.id, data);
+          }
         }
         applyProgramData(data, hasAnyCache);
       } catch (e) {
