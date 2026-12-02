@@ -10362,13 +10362,43 @@
       if (hero.logo) { const i = new Image(); i.decoding = "async"; i.src = hero.logo; }
     }
 
-    function buildProgramApiUrl(program, filter, page) {
+    const programHeroInFlight = new Map();
+    function fetchProgramHeroAsync(program) {
+      if (!program?.id) return;
+      const pid = String(program.id);
+      if (programHeroCache.has(pid) || programHeroInFlight.has(pid)) return;
       const slugParam = program?.nombonic ? `&slug=${encodeURIComponent(program.nombonic)}` : "";
-      return `/api/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(filter)}&pagina=${page}${slugParam}`;
+      const p = fetch(`/api/talls?mode=programHero&id=${encodeURIComponent(pid)}${slugParam}`)
+        .then((r) => r.json())
+        .then((res) => {
+          if (!res?.hero) return null;
+          programHeroCache.set(pid, res.hero);
+          warmHeroImages(res.hero);
+          if (searchState.selectedProgram && String(searchState.selectedProgram.id) === pid) {
+            searchState.programHero = res.hero;
+            renderProgramHero();
+          }
+          const autoCached = programDataCache.get(`${pid}:auto`);
+          if (autoCached?.data) {
+            autoCached.data.hero = res.hero;
+            saveProgramCacheToStorage(pid, autoCached.data);
+          }
+          return res.hero;
+        })
+        .catch(() => null)
+        .finally(() => programHeroInFlight.delete(pid));
+      programHeroInFlight.set(pid, p);
+    }
+
+    function buildProgramApiUrl(program, filter, page, skipMeta = false) {
+      const slugParam = program?.nombonic ? `&slug=${encodeURIComponent(program.nombonic)}` : "";
+      const skipParam = skipMeta ? "&skipMeta=1" : "";
+      return `/api/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(filter)}&pagina=${page}${slugParam}${skipParam}`;
     }
 
     function prefetchProgram(program) {
       if (!program?.id) return;
+      fetchProgramHeroAsync(program);
       const cacheKey = `${program.id}:auto`;
       const cached = programDataCache.get(cacheKey);
       if (cached && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS) return;
@@ -10500,6 +10530,11 @@
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
       };
 
+      // Carreguem l'hero en paral·lel sense bloquejar mai la llista d'episodis
+      if (reset && nextPage === 1) {
+        fetchProgramHeroAsync(program);
+      }
+
       // Stale-while-revalidate: si tenim dades guardades, pintem al 0ms!
       if (hasAnyCache) {
         applyProgramData(cached.data, false);
@@ -10520,7 +10555,9 @@
           data = await programPrefetchInFlight.get(cacheKey);
         }
         if (!data) {
-          const resp = await fetch(buildProgramApiUrl(program, activeFilter, nextPage));
+          const hasKnownCats = !!(searchState.programCategories?.sencers || searchState.programCategories?.moments || searchState.programCategories?.videos);
+          const skipMeta = activeFilter !== "auto" && (nextPage > 1 || hasKnownCats);
+          const resp = await fetch(buildProgramApiUrl(program, activeFilter, nextPage, skipMeta));
           data = await resp.json();
         }
         if (token !== searchState.token || !isSearchActive()) return;
