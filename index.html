@@ -733,21 +733,18 @@
       align-items: center;
       gap: 6px;
       margin-top: 10px;
-      max-height: 36px;
+      height: 26px;
       opacity: 1;
+      visibility: visible;
       overflow: hidden;
       font-size: 13px;
       color: #e5e7eb;
-      transition:
-        max-height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        margin-top 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.28s ease;
+      transition: opacity 0.24s ease, visibility 0.24s ease;
     }
 
     .territorial-row.is-hidden {
-      max-height: 0 !important;
-      margin-top: 0 !important;
       opacity: 0 !important;
+      visibility: hidden;
       pointer-events: none;
     }
 
@@ -3532,9 +3529,10 @@
     body.clip-mode .live-el { display: none !important; }
     body.clip-mode .station-slider-pill { opacity: 1; }
     body.clip-mode .territorial-row {
-      max-height: 0 !important;
+      height: 0 !important;
       margin-top: 0 !important;
       opacity: 0 !important;
+      visibility: hidden;
       pointer-events: none;
     }
 
