@@ -3583,6 +3583,23 @@
       min-width: 0;
     }
 
+    .dl-modal-danger {
+      height: 44px;
+      border-radius: 12px;
+      border: none;
+      background: #ef4444;
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .dl-modal-danger:active {
+      transform: scale(0.97);
+      opacity: 0.88;
+    }
+
     .tall-dl-del {
       flex: 0 0 auto;
       width: 34px;
@@ -4894,6 +4911,17 @@
   </div>
 
   <!-- Selector de rang de dates per al cercador -->
+  <div class="dl-modal-backdrop" id="deleteConfirmModal" aria-hidden="true">
+    <div class="dl-modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmHeading">
+      <h3 class="dl-modal-title" id="deleteConfirmHeading">Eliminar descàrrega?</h3>
+      <p class="dl-modal-sub" id="deleteConfirmSub">Segur que vols eliminar aquest fitxer del dispositiu?</p>
+      <div class="date-modal-actions">
+        <button type="button" class="dl-modal-cancel" id="deleteConfirmCancel">Cancel·la</button>
+        <button type="button" class="dl-modal-danger" id="deleteConfirmOk">Elimina</button>
+      </div>
+    </div>
+  </div>
+
   <div class="dl-modal-backdrop" id="dateRangeModal" aria-hidden="true">
     <div class="dl-modal-card" role="dialog" aria-modal="true" aria-labelledby="dateModalTitle">
       <h3 class="dl-modal-title" id="dateModalTitle">Cerca per dates</h3>
@@ -10584,6 +10612,50 @@
       });
     }
 
+    const deleteConfirmModal = document.getElementById("deleteConfirmModal");
+    const deleteConfirmSub = document.getElementById("deleteConfirmSub");
+    const deleteConfirmCancel = document.getElementById("deleteConfirmCancel");
+    const deleteConfirmOk = document.getElementById("deleteConfirmOk");
+    let pendingDeleteDownloadId = null;
+
+    function openDeleteConfirmModal(id) {
+      if (!id) return;
+      pendingDeleteDownloadId = String(id);
+      const item = downloadsList.find((x) => String(x.id) === pendingDeleteDownloadId);
+      if (deleteConfirmSub) {
+        const sizeTxt = item?.bytes ? ` (${formatBytes(item.bytes)})` : "";
+        deleteConfirmSub.textContent = item?.titol
+          ? `Vols esborrar «${item.titol}»${sizeTxt} del dispositiu?`
+          : "Segur que vols esborrar aquesta descàrrega del dispositiu?";
+      }
+      if (deleteConfirmModal) {
+        deleteConfirmModal.classList.add("is-open");
+        deleteConfirmModal.setAttribute("aria-hidden", "false");
+      }
+    }
+
+    function closeDeleteConfirmModal() {
+      pendingDeleteDownloadId = null;
+      if (deleteConfirmModal) {
+        deleteConfirmModal.classList.remove("is-open");
+        deleteConfirmModal.setAttribute("aria-hidden", "true");
+      }
+    }
+
+    if (deleteConfirmCancel) deleteConfirmCancel.addEventListener("click", closeDeleteConfirmModal);
+    if (deleteConfirmOk) {
+      deleteConfirmOk.addEventListener("click", () => {
+        const id = pendingDeleteDownloadId;
+        closeDeleteConfirmModal();
+        if (id) deleteDownloadedClip(id);
+      });
+    }
+    if (deleteConfirmModal) {
+      deleteConfirmModal.addEventListener("click", (e) => {
+        if (e.target === deleteConfirmModal) closeDeleteConfirmModal();
+      });
+    }
+
     const tallsDateBtn = document.getElementById("tallsDateBtn");
     const dateRangeModal = document.getElementById("dateRangeModal");
     const dateRangeFrom = document.getElementById("dateRangeFrom");
@@ -10984,7 +11056,7 @@
       const delBtn = e.target.closest(".tall-dl-del");
       if (delBtn) {
         e.stopPropagation();
-        deleteDownloadedClip(delBtn.dataset.delId);
+        openDeleteConfirmModal(delBtn.dataset.delId);
         return;
       }
       const el = e.target.closest(".tall-item");
