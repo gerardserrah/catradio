@@ -4691,29 +4691,62 @@
       margin-top: 2px;
     }
 
+    .clip-panel-brand {
+      display: none;
+      width: 100%;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 2px 16px 10px;
+      cursor: pointer;
+    }
+
+    .clip-panel-logo {
+      display: block;
+      max-height: 44px;
+      max-width: min(68%, 220px);
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      object-position: center center;
+      filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.45));
+    }
+
+    .clip-panel-prog-name {
+      font-family: var(--font-bold);
+      font-size: 15px;
+      letter-spacing: -0.01em;
+      color: var(--clip-accent, var(--accent-color));
+    }
+
+    body.desc-open .clip-stage .clip-panel-brand,
+    body.transcript-open .clip-stage .clip-panel-brand,
+    body.summary-open .clip-stage .clip-panel-brand {
+      display: flex;
+      animation: tallsViewEnter 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
     .clip-desc-panel {
       display: none;
       width: 100%;
       flex: 1 1 auto;
       min-height: 0;
-      max-height: 48dvh;
+      max-height: 44dvh;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
       overscroll-behavior: contain;
       text-align: left;
-      padding: 16px 12px 24px;
+      padding: 8px 12px 24px;
       scrollbar-width: none;
     }
 
     .clip-desc-panel::-webkit-scrollbar { display: none; }
 
     .clip-desc-panel .desc-prog {
-      font-family: var(--font-bold);
-      font-size: 12.5px;
-      color: var(--clip-accent, var(--accent-color));
-      margin: 0 0 6px 0;
+      display: none;
     }
 
     .clip-desc-panel .desc-title {
@@ -4820,7 +4853,7 @@
       width: 100%;
       flex: 1 1 auto;
       min-height: 0;
-      max-height: 48dvh;
+      max-height: 44dvh;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
@@ -4992,7 +5025,7 @@
       width: 100%;
       flex: 1 1 auto;
       min-height: 0;
-      max-height: 48dvh;
+      max-height: 44dvh;
     }
 
     .transcript-search {
@@ -5479,6 +5512,10 @@
         <p class="clip-tag" id="clipTag">A LA CARTA</p>
         <h1 class="program-title" id="clipTitle"></h1>
         <p class="program-host" id="clipProgram"></p>
+      </div>
+      <div class="clip-panel-brand" id="clipPanelBrand" role="button" tabindex="0" aria-label="Obrir pàgina del programa">
+        <img class="clip-panel-logo" id="clipPanelLogo" alt="" style="display:none;" />
+        <span class="clip-panel-prog-name" id="clipPanelProgName" style="display:none;"></span>
       </div>
       <div class="clip-desc-panel" id="clipDescPanel" aria-label="Descripció del tall"></div>
       <div class="clip-summary-panel" id="clipSummaryPanel" aria-label="Resum IA" aria-live="polite"></div>
@@ -8627,6 +8664,9 @@
     const clipProgram = document.getElementById("clipProgram");
     const clipDescBtn = document.getElementById("clipDescBtn");
     const clipDescPanel = document.getElementById("clipDescPanel");
+    const clipPanelBrand = document.getElementById("clipPanelBrand");
+    const clipPanelLogo = document.getElementById("clipPanelLogo");
+    const clipPanelProgName = document.getElementById("clipPanelProgName");
     const clipElapsed = document.getElementById("clipElapsed");
     const clipRemaining = document.getElementById("clipRemaining");
     const clipScrubber = document.getElementById("clipScrubber");
@@ -12403,6 +12443,14 @@
       if (clipDescPanel) clipDescPanel.innerHTML = "";
       if (clipSummaryPanel) clipSummaryPanel.innerHTML = "";
       if (clipTranscriptPanel) clipTranscriptPanel.innerHTML = "";
+      if (clipPanelLogo) {
+        clipPanelLogo.style.display = "none";
+        clipPanelLogo.removeAttribute("src");
+      }
+      if (clipPanelProgName) {
+        clipPanelProgName.style.display = "none";
+        clipPanelProgName.textContent = "";
+      }
       if (transcriptSearchInput) transcriptSearchInput.value = "";
       if (transcriptSearchBox) transcriptSearchBox.classList.remove("has-value");
       if (transcriptSearchCount) transcriptSearchCount.textContent = "";
@@ -13067,6 +13115,7 @@
       updateClipDownloadBtn();
       checkAltMediaForClip(currentClip);
       if (!isVideo) loadTranscriptForClip(item.id, info.station);
+      loadClipPanelBrand(item, info);
       openSheet();
       syncVideoLandscapeFullscreen(false);
 
@@ -13584,6 +13633,78 @@
         }
       } catch (e) {}
       return null;
+    }
+
+    let clipPanelBrandToken = 0;
+    function applyClipPanelBrand(logoUrl, progName) {
+      if (!clipPanelLogo || !clipPanelProgName) return;
+      if (logoUrl) {
+        clipPanelProgName.style.display = "none";
+        clipPanelLogo.alt = progName || "";
+        clipPanelLogo.onerror = () => {
+          clipPanelLogo.style.display = "none";
+          if (progName) {
+            clipPanelProgName.textContent = progName;
+            clipPanelProgName.style.display = "inline-block";
+          }
+        };
+        clipPanelLogo.src = logoUrl;
+        clipPanelLogo.style.display = "block";
+      } else {
+        clipPanelLogo.style.display = "none";
+        clipPanelLogo.removeAttribute("src");
+        if (progName) {
+          clipPanelProgName.textContent = progName;
+          clipPanelProgName.style.display = "inline-block";
+        } else {
+          clipPanelProgName.style.display = "none";
+        }
+      }
+    }
+
+    async function loadClipPanelBrand(item, info) {
+      const token = ++clipPanelBrandToken;
+      const progName = String(item?.programa || info?.name || "").trim();
+      const pid = item?.programaId ? String(item.programaId) : null;
+      // 1) Mira si ja tenim el logo a la memòria cau
+      let cachedHero = pid ? programHeroCache.get(pid) : null;
+      if (!cachedHero && searchState?.selectedProgram && progName &&
+          normalizeProgramMatchName(searchState.selectedProgram.titol) === normalizeProgramMatchName(progName)) {
+        cachedHero = searchState.programHero || programHeroCache.get(String(searchState.selectedProgram.id)) || null;
+      }
+      if (cachedHero?.logo) {
+        applyClipPanelBrand(cachedHero.logo, progName);
+        return;
+      }
+      applyClipPanelBrand("", progName);
+      try {
+        const prog = await resolvePlayingProgram();
+        if (token !== clipPanelBrandToken || !clipMode || !currentClip || String(currentClip.id) !== String(item?.id)) return;
+        if (!prog?.id) return;
+        const resolvedId = String(prog.id);
+        let hero = programHeroCache.get(resolvedId);
+        if (!hero) {
+          const slugParam = prog.slug ? `&slug=${encodeURIComponent(prog.slug)}` : "";
+          const resp = await fetch(`/api/talls?mode=programHero&id=${encodeURIComponent(resolvedId)}${slugParam}`);
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data?.hero) {
+              hero = data.hero;
+              programHeroCache.set(resolvedId, hero);
+            }
+          }
+        }
+        if (token !== clipPanelBrandToken || !clipMode || !currentClip || String(currentClip.id) !== String(item?.id)) return;
+        if (hero?.logo) applyClipPanelBrand(hero.logo, prog.titol || progName);
+      } catch (e) {}
+    }
+
+    if (clipPanelBrand) {
+      clipPanelBrand.addEventListener("click", (e) => {
+        if (!clipMode || sheetCollapsed) return;
+        e.stopPropagation();
+        openProgramFromPlayer();
+      });
     }
 
     let openingProgramFromPlayer = false;
