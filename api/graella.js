@@ -3,6 +3,8 @@ import path from "path";
 
 const icatSongHistory = [];
 const SONG_ARTWORK_CACHE = new Map();
+const RADIO_DAY_SCHEDULE_CACHE = new Map(); // key: "dayOffset|DD/MM/YYYY" -> { ts, value }
+const RADIO_DAY_SCHEDULE_TTL_MS = 10 * 60 * 1000; // 10 minuts
 
 async function resolveIcatSongArtwork(title, artist, rawImg) {
   const key = `${String(artist || "").trim().toLowerCase()}|${String(title || "").trim().toLowerCase()}`;
@@ -868,6 +870,11 @@ export default async function handler(req, res) {
     const nextDayMs = targetDayMs + 86400000;
     const targetParts = getMadridDateParts(targetDayMs);
     const nextParts = getMadridDateParts(nextDayMs);
+    const cacheKey = `${dayOffset}|${targetParts.dmy}`;
+    const cachedSched = RADIO_DAY_SCHEDULE_CACHE.get(cacheKey);
+    if (cachedSched && (Date.now() - cachedSched.ts) < RADIO_DAY_SCHEDULE_TTL_MS) {
+      return cachedSched.value;
+    }
     const radioStartMs = parseTimestampMs(`${targetParts.dmy} 05:00:00`);
     const radioEndMs = parseTimestampMs(`${nextParts.dmy} 05:00:00`);
 
@@ -879,7 +886,7 @@ export default async function handler(req, res) {
           [targetParts.dmy, nextParts.dmy].map(async (ds) => {
             try {
               const url = `https://api.3cat.cat/v2/graellaradiofutur?_format=json&emissora=${emCode}&data_emissio=${encodeURIComponent(ds)}&pagina=1&sdom=img&version=2.0&master=yes`;
-              const r = await fetch(url, { headers });
+              const r = await fetch(url, { headers, signal: AbortSignal.timeout(4000) });
               if (r.ok) {
                 const j = await r.json();
                 const list = Array.isArray(j?.resposta?.items?.item) ? j.resposta.items.item : [];
@@ -915,12 +922,18 @@ export default async function handler(req, res) {
         dayChannels[chKey] = { schedule: deduped };
       })
     );
-    return { targetParts, radioStartMs, radioEndMs, dayChannels };
+    const result = { targetParts, radioStartMs, radioEndMs, dayChannels };
+    const hasAny = Object.values(dayChannels).some((c) => c.schedule.length > 0);
+    if (hasAny) {
+      RADIO_DAY_SCHEDULE_CACHE.set(cacheKey, { ts: Date.now(), value: result });
+    }
+    return result;
   }
 
   const dayOffsetRaw = Number(req.query?.dayOffset || 0);
   if (Number.isInteger(dayOffsetRaw) && dayOffsetRaw >= -7 && dayOffsetRaw <= 2 && dayOffsetRaw !== 0) {
     const { targetParts, dayChannels } = await fetchRadioDaySchedules(dayOffsetRaw);
+    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=1800");
     return res.status(200).json({
       date: targetParts.dmy,
       isoDate: targetParts.iso,
@@ -935,14 +948,16 @@ export default async function handler(req, res) {
   try {
     let directesNextData = null;
 
-    const [crWsaRes, ocr1WsaRes, ciWsaRes, icatWsaRes, cmWsaRes, directesRes] = await Promise.allSettled([
-      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/cr/geo/cat", { headers }),
-      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/ocr1/geo/cat", { headers }),
-      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/ci/geo/cat", { headers }),
-      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/ic/geo/cat", { headers }),
-      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/cm/geo/cat", { headers }),
-      fetch("https://www.3cat.cat/3cat/directes/catalunya-radio/", { headers })
+    // Executem en paral·lel els 5 wsarafem (ràpids) + la graella d'avui (en caché 10 min), sense rascar l'HTML de 500KB llevat que falli wsarafem
+    const [crWsaRes, ocr1WsaRes, ciWsaRes, icatWsaRes, cmWsaRes, todayScheduleRes] = await Promise.allSettled([
+      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/cr/geo/cat", { headers, signal: AbortSignal.timeout(4000) }),
+      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/ocr1/geo/cat", { headers, signal: AbortSignal.timeout(4000) }),
+      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/ci/geo/cat", { headers, signal: AbortSignal.timeout(4000) }),
+      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/ic/geo/cat", { headers, signal: AbortSignal.timeout(4000) }),
+      fetch("https://dinamics.3cat.cat/wsarafem/arafem/radio/cm/geo/cat", { headers, signal: AbortSignal.timeout(4000) }),
+      fetchRadioDaySchedules(0)
     ]);
+    const directesRes = { status: "rejected" };
 
     function applyWsarafem(chKey, json) {
       if (!json?.canal?.ara_fem) return;
@@ -1118,8 +1133,11 @@ export default async function handler(req, res) {
       }
     }
 
-    // Graella d'avui (05:00 a 05:00) via graellaradiofutur a TOTES les emissores, amb fallback a HTML si algun canal falla
-    const { radioStartMs: todayStartMs, radioEndMs: todayEndMs, dayChannels: todayDayChannels } = await fetchRadioDaySchedules(0);
+    // Reaprofitem la graella d'avui que ja s'ha demanat en paral·lel amb els 5 wsarafem
+    const todayScheduleData = todayScheduleRes.status === "fulfilled" && todayScheduleRes.value
+      ? todayScheduleRes.value
+      : await fetchRadioDaySchedules(0);
+    const { radioStartMs: todayStartMs, radioEndMs: todayEndMs, dayChannels: todayDayChannels } = todayScheduleData;
     const slugToKey = {
       "catalunya-radio": "catradio",
       "3catinfo-radio": "catinfo",
@@ -1189,5 +1207,6 @@ export default async function handler(req, res) {
   };
 
   if (isDebug) payload.debug = debugLog;
+  res.setHeader("Cache-Control", "s-maxage=15, stale-while-revalidate=45");
   return res.status(200).json(payload);
 }

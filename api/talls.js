@@ -187,7 +187,15 @@ async function handleSonsDelDia(res) {
   return res.status(200).json({ items });
 }
 
+let PROGRAMS_RANKING_CACHE = { ts: 0, programs: null };
+const PROGRAMS_RANKING_TTL_MS = 10 * 60 * 1000;
+
 async function handleProgramsRanking(res) {
+  if (PROGRAMS_RANKING_CACHE.programs && (Date.now() - PROGRAMS_RANKING_CACHE.ts) < PROGRAMS_RANKING_TTL_MS) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+    return res.status(200).json({ programs: PROGRAMS_RANKING_CACHE.programs });
+  }
   // 1. Ordre oficial dels més escoltats (https://www.3cat.cat/3cat/mes-top/)
   const topUrl = "https://api.3cat.cat/programesradio?_format=json&feed=programes-podcasts-3play-app&origen=rankings&items_pagina=50&pagina=1&sdom=img&version=2.0&https=true&master=yes";
   const extraFeeds = [
@@ -198,10 +206,11 @@ async function handleProgramsRanking(res) {
   ];
 
   const [topRes, ...extraRes] = await Promise.allSettled([
-    fetch(topUrl, { headers: FETCH_HEADERS }).then((r) => r.json()),
+    fetch(topUrl, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(4500) }).then((r) => r.json()),
     ...extraFeeds.map((f) =>
       fetch(`https://api.3cat.cat/audios?emissora=${f.em}&items_pagina=${f.n}`, {
-        headers: FETCH_HEADERS
+        headers: FETCH_HEADERS,
+        signal: AbortSignal.timeout(4500)
       }).then((r) => r.json()).then((j) => ({ em: f.em, items: j?.resposta?.items?.item || [] }))
     )
   ]);
@@ -278,6 +287,10 @@ async function handleProgramsRanking(res) {
     const pb = priorityMap.has(String(b.id)) ? priorityMap.get(String(b.id)) : 9999;
     return pa - pb;
   });
+
+  if (ordered.length > 0) {
+    PROGRAMS_RANKING_CACHE = { ts: Date.now(), programs: ordered };
+  }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
@@ -1102,11 +1115,11 @@ async function handleDayPrograms(req, res) {
   }
 
   const [aud1, aud2, vidRes] = await Promise.all([
-    fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(dateStr)}&tipus_audio=CRTAPROG&items_pagina=80&pagina=1`, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null),
+    fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(dateStr)}&tipus_audio=CRTAPROG&items_pagina=80&pagina=1`, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(4500) }).then((r) => r.json()).catch(() => null),
     nextDateStr
-      ? fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(nextDateStr)}&tipus_audio=CRTAPROG&items_pagina=30&pagina=1`, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null)
+      ? fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(nextDateStr)}&tipus_audio=CRTAPROG&items_pagina=30&pagina=1`, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(4500) }).then((r) => r.json()).catch(() => null)
       : Promise.resolve(null),
-    fetch(`https://api.3cat.cat/videos?data_publicacio=${encodeURIComponent(dateStr)}&tipus_contingut=PPD&ordre=-data_publicacio&items_pagina=80&pagina=1`, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null)
+    fetch(`https://api.3cat.cat/videos?data_publicacio=${encodeURIComponent(dateStr)}&tipus_contingut=PPD&ordre=-data_publicacio&items_pagina=80&pagina=1`, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(4500) }).then((r) => r.json()).catch(() => null)
   ]);
 
   const audiosRaw = [

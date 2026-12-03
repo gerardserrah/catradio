@@ -20,6 +20,10 @@
   <link rel="apple-touch-icon" href="/icona-catradio-dark.png" />
   <link rel="apple-touch-startup-image" href="/splash-dark.png" />
   <title>CatRàdio Directe</title>
+  <link rel="preconnect" href="https://img.3cat.cat" crossorigin />
+  <link rel="preconnect" href="https://statics.3cat.cat" crossorigin />
+  <link rel="dns-prefetch" href="https://audios.3cat.cat" />
+  <link rel="dns-prefetch" href="https://dinamics.3cat.cat" />
   <!-- hls.js per permetre Timeshift/DVR i memòria cau llarga en navegadors no-Safari -->
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" defer></script>
 
@@ -11751,16 +11755,21 @@
       }
     }
 
+    let tallsScrollRaf = 0;
     tallsPage.addEventListener("scroll", () => {
-      updateProgramStickyHeader();
-      updateCollapsedNavOnScroll();
-      if (searchState.browseMode === "downloads" || searchState.browseMode === "all-programs" || searchState.browseMode === "graella" || searchState.browseMode === "live") return;
-      if (searchState.programFilter === "upcoming" || searchState.programFilter === "info") return;
-      if (tallsPage.scrollTop + tallsPage.clientHeight > tallsPage.scrollHeight - 400) {
-        if (searchState.selectedProgram) loadProgramClips(searchState.selectedProgram, false);
-        else if (isSearchActive()) loadSearch(searchState.query, false);
-        else loadTalls(tallsState.emissora, false);
-      }
+      if (tallsScrollRaf) return;
+      tallsScrollRaf = requestAnimationFrame(() => {
+        tallsScrollRaf = 0;
+        if (searchState.selectedProgram) updateProgramStickyHeader();
+        updateCollapsedNavOnScroll();
+        if (searchState.browseMode === "downloads" || searchState.browseMode === "all-programs" || searchState.browseMode === "graella" || searchState.browseMode === "live") return;
+        if (searchState.programFilter === "upcoming" || searchState.programFilter === "info") return;
+        if (tallsPage.scrollTop + tallsPage.clientHeight > tallsPage.scrollHeight - 400) {
+          if (searchState.selectedProgram) loadProgramClips(searchState.selectedProgram, false);
+          else if (isSearchActive()) loadSearch(searchState.query, false);
+          else loadTalls(tallsState.emissora, false);
+        }
+      });
     }, { passive: true });
 
     tallsList.addEventListener("click", (e) => {
@@ -12943,7 +12952,7 @@
     });
     miniPlayer.addEventListener("pointercancel", () => { miniPointer = null; });
 
-    setInterval(() => { if (sheetCollapsed) updateMiniPlayer(); }, 1000);
+    setInterval(() => { if (sheetCollapsed && !document.hidden) updateMiniPlayer(); }, 1000);
 
     // ---------- Caixeta lliscant ----------
     function getSheetTravel() {
@@ -13354,7 +13363,9 @@
       }, 1250);
     }
 
-    clockTimer = setInterval(updateDvrClockUI, 250);
+    clockTimer = setInterval(() => {
+      if (!document.hidden && !sheetCollapsed && !clipMode) updateDvrClockUI();
+    }, 500);
     metadataTimer = setInterval(() => {
       if (!document.hidden) fetchLiveProgramMetadata();
     }, 35000);
