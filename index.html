@@ -2761,6 +2761,12 @@
       background: #161616;
     }
 
+    .tall-thumb.is-square {
+      width: 64px;
+      height: 64px;
+      border-radius: 11px;
+    }
+
     .tall-thumb img {
       width: 100%;
       height: 100%;
@@ -3573,6 +3579,12 @@
       margin-bottom: clamp(14px, 2vh, 20px);
       transform: scale(1);
     }
+    body.clip-square-art .clip-stage .artwork-wrapper {
+      width: min(345px, 86vw, 39dvh);
+      height: min(345px, 86vw, 39dvh);
+      aspect-ratio: 1 / 1 !important;
+      border-radius: 18px;
+    }
     .clip-stage .artwork-wrapper.is-shrunk { transform: scale(0.92); }
     .clip-stage .artwork {
       aspect-ratio: 16 / 9 !important;
@@ -3787,6 +3799,156 @@
 
     .dl-modal-backdrop.is-open {
       display: flex;
+    }
+
+    .dl-modal-backdrop.is-centered {
+      align-items: center;
+      padding: 24px;
+    }
+
+    .talls-subhead-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .talls-subhead-row .talls-subhead {
+      margin-bottom: 0;
+    }
+
+    .dl-edit-btn {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f3f4f6;
+      font-family: var(--font-bold);
+      font-size: 12.5px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.18s ease, transform 0.15s ease;
+    }
+
+    .dl-edit-btn:active {
+      transform: scale(0.94);
+    }
+
+    .dl-edit-btn.is-active {
+      background: #ffd100;
+      border-color: #ffd100;
+      color: #0a0a0a;
+    }
+
+    .dl-bulk-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .dl-bulk-select-all {
+      border: none;
+      background: transparent;
+      color: #d1d5db;
+      font-family: var(--font-bold);
+      font-size: 12.5px;
+      padding: 6px 8px;
+      cursor: pointer;
+    }
+
+    .dl-bulk-delete-btn {
+      border: none;
+      background: #ef4444;
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 12.5px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: opacity 0.18s ease, transform 0.15s ease;
+    }
+
+    .dl-bulk-delete-btn:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+
+    .dl-bulk-delete-btn:not(:disabled):active {
+      transform: scale(0.95);
+    }
+
+    .dl-swipe-row {
+      position: relative;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    .dl-swipe-del-action {
+      position: absolute;
+      top: 4px;
+      right: 0;
+      bottom: 4px;
+      width: 84px;
+      border: none;
+      border-radius: 12px;
+      background: #ef4444;
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      z-index: 1;
+    }
+
+    .dl-swipe-del-action:active {
+      background: #dc2626;
+    }
+
+    .dl-swipe-fg {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0a0a0a;
+      will-change: transform;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dl-swipe-fg .tall-item {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .dl-select-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      background: transparent;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #0a0a0a;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .dl-swipe-row.is-selected .dl-select-check {
+      background: #ef4444;
+      border-color: #ef4444;
+      color: #ffffff;
     }
 
     .dl-modal-card {
@@ -4580,7 +4742,7 @@
         <div class="graella-sticky-bar" id="graellaStickyBar">
           <h3 class="talls-subhead" id="graellaHeading">Graella d'avui</h3>
           <div class="talls-chips" id="graellaChips">
-            <button type="button" class="talls-chip is-active" data-station="catradio">Catalunya Ràdio</button>
+            <button type="button" class="talls-chip is-active" data-station="catradio">CatRàdio</button>
             <button type="button" class="talls-chip" data-station="catinfo">3CatInfo</button>
             <button type="button" class="talls-chip" data-station="icat">iCat</button>
             <button type="button" class="talls-chip" data-station="catmusica">CatMúsica</button>
@@ -4604,7 +4766,14 @@
           <h2 class="program-hero-title" id="programHeroTitle" style="display:none;"></h2>
         </div>
       </div>
-      <h3 class="talls-subhead" id="tallsListHeading">Últims talls</h3>
+      <div class="talls-subhead-row" id="tallsListHeadingRow">
+        <h3 class="talls-subhead" id="tallsListHeading">Últims talls</h3>
+        <button type="button" class="dl-edit-btn" id="downloadsEditBtn" style="display:none;">Editar</button>
+      </div>
+      <div class="dl-bulk-bar" id="downloadsBulkBar" style="display:none;">
+        <button type="button" class="dl-bulk-select-all" id="downloadsSelectAllBtn">Selecciona-ho tot</button>
+        <button type="button" class="dl-bulk-delete-btn" id="downloadsBulkDeleteBtn" disabled>Elimina</button>
+      </div>
       <div class="talls-chips" id="programFilterChips" style="display:none;">
         <button type="button" class="talls-chip" data-filter="sencers">Programes sencers</button>
         <button type="button" class="talls-chip" data-filter="moments">Millors moments</button>
@@ -4614,10 +4783,10 @@
       </div>
       <div class="program-info-panel" id="programInfoPanel" style="display:none;"></div>
       <div class="talls-chips" id="tallsChips">
-        <button class="talls-chip" data-emissora="PUC_CR">Catalunya Ràdio</button>
+        <button class="talls-chip" data-emissora="PUC_CR">CatRàdio</button>
         <button class="talls-chip" data-emissora="PUC_CI">3CatInfo</button>
         <button class="talls-chip" data-emissora="PUC_ICAT">iCat</button>
-        <button class="talls-chip" data-emissora="PUC_CM">Catalunya Música</button>
+        <button class="talls-chip" data-emissora="PUC_CM">CatMúsica</button>
       </div>
       <div class="talls-list" id="tallsList"></div>
       <div class="talls-status" id="tallsStatus">Carregant talls…</div>
@@ -4985,7 +5154,7 @@
     <span>No hi ha connexió a internet</span>
   </div>
 
-  <div class="dl-modal-backdrop" id="deleteConfirmModal" aria-hidden="true">
+  <div class="dl-modal-backdrop is-centered" id="deleteConfirmModal" aria-hidden="true">
     <div class="dl-modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmHeading">
       <h3 class="dl-modal-title" id="deleteConfirmHeading">Eliminar descàrrega?</h3>
       <p class="dl-modal-sub" id="deleteConfirmSub">Segur que vols eliminar aquest fitxer del dispositiu?</p>
@@ -7950,6 +8119,10 @@
     const tallsSearchInput = document.getElementById("tallsSearchInput");
     const tallsSearchClear = document.getElementById("tallsSearchClear");
     const tallsListHeading = document.getElementById("tallsListHeading");
+    const downloadsEditBtn = document.getElementById("downloadsEditBtn");
+    const downloadsBulkBar = document.getElementById("downloadsBulkBar");
+    const downloadsSelectAllBtn = document.getElementById("downloadsSelectAllBtn");
+    const downloadsBulkDeleteBtn = document.getElementById("downloadsBulkDeleteBtn");
     const programFilterChips = document.getElementById("programFilterChips");
     const tallsList = document.getElementById("tallsList");
     const tallsStatus = document.getElementById("tallsStatus");
@@ -8359,12 +8532,15 @@
         const accent = forceStationHomeAccent
           ? (HOME_STATION_THEMES[homeStation]?.itemAccent || STREAMS[st]?.accent || "#ffd100")
           : (STREAMS[st]?.accent || "#ffd100");
-        const img = it.miniatura || it.imatge || it.quadrada || "";
+        const isFullAudioProg = !it.isVideo && (String(it.tipus || "").toUpperCase() === "CRTAPROG" || (searchState.selectedProgram && searchState.programFilter === "sencers"));
+        const img = isFullAudioProg
+          ? (getClipProgramArtwork(it) || it.quadrada || it.miniatura || it.imatge || "")
+          : (it.miniatura || it.imatge || it.quadrada || "");
         const videoBadge = it.isVideo
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
         const itemBtn = `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
-          <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
+          <div class="tall-thumb${isFullAudioProg ? " is-square" : ""}">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
           <div class="tall-text">
             ${hideProgramLabel ? "" : `<div class="tall-prog">${escapeHtml(it.programa)}</div>`}
             <div class="tall-title">${escapeHtml(it.titol)}</div>
@@ -8688,6 +8864,7 @@
       if (graellaSection) {
         graellaSection.style.display = (!open && mode === "graella" && !showingProgramHero) ? "block" : "none";
       }
+      if (typeof updateDownloadsEditControls === "function") updateDownloadsEditControls();
       if (tallsPage) tallsPage.classList.toggle("is-program-view", showingProgramHero);
       renderProgramHero();
       if (browseBackBtn) {
@@ -9105,8 +9282,71 @@
       }
     }
 
+    let downloadsEditMode = false;
+    const selectedDownloadIds = new Set();
+
+    function updateDownloadsEditControls() {
+      const inDownloads = searchState.browseMode === "downloads" && !searchState.open && !searchState.selectedProgram;
+      const hasItems = downloadsList.length > 0;
+      if (!inDownloads || !hasItems) {
+        downloadsEditMode = false;
+        selectedDownloadIds.clear();
+      }
+      // Eliminem IDs que ja no existeixin
+      const validIds = new Set(downloadsList.map((x) => String(x.id)));
+      for (const id of [...selectedDownloadIds]) {
+        if (!validIds.has(id)) selectedDownloadIds.delete(id);
+      }
+      if (downloadsEditBtn) {
+        downloadsEditBtn.style.display = (inDownloads && hasItems) ? "inline-flex" : "none";
+        downloadsEditBtn.textContent = downloadsEditMode ? "Fet" : "Editar";
+        downloadsEditBtn.classList.toggle("is-active", downloadsEditMode);
+      }
+      if (downloadsBulkBar) {
+        downloadsBulkBar.style.display = (inDownloads && hasItems && downloadsEditMode) ? "flex" : "none";
+      }
+      if (downloadsSelectAllBtn) {
+        const allSelected = hasItems && selectedDownloadIds.size === downloadsList.length;
+        downloadsSelectAllBtn.textContent = allSelected ? "Desselecciona-ho tot" : "Selecciona-ho tot";
+      }
+      if (downloadsBulkDeleteBtn) {
+        const n = selectedDownloadIds.size;
+        downloadsBulkDeleteBtn.disabled = n === 0;
+        downloadsBulkDeleteBtn.textContent = n > 0 ? `Elimina (${n})` : "Elimina";
+      }
+    }
+
+    if (downloadsEditBtn) {
+      downloadsEditBtn.addEventListener("click", () => {
+        downloadsEditMode = !downloadsEditMode;
+        if (!downloadsEditMode) selectedDownloadIds.clear();
+        updateDownloadsEditControls();
+        renderDownloadsList();
+      });
+    }
+
+    if (downloadsSelectAllBtn) {
+      downloadsSelectAllBtn.addEventListener("click", () => {
+        if (selectedDownloadIds.size === downloadsList.length) {
+          selectedDownloadIds.clear();
+        } else {
+          downloadsList.forEach((x) => selectedDownloadIds.add(String(x.id)));
+        }
+        updateDownloadsEditControls();
+        renderDownloadsList();
+      });
+    }
+
+    if (downloadsBulkDeleteBtn) {
+      downloadsBulkDeleteBtn.addEventListener("click", () => {
+        if (!selectedDownloadIds.size) return;
+        openDeleteConfirmModal([...selectedDownloadIds]);
+      });
+    }
+
     function renderDownloadsList() {
       if (!tallsList) return;
+      updateDownloadsEditControls();
       const activeArr = [...activeDownloads.entries()];
       if (!downloadsList.length && !activeArr.length) {
         tallsList.innerHTML = "";
@@ -9122,13 +9362,16 @@
         const it = entry.item || {};
         const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
-        const img = it.miniatura || it.imatge || it.quadrada || "";
+        const isSq = isFullProgramAudioClip(it);
+        const img = isSq
+          ? (getClipProgramArtwork(it) || it.quadrada || it.miniatura || it.imatge || "")
+          : (it.miniatura || it.imatge || it.quadrada || "");
         const videoBadge = it.isVideo
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
         return `<div class="tall-item-row" data-active-dl-id="${escapeHtml(idKey)}" style="--item-accent:${accent}">
           <div class="tall-item" style="--item-accent:${accent};cursor:default;">
-            <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
+            <div class="tall-thumb${isSq ? " is-square" : ""}">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
             <div class="tall-text">
               <div class="tall-prog">${escapeHtml(it.programa || "")}</div>
               <div class="tall-title">${escapeHtml(it.titol || "")}</div>
@@ -9146,30 +9389,45 @@
       }).join("");
 
       const completedHtml = downloadsList.map((it, idx) => {
+        const idKey = String(it.id);
         const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
-        const img = it.miniatura || it.imatge || it.quadrada || "";
+        const isSq = isFullProgramAudioClip(it);
+        const img = isSq
+          ? (getClipProgramArtwork(it) || it.quadrada || it.miniatura || it.imatge || "")
+          : (it.miniatura || it.imatge || it.quadrada || "");
         const videoBadge = it.isVideo
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
         const metaParts = [it.quality, formatBytes(it.bytes)].filter(Boolean).join(" · ");
-        return `<div class="tall-item-row">
-          <button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" data-source="downloads" style="--item-accent:${accent}">
-            <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
-            <div class="tall-text">
-              <div class="tall-prog">${escapeHtml(it.programa || "")}</div>
-              <div class="tall-title">${escapeHtml(it.titol)}</div>
-              <div class="tall-date">${escapeHtml(metaParts || formatTallDate(it.data))}</div>
-            </div>
-          </button>
-          <button type="button" class="tall-dl-del" data-del-id="${escapeHtml(it.id)}" aria-label="Elimina descàrrega">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="3 6 5 6 21 6"></polyline>
-              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-              <path d="M10 11v6"></path>
-              <path d="M14 11v6"></path>
-            </svg>
-          </button>
+        const isSel = downloadsEditMode && selectedDownloadIds.has(idKey);
+        const checkHtml = downloadsEditMode
+          ? `<span class="dl-select-check" aria-hidden="true">${isSel ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>` : ""}</span>`
+          : "";
+        const swipeDelHtml = downloadsEditMode
+          ? ""
+          : `<button type="button" class="dl-swipe-del-action" data-del-id="${escapeHtml(idKey)}" aria-label="Elimina descàrrega">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <path d="M10 11v6"></path>
+                <path d="M14 11v6"></path>
+              </svg>
+              <span>Elimina</span>
+            </button>`;
+        return `<div class="dl-swipe-row${isSel ? " is-selected" : ""}" data-dl-row-id="${escapeHtml(idKey)}">
+          ${swipeDelHtml}
+          <div class="dl-swipe-fg">
+            ${checkHtml}
+            <button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(idKey)}" data-source="downloads" style="--item-accent:${accent}">
+              <div class="tall-thumb${isSq ? " is-square" : ""}">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
+              <div class="tall-text">
+                <div class="tall-prog">${escapeHtml(it.programa || "")}</div>
+                <div class="tall-title">${escapeHtml(it.titol)}</div>
+                <div class="tall-date">${escapeHtml(metaParts || formatTallDate(it.data))}</div>
+              </div>
+            </button>
+          </div>
         </div>`;
       }).join("");
       tallsList.innerHTML = activeHtml + completedHtml;
@@ -9315,7 +9573,8 @@
             durada: item.durada || 0,
             imatge: item.imatge || null,
             miniatura: item.miniatura || null,
-            quadrada: item.quadrada || null,
+            quadrada: getClipProgramArtwork(item) || item.quadrada || null,
+            tipus: item.tipus || "",
             isVideo: !!item.isVideo,
             quality: qualityLabel || (item.isVideo ? "Vídeo" : "Àudio"),
             bytes: savedSize,
@@ -9712,12 +9971,55 @@
       });
     }
 
+    let graellaDayAnimTimer = null;
     if (graellaDayChips) {
       graellaDayChips.addEventListener("click", (e) => {
         const chip = e.target.closest(".talls-chip");
         if (!chip) return;
-        graellaState.dayOffset = Number(chip.dataset.day || 0);
-        renderGraella(false);
+        const nextDay = Number(chip.dataset.day || 0);
+        const curDay = Number(graellaState.dayOffset) || 0;
+        if (nextDay === curDay) return;
+        const dir = nextDay > curDay ? 1 : -1;
+        const st = graellaState.station || "catradio";
+        if (graellaViewport && graellaTrack && (graellaPanePrev || graellaPaneNext)) {
+          if (graellaDayAnimTimer) {
+            clearTimeout(graellaDayAnimTimer);
+            graellaDayAnimTimer = null;
+          }
+          const targetPane = dir > 0 ? graellaPaneNext : graellaPanePrev;
+          const otherPane = dir > 0 ? graellaPanePrev : graellaPaneNext;
+          const nextCh = nextDay === 0 ? allChannelsData?.[st] : graellaState.dayCache.get(nextDay)?.[st];
+          if (targetPane) {
+            targetPane.innerHTML = nextCh
+              ? renderGraellaSlotsHtml(st, nextDay, nextCh)
+              : `<div class="talls-status" style="display:block;">Carregant ${escapeHtml(getGraellaDayLabel(nextDay))}…</div>`;
+          }
+          if (otherPane) otherPane.innerHTML = "";
+          const trackW = graellaTrack.clientWidth || (window.innerWidth - 36);
+          graellaViewport.classList.add("is-swiping");
+          graellaTrack.style.transition = "none";
+          graellaTrack.style.transform = "translate3d(0, 0, 0)";
+          void graellaTrack.offsetWidth;
+          graellaTrack.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+          const targetX = dir > 0 ? -(trackW + 22) : (trackW + 22);
+          graellaTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+          graellaDayAnimTimer = setTimeout(() => {
+            graellaDayAnimTimer = null;
+            graellaState.dayOffset = nextDay;
+            if (targetPane && targetPane.innerHTML) {
+              graellaList.innerHTML = targetPane.innerHTML;
+            }
+            graellaViewport.classList.remove("is-swiping");
+            graellaTrack.style.transition = "none";
+            graellaTrack.style.transform = "";
+            if (graellaPanePrev) graellaPanePrev.innerHTML = "";
+            if (graellaPaneNext) graellaPaneNext.innerHTML = "";
+            renderGraella(false);
+          }, 240);
+        } else {
+          graellaState.dayOffset = nextDay;
+          renderGraella(false);
+        }
       });
     }
 
@@ -10778,20 +11080,37 @@
     }
 
     const deleteConfirmModal = document.getElementById("deleteConfirmModal");
+    const deleteConfirmHeading = document.getElementById("deleteConfirmHeading");
     const deleteConfirmSub = document.getElementById("deleteConfirmSub");
     const deleteConfirmCancel = document.getElementById("deleteConfirmCancel");
     const deleteConfirmOk = document.getElementById("deleteConfirmOk");
-    let pendingDeleteDownloadId = null;
+    let pendingDeleteDownloadIds = [];
 
-    function openDeleteConfirmModal(id) {
-      if (!id) return;
-      pendingDeleteDownloadId = String(id);
-      const item = downloadsList.find((x) => String(x.id) === pendingDeleteDownloadId);
-      if (deleteConfirmSub) {
-        const sizeTxt = item?.bytes ? ` (${formatBytes(item.bytes)})` : "";
-        deleteConfirmSub.textContent = item?.titol
-          ? `Vols esborrar «${item.titol}»${sizeTxt} del dispositiu?`
-          : "Segur que vols esborrar aquesta descàrrega del dispositiu?";
+    function openDeleteConfirmModal(idOrIds) {
+      const ids = Array.isArray(idOrIds)
+        ? idOrIds.map((x) => String(x)).filter(Boolean)
+        : (idOrIds ? [String(idOrIds)] : []);
+      if (!ids.length) return;
+      pendingDeleteDownloadIds = ids;
+      if (ids.length === 1) {
+        const item = downloadsList.find((x) => String(x.id) === ids[0]);
+        if (deleteConfirmHeading) deleteConfirmHeading.textContent = "Eliminar descàrrega?";
+        if (deleteConfirmSub) {
+          const sizeTxt = item?.bytes ? ` (${formatBytes(item.bytes)})` : "";
+          deleteConfirmSub.textContent = item?.titol
+            ? `Vols esborrar «${item.titol}»${sizeTxt} del dispositiu?`
+            : "Segur que vols esborrar aquesta descàrrega del dispositiu?";
+        }
+      } else {
+        const totalBytes = ids.reduce((acc, id) => {
+          const it = downloadsList.find((x) => String(x.id) === id);
+          return acc + (Number(it?.bytes) || 0);
+        }, 0);
+        const sizeTxt = totalBytes > 0 ? ` (${formatBytes(totalBytes)})` : "";
+        if (deleteConfirmHeading) deleteConfirmHeading.textContent = `Eliminar ${ids.length} descàrregues?`;
+        if (deleteConfirmSub) {
+          deleteConfirmSub.textContent = `S'esborraran ${ids.length} fitxers${sizeTxt} del dispositiu.`;
+        }
       }
       if (deleteConfirmModal) {
         deleteConfirmModal.classList.add("is-open");
@@ -10800,7 +11119,7 @@
     }
 
     function closeDeleteConfirmModal() {
-      pendingDeleteDownloadId = null;
+      pendingDeleteDownloadIds = [];
       if (deleteConfirmModal) {
         deleteConfirmModal.classList.remove("is-open");
         deleteConfirmModal.setAttribute("aria-hidden", "true");
@@ -10809,10 +11128,18 @@
 
     if (deleteConfirmCancel) deleteConfirmCancel.addEventListener("click", closeDeleteConfirmModal);
     if (deleteConfirmOk) {
-      deleteConfirmOk.addEventListener("click", () => {
-        const id = pendingDeleteDownloadId;
+      deleteConfirmOk.addEventListener("click", async () => {
+        const ids = pendingDeleteDownloadIds.slice();
         closeDeleteConfirmModal();
-        if (id) deleteDownloadedClip(id);
+        for (const id of ids) {
+          await deleteDownloadedClip(id);
+          selectedDownloadIds.delete(String(id));
+        }
+        if (downloadsEditMode && downloadsList.length === 0) {
+          downloadsEditMode = false;
+        }
+        updateDownloadsEditControls();
+        if (searchState.browseMode === "downloads") renderDownloadsList();
       });
     }
     if (deleteConfirmModal) {
@@ -11222,7 +11549,7 @@
         cancelActiveDownload(cancelBtn.dataset.cancelId);
         return;
       }
-      const delBtn = e.target.closest(".tall-dl-del");
+      const delBtn = e.target.closest(".tall-dl-del, .dl-swipe-del-action");
       if (delBtn) {
         e.stopPropagation();
         openDeleteConfirmModal(delBtn.dataset.delId);
@@ -11230,6 +11557,31 @@
       }
       const el = e.target.closest(".tall-item");
       if (!el || el.dataset.idx === undefined) return;
+      if (el.dataset.source === "downloads" && downloadsEditMode) {
+        e.stopPropagation();
+        const idKey = String(el.dataset.id || "");
+        if (idKey) {
+          if (selectedDownloadIds.has(idKey)) selectedDownloadIds.delete(idKey);
+          else selectedDownloadIds.add(idKey);
+          const row = el.closest(".dl-swipe-row");
+          const isSel = selectedDownloadIds.has(idKey);
+          if (row) {
+            row.classList.toggle("is-selected", isSel);
+            const chk = row.querySelector(".dl-select-check");
+            if (chk) chk.innerHTML = isSel ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>` : "";
+          }
+          updateDownloadsEditControls();
+        }
+        return;
+      }
+      // Si alguna fila de descàrregues estava oberta amb swipe, la tanquem abans d'obrir
+      const swipeRow = el.closest(".dl-swipe-row");
+      if (swipeRow && swipeRow.dataset.open === "1") {
+        swipeRow.dataset.open = "0";
+        const fg = swipeRow.querySelector(".dl-swipe-fg");
+        if (fg) fg.style.transform = "";
+        return;
+      }
       const list = el.dataset.source === "downloads"
         ? downloadsList
         : (isSearchActive() ? searchState.items : tallsState.items);
@@ -11242,6 +11594,79 @@
       }
       playClip(item, item.emissora || tallsState.emissora || "PUC_CR");
     });
+
+    // Slide a l'esquerra estil iOS sobre cada descàrrega per mostrar el botó vermell "Elimina"
+    if (tallsList) {
+      let dlSwipe = null;
+      const closeAllDlSwipeRows = (exceptRow = null) => {
+        tallsList.querySelectorAll(".dl-swipe-row[data-open='1']").forEach((r) => {
+          if (r === exceptRow) return;
+          r.dataset.open = "0";
+          const f = r.querySelector(".dl-swipe-fg");
+          if (f) f.style.transform = "";
+        });
+      };
+      tallsList.addEventListener("touchstart", (e) => {
+        if (searchState.browseMode !== "downloads" || downloadsEditMode || e.touches.length !== 1) return;
+        const row = e.target.closest(".dl-swipe-row");
+        if (!row || e.target.closest(".dl-swipe-del-action")) return;
+        const fg = row.querySelector(".dl-swipe-fg");
+        if (!fg) return;
+        closeAllDlSwipeRows(row);
+        const t = e.touches[0];
+        dlSwipe = {
+          row,
+          fg,
+          startX: t.clientX,
+          startY: t.clientY,
+          baseX: row.dataset.open === "1" ? -84 : 0,
+          x: row.dataset.open === "1" ? -84 : 0,
+          active: false,
+          cancelled: false
+        };
+      }, { passive: true });
+
+      tallsList.addEventListener("touchmove", (e) => {
+        if (!dlSwipe || dlSwipe.cancelled || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - dlSwipe.startX;
+        const dy = t.clientY - dlSwipe.startY;
+        if (!dlSwipe.active) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+            dlSwipe.cancelled = true;
+            return;
+          }
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            dlSwipe.active = true;
+            dlSwipe.fg.style.transition = "none";
+          } else {
+            return;
+          }
+        }
+        let nextX = dlSwipe.baseX + dx;
+        if (nextX > 0) nextX = 0;
+        if (nextX < -84) nextX = -84 + (nextX + 84) * 0.25;
+        dlSwipe.x = nextX;
+        dlSwipe.fg.style.transform = `translate3d(${nextX.toFixed(1)}px, 0, 0)`;
+      }, { passive: true });
+
+      const finishDlSwipe = () => {
+        if (!dlSwipe) return;
+        const s = dlSwipe;
+        dlSwipe = null;
+        if (!s.active) return;
+        s.fg.style.transition = "";
+        if (s.x < -42) {
+          s.row.dataset.open = "1";
+          s.fg.style.transform = "translate3d(-84px, 0, 0)";
+        } else {
+          s.row.dataset.open = "0";
+          s.fg.style.transform = "";
+        }
+      };
+      tallsList.addEventListener("touchend", finishDlSwipe, { passive: true });
+      tallsList.addEventListener("touchcancel", finishDlSwipe, { passive: true });
+    }
 
     // ---------- Reproductor de talls ----------
     function setClipLoading(loading) {
@@ -11612,9 +12037,13 @@
       });
     }
 
+    function isFullProgramAudioClip(clip) {
+      if (!clip || clip.isVideo) return false;
+      return String(clip.tipus || "").toUpperCase() === "CRTAPROG";
+    }
+
     function getClipProgramArtwork(clip) {
       if (!clip) return null;
-      if (clip.quadrada) return clip.quadrada;
       const pid = clip.programaId ? String(clip.programaId) : null;
       const pname = String(clip.programa || "").trim().toLowerCase();
       if (suggestedProgramsState?.items?.length) {
@@ -11622,6 +12051,13 @@
           (pid && String(p.id) === pid) || (pname && String(p.titol || "").trim().toLowerCase() === pname)
         );
         if (match?.imatge) return match.imatge;
+      }
+      if (searchState.selectedProgram?.imatge) {
+        const selId = String(searchState.selectedProgram.id || "");
+        const selName = String(searchState.selectedProgram.titol || "").trim().toLowerCase();
+        if ((pid && selId === pid) || (pname && selName === pname)) {
+          return searchState.selectedProgram.imatge;
+        }
       }
       if (allChannelsData && pname) {
         for (const ch of Object.values(allChannelsData)) {
@@ -11632,6 +12068,7 @@
           }
         }
       }
+      if (clip.quadrada) return clip.quadrada;
       return getStationFallbackArtwork(clip.station || "catradio");
     }
 
@@ -11817,8 +12254,10 @@
       clipMode = true;
       clipIsVideo = isVideo;
       currentClip = Object.assign({}, item, { emissora, accent, station: info.station, isVideo });
+      const isFullProgArt = isFullProgramAudioClip(item);
       document.body.classList.add("clip-mode");
       document.body.classList.toggle("clip-video-mode", isVideo);
+      document.body.classList.toggle("clip-square-art", isFullProgArt);
       document.body.classList.remove("is-live-only");
       if (appShell) appShell.classList.remove("is-live-only");
       document.documentElement.style.setProperty("--clip-accent", accent);
@@ -11845,7 +12284,9 @@
         clipDescBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(info.station));
         clipDescBtn.classList.add("is-available");
       }
-      const artSrc = item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo;
+      const artSrc = isFullProgArt
+        ? (getClipProgramArtwork(item) || item.quadrada || item.imatge || item.miniatura || STREAMS[info.station].logo)
+        : (item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo);
       clipArtwork.src = artSrc;
       if (clipVideo) clipVideo.poster = isVideo ? artSrc : "";
       clipPlayBtn.classList.toggle("light-icon", LIGHT_ICON_STATIONS.includes(info.station));
@@ -11982,7 +12423,7 @@
         clipVideo.controls = false;
       }
       setClipLoading(false);
-      document.body.classList.remove("clip-mode", "clip-video-mode", "video-landscape-fs");
+      document.body.classList.remove("clip-mode", "clip-video-mode", "clip-square-art", "video-landscape-fs");
       if (!skipPillReset) {
         document.documentElement.style.setProperty("--accent-color", STREAMS[currentStation].accent);
         document.documentElement.style.setProperty("--ambient-color", STREAMS[currentStation].ambient);
