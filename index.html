@@ -2030,7 +2030,7 @@
     .program-sticky-brand {
       position: absolute;
       left: 50%;
-      bottom: 4px;
+      bottom: 10px;
       transform: translate(-50%, 6px) scale(0.92);
       max-width: calc(100% - 110px);
       height: 54px;
@@ -2040,6 +2040,11 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.26s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .talls-header.is-program-header.is-program-scrolled .talls-header-inner {
+      min-height: 70px;
+      padding-bottom: 16px;
     }
 
     .talls-header.is-program-header .program-sticky-brand {
