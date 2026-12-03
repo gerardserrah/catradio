@@ -4430,6 +4430,16 @@
     body.clip-video-mode.video-landscape-fs .clip-fs-btn {
       display: none !important;
     }
+    .live-el .program-title,
+    .live-el .program-context {
+      cursor: pointer;
+    }
+
+    .live-el .program-title:active,
+    .live-el .program-context:active {
+      opacity: 0.68;
+    }
+
     .clip-stage .clip-tag {
       position: relative;
       z-index: 3;
@@ -12446,40 +12456,71 @@
       });
     }
 
+    async function openProgramPageByHint({ pid = null, pname = "", emissora = "PUC_CR", artwork = "" }) {
+      if (!navigator.onLine) {
+        showOfflineNotice();
+        return;
+      }
+      const cleanName = sanitizeProgramTitle(pname || "").trim();
+      if (!pid && !cleanName) return;
+      let prog = findProgramInList(suggestedProgramsState?.items, pid, cleanName);
+      if (!prog && pid) {
+        prog = {
+          id: String(pid),
+          titol: cleanName || "Programa",
+          emissora: emissora || "PUC_CR",
+          imatge: artwork || ""
+        };
+      }
+      if (!prog && cleanName) {
+        try {
+          const r = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(cleanName)}&pagina=1`);
+          const d = await r.json();
+          prog = findProgramInList(d?.programs, null, cleanName) || d?.programs?.[0] || null;
+        } catch (err) {}
+      }
+      if (!prog?.id) return;
+      searchState.open = false;
+      searchState.prevBrowseMode = "home";
+      searchState.browseMode = "program";
+      collapseSheet();
+      loadProgramClips(prog, true);
+    }
+
     if (clipTag) {
-      clipTag.addEventListener("click", async (e) => {
+      clipTag.addEventListener("click", (e) => {
         e.stopPropagation();
         if (!clipMode || !currentClip) return;
-        if (!navigator.onLine) {
-          showOfflineNotice();
-          return;
-        }
-        const pid = currentClip.programaId ? String(currentClip.programaId) : null;
-        const pname = String(currentClip.programa || "").trim();
-        let prog = findProgramInList(suggestedProgramsState?.items, pid, pname);
-        if (!prog && pid) {
-          prog = {
-            id: pid,
-            titol: pname || "Programa",
-            emissora: currentClip.emissora || "PUC_CR",
-            imatge: getClipProgramArtwork(currentClip) || currentClip.quadrada || currentClip.miniatura || ""
-          };
-        }
-        if (!prog && pname) {
-          try {
-            const r = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(pname)}&pagina=1`);
-            const d = await r.json();
-            prog = findProgramInList(d?.programs, null, pname) || d?.programs?.[0] || null;
-          } catch (err) {}
-        }
-        if (!prog?.id) return;
-        searchState.open = false;
-        searchState.prevBrowseMode = "home";
-        searchState.browseMode = "program";
-        collapseSheet();
-        loadProgramClips(prog, true);
+        openProgramPageByHint({
+          pid: currentClip.programaId ? String(currentClip.programaId) : null,
+          pname: currentClip.programa || "",
+          emissora: currentClip.emissora || "PUC_CR",
+          artwork: getClipProgramArtwork(currentClip) || currentClip.quadrada || currentClip.miniatura || ""
+        });
       });
     }
+
+    const openLiveProgramPage = (e) => {
+      e.stopPropagation();
+      if (clipMode || sheetCollapsed) return;
+      const st = currentStation === "digital" ? "catradio" : currentStation;
+      const emKey = STATION_TO_EMISSORA[st] || "PUC_CR";
+      const hasSongCtx = currentStation === "icat" && programContext && programContext.classList.contains("is-visible") && programContext.textContent.trim();
+      const rawName = hasSongCtx
+        ? programContext.textContent.trim()
+        : (liveChannelData?.programTitle || programTitle?.textContent || "").trim();
+      const sched = allChannelsData?.[st]?.schedule || [];
+      const normRaw = normalizeProgramMatchName(sanitizeProgramTitle(rawName));
+      const matchedSlot = sched.find((s) => normalizeProgramMatchName(sanitizeProgramTitle(s.title || "")) === normRaw);
+      openProgramPageByHint({
+        pid: matchedSlot?.programId || null,
+        pname: rawName,
+        emissora: emKey,
+        artwork: matchedSlot?.artwork || liveChannelData?.artwork || ""
+      });
+    };
+    if (programTitle) programTitle.addEventListener("click", openLiveProgramPage);
+    if (programContext) programContext.addEventListener("click", openLiveProgramPage);
 
     function playClip(item, emissora, forcedStartSec = null) {
       if (clipMode && currentClip && String(currentClip.id) !== String(item.id)) {
