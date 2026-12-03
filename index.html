@@ -773,6 +773,7 @@
 
     /* Zona central (Portada i Programa) */
     .center-stage {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -787,6 +788,86 @@
         padding 0.45s cubic-bezier(0.25, 1, 0.5, 1),
         margin 0.45s cubic-bezier(0.25, 1, 0.5, 1),
         transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .time-travel-hint {
+      position: absolute;
+      left: 50%;
+      top: 42%;
+      z-index: 8;
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      max-width: calc(100% - 28px);
+      padding: 11px 16px 11px 13px;
+      border-radius: 18px;
+      background: rgba(16, 16, 18, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      -webkit-backdrop-filter: blur(22px) saturate(1.5);
+      backdrop-filter: blur(22px) saturate(1.5);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.62);
+      color: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, -50%) translate3d(26px, 0, 0) scale(0.94);
+      will-change: transform, opacity;
+      text-align: left;
+    }
+
+    .time-travel-hint.is-settling {
+      transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+    }
+
+    .time-travel-hint.is-ready {
+      border-color: color-mix(in srgb, var(--accent-color, #ffd100) 65%, transparent);
+    }
+
+    .time-travel-clock {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--accent-color, #ffd100);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .time-travel-hint.is-ready .time-travel-clock {
+      background: var(--accent-color, #ffd100);
+      color: #0a0a0a;
+    }
+
+    .time-travel-hint.is-ready.is-light-icon .time-travel-clock {
+      color: #ffffff;
+    }
+
+    .time-travel-clock svg {
+      will-change: transform;
+    }
+
+    .time-travel-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .time-travel-kicker {
+      font-size: 11px;
+      color: rgba(229, 231, 235, 0.72);
+      letter-spacing: 0.01em;
+    }
+
+    .time-travel-name {
+      font-family: var(--font-bold);
+      font-size: 14.5px;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .artwork-wrapper {
@@ -4927,7 +5008,20 @@
     </div>
 
     <!-- Zona central: Caràtula i títol del programa -->
-    <div class="center-stage live-el">
+    <div class="center-stage live-el" id="liveCenterStage">
+      <div class="time-travel-hint" id="timeTravelHint" aria-hidden="true">
+        <span class="time-travel-clock" id="timeTravelClock">
+          <svg id="timeTravelClockSvg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </span>
+        <div class="time-travel-text">
+          <span class="time-travel-kicker" id="timeTravelKicker">Programa anterior</span>
+          <span class="time-travel-name" id="timeTravelName"></span>
+        </div>
+      </div>
       <div class="artwork-wrapper is-shrunk" id="artworkWrapper">
         <img id="artworkPrev" class="artwork artwork-prev" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="" aria-hidden="true" />
         <img id="artwork" class="artwork artwork-current" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3C/svg%3E" alt="Programa" />
@@ -13177,6 +13271,202 @@
     document.addEventListener("pointerup", unlockAutoplayOnFirstGesture, true);
     document.addEventListener("touchend", unlockAutoplayOnFirstGesture, true);
     document.addEventListener("click", unlockAutoplayOnFirstGesture, true);
+
+    // Gest subtil de lliscar cap a l'esquerra al directe -> salta al programa sencer anterior emès
+    const liveCenterStage = document.getElementById("liveCenterStage");
+    const timeTravelHint = document.getElementById("timeTravelHint");
+    const timeTravelClockSvg = document.getElementById("timeTravelClockSvg");
+    const timeTravelKicker = document.getElementById("timeTravelKicker");
+    const timeTravelName = document.getElementById("timeTravelName");
+
+    function getPreviousLiveProgramSlot() {
+      const st = currentStation === "digital" ? "catradio" : currentStation;
+      const ch = allChannelsData?.[st];
+      const schedule = Array.isArray(ch?.schedule) ? ch.schedule : [];
+      if (!schedule.length) return null;
+      const now = Date.now();
+      let curIdx = schedule.findIndex((s, i) => {
+        const end = s.endMs || schedule[i + 1]?.startMs || (s.startMs + 3600000);
+        return s.startMs && now >= s.startMs && now < end;
+      });
+      if (curIdx === -1) {
+        for (let i = schedule.length - 1; i >= 0; i--) {
+          if (schedule[i].startMs && schedule[i].startMs <= now) { curIdx = i; break; }
+        }
+      }
+      if (curIdx > 0) {
+        const prev = schedule[curIdx - 1];
+        const prevDt = new Date(prev.startMs || now);
+        const pad2 = (n) => String(n).padStart(2, "0");
+        return {
+          title: sanitizeProgramTitle(prev.title || ""),
+          programId: prev.programId || null,
+          station: st,
+          dateStr: `${pad2(prevDt.getDate())}/${pad2(prevDt.getMonth() + 1)}/${prevDt.getFullYear()}`
+        };
+      }
+      // Si som al primer programa de la jornada (05:00), mirem l'últim d'ahir si el tenim
+      const ySched = graellaState.dayCache.get(-1)?.[st]?.schedule || [];
+      if (ySched.length) {
+        const lastY = ySched[ySched.length - 1];
+        const yDate = graellaState.dayDates.get(-1) || formatDmyLocal(getRadioDayDate(-1));
+        return {
+          title: sanitizeProgramTitle(lastY.title || ""),
+          programId: lastY.programId || null,
+          station: st,
+          dateStr: yDate
+        };
+      }
+      return null;
+    }
+
+    async function playPreviousLiveProgram(prevSlot) {
+      if (!prevSlot?.title) return;
+      const emKey = STATION_TO_EMISSORA[prevSlot.station] || "PUC_CR";
+      try {
+        // 1. Provem el programa sencer del dia (de la caché o via programDay)
+        const preloaded = graellaState.dayProgramsCache.get(prevSlot.dateStr);
+        const normTitle = normalizeProgramMatchName(prevSlot.title);
+        const stripArt = (s) => s.replace(/^(?:el|la|l|els|les)\s+/, "").trim();
+        const titleCore = stripArt(normTitle);
+        let episodes = [];
+        if (preloaded?.audios?.length) {
+          episodes = preloaded.audios.filter((it) => {
+            if (prevSlot.programId && it.programaId) return String(it.programaId) === String(prevSlot.programId);
+            const pNorm = normalizeProgramMatchName(it.programa || "");
+            return pNorm && (pNorm === normTitle || stripArt(pNorm) === titleCore);
+          });
+        }
+        if (!episodes.length) {
+          const params = new URLSearchParams({ mode: "programDay", date: prevSlot.dateStr, title: prevSlot.title });
+          if (prevSlot.programId) params.set("id", prevSlot.programId);
+          const r = await fetch(`/api/talls?${params.toString()}`);
+          const d = await r.json();
+          if (Array.isArray(d?.items) && d.items.length) episodes = d.items;
+        }
+        if (episodes.length) {
+          const latest = episodes[episodes.length - 1];
+          playClip(latest, latest.emissora || emKey);
+          return;
+        }
+        // 2. Fallback: últim programa sencer publicat d'aquest programa
+        const progMatch = findProgramInList(suggestedProgramsState?.items, prevSlot.programId, prevSlot.title);
+        const pid = prevSlot.programId || progMatch?.id;
+        if (pid) {
+          const r2 = await fetch(`/api/talls?mode=program&id=${encodeURIComponent(pid)}&filter=sencers&pagina=1&emissora=${encodeURIComponent(emKey)}`);
+          const d2 = await r2.json();
+          if (Array.isArray(d2?.items) && d2.items.length) {
+            playClip(d2.items[0], d2.items[0].emissora || emKey);
+          }
+        }
+      } catch (e) {}
+    }
+
+    if (liveCenterStage && timeTravelHint) {
+      let ttSwipe = null;
+      const metaBoxEl = liveCenterStage.querySelector(".program-meta-box");
+
+      liveCenterStage.addEventListener("touchstart", (e) => {
+        if (clipMode || isSheetCollapsed || e.touches.length !== 1) return;
+        if (e.target.closest("button, a, select, input")) return;
+        const prevSlot = getPreviousLiveProgramSlot();
+        if (!prevSlot || !prevSlot.title) return;
+        const t = e.touches[0];
+        ttSwipe = {
+          startX: t.clientX,
+          startY: t.clientY,
+          dx: 0,
+          progress: 0,
+          active: false,
+          cancelled: false,
+          prevSlot
+        };
+      }, { passive: true });
+
+      liveCenterStage.addEventListener("touchmove", (e) => {
+        if (!ttSwipe || ttSwipe.cancelled || clipMode || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - ttSwipe.startX;
+        const dy = t.clientY - ttSwipe.startY;
+        if (!ttSwipe.active) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+            ttSwipe.cancelled = true;
+            return;
+          }
+          if (dx < -14 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            ttSwipe.active = true;
+            if (timeTravelName) timeTravelName.textContent = ttSwipe.prevSlot.title;
+            if (timeTravelKicker) timeTravelKicker.textContent = "Programa anterior";
+            timeTravelHint.classList.remove("is-settling", "is-ready");
+            timeTravelHint.classList.toggle("is-light-icon", LIGHT_ICON_STATIONS.includes(currentStation));
+            if (artworkWrapper) artworkWrapper.style.transition = "none";
+            if (metaBoxEl) metaBoxEl.style.transition = "none";
+          } else {
+            return;
+          }
+        }
+        const pull = Math.max(0, -dx - 14);
+        const progress = Math.min(1, pull / 120);
+        ttSwipe.dx = dx;
+        ttSwipe.progress = progress;
+        const ready = progress >= 0.72;
+        timeTravelHint.classList.toggle("is-ready", ready);
+        if (timeTravelKicker) {
+          timeTravelKicker.textContent = ready ? "Deixa anar per escoltar" : "Programa anterior";
+        }
+        const hintTx = (1 - progress) * 26;
+        const hintScale = 0.94 + progress * 0.06;
+        timeTravelHint.style.opacity = Math.min(1, progress * 1.25).toFixed(3);
+        timeTravelHint.style.transform = `translate(-50%, -50%) translate3d(${hintTx.toFixed(1)}px, 0, 0) scale(${hintScale.toFixed(4)})`;
+        if (timeTravelClockSvg) {
+          timeTravelClockSvg.style.transform = `rotate(${(-progress * 180).toFixed(1)}deg)`;
+        }
+        const stageShift = -Math.min(34, pull * 0.24);
+        const stageOpacity = 1 - progress * 0.32;
+        if (artworkWrapper) {
+          artworkWrapper.style.transform = `translate3d(${stageShift.toFixed(1)}px, 0, 0)`;
+          artworkWrapper.style.opacity = stageOpacity.toFixed(3);
+        }
+        if (metaBoxEl) {
+          metaBoxEl.style.transform = `translate3d(${(stageShift * 0.7).toFixed(1)}px, 0, 0)`;
+          metaBoxEl.style.opacity = stageOpacity.toFixed(3);
+        }
+      }, { passive: true });
+
+      const finishTimeTravelSwipe = () => {
+        if (!ttSwipe) return;
+        const s = ttSwipe;
+        ttSwipe = null;
+        if (!s.active) return;
+        const committed = s.progress >= 0.72;
+        timeTravelHint.classList.add("is-settling");
+        timeTravelHint.style.opacity = "0";
+        timeTravelHint.style.transform = committed
+          ? "translate(-50%, -50%) translate3d(-12px, 0, 0) scale(1.03)"
+          : "translate(-50%, -50%) translate3d(26px, 0, 0) scale(0.94)";
+        if (artworkWrapper) {
+          artworkWrapper.style.transition = "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease";
+          artworkWrapper.style.transform = "";
+          artworkWrapper.style.opacity = "";
+        }
+        if (metaBoxEl) {
+          metaBoxEl.style.transition = "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease";
+          metaBoxEl.style.transform = "";
+          metaBoxEl.style.opacity = "";
+        }
+        setTimeout(() => {
+          timeTravelHint.classList.remove("is-settling", "is-ready");
+          if (timeTravelClockSvg) timeTravelClockSvg.style.transform = "";
+          if (artworkWrapper) artworkWrapper.style.transition = "";
+          if (metaBoxEl) metaBoxEl.style.transition = "";
+        }, 320);
+        if (committed) {
+          playPreviousLiveProgram(s.prevSlot);
+        }
+      };
+      liveCenterStage.addEventListener("touchend", finishTimeTravelSwipe, { passive: true });
+      liveCenterStage.addEventListener("touchcancel", finishTimeTravelSwipe, { passive: true });
+    }
 
     // Service Worker per poder obrir l'app, carregar la tipografia 3Cat i les miniatures de Descàrregues sense internet
     if ("serviceWorker" in navigator) {
