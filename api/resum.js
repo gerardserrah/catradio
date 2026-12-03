@@ -74,7 +74,7 @@ export default async function handler(req, res) {
       };
 
       const tried = new Set();
-      const baseModels = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+      const baseModels = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
       for (const model of baseModels) {
         tried.add(model);
         const out = await tryGeminiModel(model);
