@@ -9947,12 +9947,12 @@
     }
 
     function getGraellaHeadingText(dayOffset) {
-      if (dayOffset === -1) return "Graella d'ahir";
-      if (dayOffset === 0) return "Graella d'avui";
-      if (dayOffset === 1) return "Graella de demà";
-      if (dayOffset === 2) return "Graella de demà passat";
       const dt = getRadioDayDate(dayOffset);
-      return `Graella · ${dt.toLocaleDateString("ca-ES", { weekday: "long", day: "numeric", month: "short" })}`;
+      const weekday = dt.toLocaleDateString("ca-ES", { weekday: "long" }).toLowerCase();
+      const day = dt.getDate();
+      const month = dt.toLocaleDateString("ca-ES", { month: "long" }).toLowerCase();
+      const monthPrep = /^[aeiouàèéíòóú]/i.test(month) ? `d'${month}` : `de ${month}`;
+      return `Graella de ${weekday} ${day} ${monthPrep}`;
     }
 
     function syncGraellaCalendarDayIcon() {
