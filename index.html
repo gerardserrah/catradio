@@ -4088,13 +4088,23 @@
       gap: 4px;
       cursor: pointer;
       z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+
+    .dl-swipe-row.is-swiping .dl-swipe-del-action,
+    .dl-swipe-row[data-open="1"] .dl-swipe-del-action {
+      opacity: 1;
+      pointer-events: auto;
     }
 
     .dl-swipe-del-action:active {
       background: #dc2626;
     }
 
-    .dl-swipe-fg {
+    .dl-swipe-fg,
+    .dl-active-card {
       position: relative;
       z-index: 2;
       display: flex;
@@ -4102,13 +4112,18 @@
       gap: 12px;
       padding: 10px 14px;
       border-radius: 14px;
-      background: #141416;
+      background: rgba(255, 255, 255, 0.045);
       border: 1px solid rgba(255, 255, 255, 0.08);
       will-change: transform;
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .dl-swipe-fg .tall-item {
+    .dl-active-card {
+      margin: 0 2px 10px;
+    }
+
+    .dl-swipe-fg .tall-item,
+    .dl-active-card .tall-item {
       flex: 1 1 auto;
       min-width: 0;
       padding: 0;
@@ -9511,7 +9526,7 @@
         const videoBadge = it.isVideo
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
-        return `<div class="tall-item-row" data-active-dl-id="${escapeHtml(idKey)}" style="--item-accent:${accent}">
+        return `<div class="dl-active-card" data-active-dl-id="${escapeHtml(idKey)}" style="--item-accent:${accent}">
           <div class="tall-item" style="--item-accent:${accent};cursor:default;">
             <div class="tall-thumb${isSq ? " is-square" : ""}">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
             <div class="tall-text">
@@ -11816,6 +11831,7 @@
           }
           if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
             dlSwipe.active = true;
+            dlSwipe.row.classList.add("is-swiping");
             dlSwipe.fg.style.transition = "none";
           } else {
             return;
@@ -11839,6 +11855,7 @@
           s.fg.style.transform = "translate3d(-90px, 0, 0)";
         } else {
           s.row.dataset.open = "0";
+          s.row.classList.remove("is-swiping");
           s.fg.style.transform = "";
         }
       };
