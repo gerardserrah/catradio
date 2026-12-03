@@ -5040,13 +5040,14 @@
       </div>
     </div>
 
-    <!-- Indicador de viatge enrere en el temps (visible en lliscar cap a la dreta) -->
+    <!-- Indicador de viatge enrere en el temps (visible en lliscar cap a la dreta/esquerra) -->
     <div class="time-travel-hint" id="timeTravelHint" aria-hidden="true">
       <span class="time-travel-clock" id="timeTravelClock">
-        <svg id="timeTravelClockSvg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
-          <path d="M3 3v5h5"></path>
-          <polyline points="12 7 12 12 15.5 14"></polyline>
+        <svg id="timeTravelClockSvg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.2"></circle>
+          <line id="timeTravelHourHand" x1="12" y1="12" x2="12" y2="7.2" stroke-width="2.1"></line>
+          <line id="timeTravelMinHand" x1="12" y1="12" x2="12" y2="5.5" stroke-width="1.65"></line>
+          <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"></circle>
         </svg>
       </span>
       <div class="time-travel-text">
@@ -13314,9 +13315,26 @@
     const clipCenterStage = document.querySelector(".center-stage.clip-el");
     const timeTravelHint = document.getElementById("timeTravelHint");
     const timeTravelClockSvg = document.getElementById("timeTravelClockSvg");
+    const timeTravelHourHand = document.getElementById("timeTravelHourHand");
+    const timeTravelMinHand = document.getElementById("timeTravelMinHand");
     const timeTravelKicker = document.getElementById("timeTravelKicker");
     const timeTravelName = document.getElementById("timeTravelName");
     let timeTravelCursor = null; // { station, dayOffset, slotIndex }
+
+    function setTimeTravelClockHands(targetMs, progress, dir) {
+      if (!timeTravelHourHand || !timeTravelMinHand) return;
+      const dt = new Date(targetMs || Date.now());
+      const hours = dt.getHours() % 12;
+      const mins = dt.getMinutes();
+      const targetMinDeg = mins * 6;
+      const targetHourDeg = hours * 30 + mins * 0.5;
+      // En iniciar el gest, les agulles s'acosten suaument cap a l'hora real del programa destí
+      const remain = Math.max(0, 1 - Math.min(1, progress / 0.78));
+      const sweepMin = (dir > 0 ? 1 : -1) * remain * 110;
+      const sweepHour = (dir > 0 ? 1 : -1) * remain * 22;
+      timeTravelHourHand.setAttribute("transform", `rotate(${(targetHourDeg + sweepHour).toFixed(1)} 12 12)`);
+      timeTravelMinHand.setAttribute("transform", `rotate(${(targetMinDeg + sweepMin).toFixed(1)} 12 12)`);
+    }
 
     function getScheduleForDayOffset(station, dayOffset) {
       if (dayOffset === 0) return allChannelsData?.[station]?.schedule || [];
@@ -13379,6 +13397,7 @@
         station: st,
         dayOffset: dayOff,
         slotIndex: idx,
+        startMs: prev.startMs || null,
         dateStr,
         dayTag
       };
@@ -13472,6 +13491,7 @@
             station: st,
             dayOffset: dayOff,
             slotIndex: idx,
+            startMs: next.startMs || null,
             dateStr,
             dayTag
           };
@@ -13561,10 +13581,8 @@
         const hintTx = ttSwipe.dir > 0 ? (progress - 1) * 28 : (1 - progress) * 28;
         timeTravelHint.style.opacity = Math.min(1, progress * 1.25).toFixed(3);
         timeTravelHint.style.transform = `translateY(-50%) translate3d(${hintTx.toFixed(1)}px, 0, 0)`;
-        if (timeTravelClockSvg) {
-          const rot = ttSwipe.dir > 0 ? -progress * 180 : progress * 180;
-          timeTravelClockSvg.style.transform = `rotate(${rot.toFixed(1)}deg)`;
-        }
+        const clockTargetMs = ttSwipe.targetSlot.isLiveReturn ? Date.now() : (ttSwipe.targetSlot.startMs || Date.now());
+        setTimeTravelClockHands(clockTargetMs, progress, ttSwipe.dir);
         if (ttSwipe.stageEl) {
           const stageShift = (ttSwipe.dir > 0 ? 1 : -1) * Math.min(44, pull * 0.28);
           const stageOpacity = 1 - progress * 0.44;
