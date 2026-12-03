@@ -4708,12 +4708,14 @@
     .clip-controls .jump-pill svg { color: var(--clip-accent, var(--accent-color)); }
 
     .clip-transcript-btn,
+    .clip-summary-btn,
     .clip-desc-btn {
       display: none;
     }
 
     .clip-desc-btn,
     .clip-transcript-btn,
+    .clip-summary-btn,
     .clip-download-btn {
       width: 30px !important;
       min-width: 30px !important;
@@ -4724,6 +4726,7 @@
 
     .clip-desc-btn svg,
     .clip-transcript-btn svg,
+    .clip-summary-btn svg,
     .clip-download-btn svg {
       width: 14px !important;
       height: 14px !important;
@@ -4743,105 +4746,155 @@
       margin: 0;
     }
 
-    .transcript-ai-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      height: 34px;
-      padding: 0 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(255, 255, 255, 0.10);
-      color: #f3f4f6;
-      font-family: var(--font-bold);
-      font-size: 11.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
-    }
-
-    .transcript-ai-btn svg {
-      color: var(--clip-accent, var(--accent-color));
-      flex-shrink: 0;
-    }
-
-    .transcript-ai-btn.is-active {
-      background: var(--clip-accent, var(--accent-color));
-      border-color: var(--clip-accent, var(--accent-color));
-      color: #0a0a0a;
-    }
-
-    .transcript-ai-btn.is-active svg {
-      color: #0a0a0a;
-    }
-
-    .transcript-ai-btn.is-active.light-text,
-    .transcript-ai-btn.is-active.light-text svg {
-      color: #ffffff;
-    }
-
-    .transcript-ai-btn:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
-
-    .transcript-summary-card {
+    .clip-summary-panel {
       display: none;
-      margin: 0 4px 10px;
-      padding: 11px 13px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      text-align: left;
-      flex-shrink: 0;
-      max-height: 22dvh;
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: 48dvh;
       overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      overscroll-behavior: contain;
+      text-align: left;
+      padding: 12px 10px 24px;
       scrollbar-width: none;
     }
 
-    .transcript-summary-card::-webkit-scrollbar { display: none; }
-    .transcript-summary-card.is-open { display: block; }
+    .clip-summary-panel::-webkit-scrollbar { display: none; }
 
-    .transcript-summary-head {
+    body.summary-open .clip-stage .artwork-wrapper,
+    body.summary-open .clip-stage .program-meta-box {
+      display: none !important;
+    }
+
+    body.summary-open .clip-stage .clip-summary-panel {
+      display: block;
+      animation: tallsViewEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .summary-panel-head {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
+      gap: 6px;
+      margin: 0 2px 10px;
       font-family: var(--font-bold);
       font-size: 11px;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--clip-accent, var(--accent-color));
     }
 
-    .transcript-summary-close {
-      background: none;
-      border: none;
-      color: #9ca3af;
-      font-size: 16px;
-      line-height: 1;
-      padding: 0 2px;
-      cursor: pointer;
+    .summary-intro {
+      margin: 0 2px 14px;
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #d1d5db;
     }
 
-    .transcript-summary-body {
-      font-size: 13.5px;
+    .summary-points {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .summary-point {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #e5e7eb;
+      font-family: inherit;
+      font-size: 13.8px;
       line-height: 1.48;
-      color: #f3f4f6;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+    }
+
+    .summary-point:active {
+      transform: scale(0.985);
+      background: rgba(255, 255, 255, 0.11);
+    }
+
+    .summary-point.is-active {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: color-mix(in srgb, var(--clip-accent, #ffd100) 45%, transparent);
+    }
+
+    .summary-point.is-static {
+      cursor: default;
+    }
+
+    .summary-point.is-static:active {
+      transform: none;
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .summary-point-ts {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      margin-right: 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--clip-accent, #ffd100) 18%, transparent);
+      color: var(--clip-accent, var(--accent-color));
+      font-family: var(--font-bold);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      vertical-align: 1px;
+      white-space: nowrap;
+    }
+
+    .summary-point-topic {
+      font-family: var(--font-bold);
+      color: #ffffff;
+    }
+
+    .summary-loading,
+    .summary-error {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 18px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      font-size: 14px;
+      color: #d1d5db;
+    }
+
+    .summary-spinner {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-top-color: var(--clip-accent, var(--accent-color));
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .summary-plain {
+      font-size: 14px;
+      line-height: 1.52;
+      color: #e5e7eb;
       white-space: pre-line;
       user-select: text;
       -webkit-user-select: text;
     }
 
     .clip-transcript-btn.is-available,
+    .clip-summary-btn.is-available,
     .clip-desc-btn.is-available {
       display: inline-flex;
     }
 
     .clip-transcript-btn.is-active,
+    .clip-summary-btn.is-active,
     .clip-desc-btn.is-active {
       background: var(--clip-accent, var(--accent-color));
       border-color: var(--clip-accent, var(--accent-color));
@@ -4849,12 +4902,15 @@
     }
 
     .clip-transcript-btn.is-active svg,
+    .clip-summary-btn.is-active svg,
     .clip-desc-btn.is-active svg {
       color: #0a0a0a;
     }
 
     .clip-transcript-btn.is-active.light-text,
     .clip-transcript-btn.is-active.light-text svg,
+    .clip-summary-btn.is-active.light-text,
+    .clip-summary-btn.is-active.light-text svg,
     .clip-desc-btn.is-active.light-text,
     .clip-desc-btn.is-active.light-text svg {
       color: #ffffff;
@@ -5023,6 +5079,7 @@
 
     @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
       .clip-transcript-wrap,
+      .clip-summary-panel,
       .clip-desc-panel {
         max-height: 62dvh;
       }
@@ -5354,6 +5411,7 @@
         <p class="program-host" id="clipProgram"></p>
       </div>
       <div class="clip-desc-panel" id="clipDescPanel" aria-label="Descripció del tall"></div>
+      <div class="clip-summary-panel" id="clipSummaryPanel" aria-label="Resum IA" aria-live="polite"></div>
       <div class="clip-transcript-wrap" id="clipTranscriptWrap">
         <div class="transcript-toolbar">
           <div class="transcript-search" id="transcriptSearchBox">
@@ -5365,20 +5423,6 @@
             <span class="transcript-search-count" id="transcriptSearchCount"></span>
             <button type="button" class="transcript-search-clear" id="transcriptSearchClear" aria-label="Esborra la cerca">×</button>
           </div>
-          <button type="button" class="transcript-ai-btn" id="transcriptSummaryBtn" aria-label="Resumir transcripció amb IA" aria-pressed="false">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"></path>
-              <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"></path>
-            </svg>
-            <span id="transcriptSummaryBtnLabel">Resum IA</span>
-          </button>
-        </div>
-        <div class="transcript-summary-card" id="transcriptSummaryCard" aria-live="polite">
-          <div class="transcript-summary-head">
-            <span id="transcriptSummaryTag">Resum IA</span>
-            <button type="button" class="transcript-summary-close" id="transcriptSummaryClose" aria-label="Tancar resum">×</button>
-          </div>
-          <div class="transcript-summary-body" id="transcriptSummaryBody"></div>
         </div>
         <div class="clip-transcript-panel" id="clipTranscriptPanel" aria-label="Transcripció sincronitzada"></div>
       </div>
@@ -5401,6 +5445,12 @@
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 <line x1="8" y1="9" x2="16" y2="9"></line>
                 <line x1="8" y1="13" x2="13" y2="13"></line>
+              </svg>
+            </button>
+            <button class="jump-pill clip-summary-btn" id="clipSummaryBtn" title="Resum IA" aria-label="Resum amb IA" aria-pressed="false">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"></path>
+                <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"></path>
               </svg>
             </button>
             <button class="jump-pill clip-download-btn" id="clipDownloadBtn" title="Descarrega" aria-label="Descarrega per escoltar sense connexió">
@@ -8513,6 +8563,8 @@
     const clipBack15Btn = document.getElementById("clipBack15Btn");
     const clipFwd15Btn = document.getElementById("clipFwd15Btn");
     const clipTranscriptBtn = document.getElementById("clipTranscriptBtn");
+    const clipSummaryBtn = document.getElementById("clipSummaryBtn");
+    const clipSummaryPanel = document.getElementById("clipSummaryPanel");
     const clipTranscriptWrap = document.getElementById("clipTranscriptWrap");
     const clipTranscriptPanel = document.getElementById("clipTranscriptPanel");
     const transcriptSearchBox = document.getElementById("transcriptSearchBox");
@@ -12132,6 +12184,9 @@
       if (transcriptState.open && transcriptState.items.length) {
         syncTranscriptToTime(pos, false);
       }
+      if (transcriptState.summaryOpen) {
+        syncSummaryToTime(pos);
+      }
     }
 
     function normalizeForSearch(str) {
@@ -12186,8 +12241,9 @@
     function setDescOpen(open) {
       const hasDesc = !!(clipDescBtn && clipDescBtn.classList.contains("is-available"));
       transcriptState.descOpen = !!open && hasDesc;
-      if (transcriptState.descOpen && transcriptState.open) {
-        setTranscriptOpen(false);
+      if (transcriptState.descOpen) {
+        if (transcriptState.open) setTranscriptOpen(false);
+        if (transcriptState.summaryOpen) setSummaryOpen(false);
       }
       document.body.classList.toggle("desc-open", transcriptState.descOpen);
       if (clipDescBtn) {
@@ -12198,8 +12254,9 @@
 
     function setTranscriptOpen(open) {
       transcriptState.open = !!open && transcriptState.items.length > 0;
-      if (transcriptState.open && transcriptState.descOpen) {
-        setDescOpen(false);
+      if (transcriptState.open) {
+        if (transcriptState.descOpen) setDescOpen(false);
+        if (transcriptState.summaryOpen) setSummaryOpen(false);
       }
       document.body.classList.toggle("transcript-open", transcriptState.open);
       if (clipTranscriptBtn) {
@@ -12208,47 +12265,75 @@
       }
       if (transcriptState.open) {
         transcriptState.activeIdx = -1;
-        syncTranscriptToTime(clipAudio.currentTime || 0, true);
+        syncTranscriptToTime(getActiveClipMedia().currentTime || 0, true);
       }
+    }
+
+    function setSummaryOpen(open) {
+      transcriptState.summaryOpen = !!open && transcriptState.items.length > 0;
+      if (transcriptState.summaryOpen) {
+        if (transcriptState.descOpen) setDescOpen(false);
+        if (transcriptState.open) setTranscriptOpen(false);
+      }
+      document.body.classList.toggle("summary-open", transcriptState.summaryOpen);
+      if (clipSummaryBtn) {
+        clipSummaryBtn.classList.toggle("is-active", transcriptState.summaryOpen);
+        clipSummaryBtn.setAttribute("aria-pressed", transcriptState.summaryOpen ? "true" : "false");
+      }
+      if (transcriptState.summaryOpen) {
+        syncSummaryToTime(getActiveClipMedia().currentTime || 0);
+      }
+    }
+
+    function syncSummaryToTime(sec) {
+      if (!transcriptState.summaryOpen || !clipSummaryPanel) return;
+      const pts = clipSummaryPanel.querySelectorAll(".summary-point[data-sec]");
+      if (!pts.length) return;
+      let activeIdx = -1;
+      for (let i = 0; i < pts.length; i++) {
+        const start = Number(pts[i].dataset.sec);
+        const nextStart = i + 1 < pts.length ? Number(pts[i + 1].dataset.sec) : Infinity;
+        if (Number.isFinite(start) && sec >= start && sec < nextStart) {
+          activeIdx = i;
+          break;
+        }
+      }
+      pts.forEach((el, i) => el.classList.toggle("is-active", i === activeIdx));
     }
 
     function resetTranscriptUI() {
       transcriptState.token++;
       transcriptState.open = false;
       transcriptState.descOpen = false;
+      transcriptState.summaryOpen = false;
+      transcriptState.summaryLoading = false;
       transcriptState.clipId = null;
       transcriptState.items = [];
       transcriptState.query = "";
       transcriptState.activeIdx = -1;
-      document.body.classList.remove("transcript-open", "desc-open");
+      document.body.classList.remove("transcript-open", "desc-open", "summary-open");
       if (clipTranscriptBtn) {
         clipTranscriptBtn.classList.remove("is-available", "is-active", "light-text");
         clipTranscriptBtn.setAttribute("aria-pressed", "false");
+      }
+      if (clipSummaryBtn) {
+        clipSummaryBtn.classList.remove("is-available", "is-active", "light-text");
+        clipSummaryBtn.setAttribute("aria-pressed", "false");
       }
       if (clipDescBtn) {
         clipDescBtn.classList.remove("is-available", "is-active", "light-text");
         clipDescBtn.setAttribute("aria-pressed", "false");
       }
       if (clipDescPanel) clipDescPanel.innerHTML = "";
+      if (clipSummaryPanel) clipSummaryPanel.innerHTML = "";
       if (clipTranscriptPanel) clipTranscriptPanel.innerHTML = "";
       if (transcriptSearchInput) transcriptSearchInput.value = "";
       if (transcriptSearchBox) transcriptSearchBox.classList.remove("has-value");
       if (transcriptSearchCount) transcriptSearchCount.textContent = "";
-      const sumCard = document.getElementById("transcriptSummaryCard");
-      const sumBody = document.getElementById("transcriptSummaryBody");
-      const sumBtn = document.getElementById("transcriptSummaryBtn");
-      const sumBtnLbl = document.getElementById("transcriptSummaryBtnLabel");
-      if (sumCard) sumCard.classList.remove("is-open");
-      if (sumBody) sumBody.textContent = "";
-      if (sumBtn) {
-        sumBtn.classList.remove("is-active", "light-text");
-        sumBtn.disabled = false;
-        sumBtn.setAttribute("aria-pressed", "false");
-      }
-      if (sumBtnLbl) sumBtnLbl.textContent = "Resum IA";
     }
 
     function syncTranscriptToTime(sec, forceScroll = false) {
+      if (transcriptState.summaryOpen) syncSummaryToTime(sec);
       const items = transcriptState.items;
       if (!items.length || !clipTranscriptPanel || transcriptState.query.trim()) return;
       let idx = -1;
@@ -12287,9 +12372,14 @@
         if (!items.length) return;
         transcriptState.items = items;
         renderTranscriptList();
+        const isLightText = LIGHT_ICON_STATIONS.includes(stationId);
         if (clipTranscriptBtn) {
-          clipTranscriptBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(stationId));
+          clipTranscriptBtn.classList.toggle("light-text", isLightText);
           clipTranscriptBtn.classList.add("is-available");
+        }
+        if (clipSummaryBtn) {
+          clipSummaryBtn.classList.toggle("light-text", isLightText);
+          clipSummaryBtn.classList.add("is-available");
         }
       } catch (e) {}
     }
@@ -12306,80 +12396,134 @@
       });
     }
 
-    const transcriptSummaryBtn = document.getElementById("transcriptSummaryBtn");
-    const transcriptSummaryBtnLabel = document.getElementById("transcriptSummaryBtnLabel");
-    const transcriptSummaryCard = document.getElementById("transcriptSummaryCard");
-    const transcriptSummaryBody = document.getElementById("transcriptSummaryBody");
-    const transcriptSummaryTag = document.getElementById("transcriptSummaryTag");
-    const transcriptSummaryClose = document.getElementById("transcriptSummaryClose");
     const transcriptSummaryCache = new Map();
 
-    if (transcriptSummaryClose && transcriptSummaryCard && transcriptSummaryBtn) {
-      transcriptSummaryClose.addEventListener("click", () => {
-        transcriptSummaryCard.classList.remove("is-open");
-        transcriptSummaryBtn.classList.remove("is-active");
-        transcriptSummaryBtn.setAttribute("aria-pressed", "false");
+    function buildTimestampedTranscript(items) {
+      if (!Array.isArray(items) || !items.length) return "";
+      const lines = [];
+      let bucketStart = items[0].start || 0;
+      let bucketText = [];
+      let bucketLen = 0;
+      const flush = () => {
+        if (!bucketText.length) return;
+        lines.push(`[${formatClipTime(bucketStart)}] ${bucketText.join(" ")}`);
+        bucketText = [];
+        bucketLen = 0;
+      };
+      for (let i = 0; i < items.length; i++) {
+        const seg = items[i];
+        const t = String(seg.text || "").replace(/\s+/g, " ").trim();
+        if (!t) continue;
+        const s = Number(seg.start) || 0;
+        if (bucketText.length && (s - bucketStart >= 18 || bucketLen + t.length > 340)) {
+          flush();
+          bucketStart = s;
+        }
+        if (!bucketText.length) bucketStart = s;
+        bucketText.push(t);
+        bucketLen += t.length + 1;
+      }
+      flush();
+      return lines.join("\n");
+    }
+
+    function renderClipSummaryPanel(data) {
+      if (!clipSummaryPanel) return;
+      const sparkleIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"></path><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"></path></svg>`;
+      const playMiniIcon = `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.2v13.6L19 12 7 5.2z"></path></svg>`;
+      const head = `<div class="summary-panel-head">${sparkleIcon}<span>Resum IA</span></div>`;
+      const points = Array.isArray(data?.points) ? data.points : [];
+      if (points.length) {
+        const introHtml = data.intro ? `<p class="summary-intro">${escapeHtml(data.intro)}</p>` : "";
+        const pointsHtml = points.map((p) => {
+          const hasSec = typeof p.seconds === "number" && Number.isFinite(p.seconds) && p.seconds >= 0;
+          const timeLabel = p.time || (hasSec ? formatClipTime(p.seconds) : "");
+          const tsHtml = timeLabel ? `<span class="summary-point-ts">${playMiniIcon}${escapeHtml(timeLabel)}</span>` : "";
+          const topicHtml = p.topic ? `<strong class="summary-point-topic">${escapeHtml(p.topic)}:</strong> ` : "";
+          const textHtml = escapeHtml(p.text || "");
+          if (hasSec) {
+            return `<button type="button" class="summary-point" data-sec="${Math.floor(p.seconds)}">${tsHtml}${topicHtml}${textHtml}</button>`;
+          }
+          return `<div class="summary-point is-static">${tsHtml}${topicHtml}${textHtml}</div>`;
+        }).join("");
+        clipSummaryPanel.innerHTML = `${head}${introHtml}<div class="summary-points">${pointsHtml}</div>`;
+        syncSummaryToTime(getActiveClipMedia().currentTime || 0);
+        return;
+      }
+      clipSummaryPanel.innerHTML = `${head}<div class="summary-plain">${escapeHtml(data?.summary || "")}</div>`;
+    }
+
+    if (clipSummaryPanel) {
+      clipSummaryPanel.addEventListener("click", (e) => {
+        const btn = e.target.closest(".summary-point[data-sec]");
+        if (!btn) return;
+        const sec = Number(btn.dataset.sec);
+        if (!Number.isFinite(sec) || sec < 0) return;
+        const media = getActiveClipMedia();
+        try { media.currentTime = sec; } catch (err) {}
+        if (media.paused) media.play().catch(() => {});
+        updateClipProgressUI();
+        syncSummaryToTime(sec);
+        updateClipPositionState();
       });
     }
 
-    if (transcriptSummaryBtn) {
-      transcriptSummaryBtn.addEventListener("click", async () => {
+    if (clipSummaryBtn) {
+      clipSummaryBtn.addEventListener("click", async () => {
         if (!transcriptState.items.length || !currentClip) return;
+        if (transcriptState.summaryOpen) {
+          setSummaryOpen(false);
+          return;
+        }
         const key = String(currentClip.id);
-        const isOpen = transcriptSummaryCard && transcriptSummaryCard.classList.contains("is-open");
-        if (isOpen) {
-          transcriptSummaryCard.classList.remove("is-open");
-          transcriptSummaryBtn.classList.remove("is-active");
-          transcriptSummaryBtn.setAttribute("aria-pressed", "false");
-          return;
-        }
-        transcriptSummaryBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(currentClip.station));
-        if (transcriptSummaryCache.has(key)) {
-          const cached = transcriptSummaryCache.get(key);
-          if (transcriptSummaryTag) transcriptSummaryTag.textContent = cached.mode === "ai" ? "Resum IA" : "Resum automàtic";
-          if (transcriptSummaryBody) transcriptSummaryBody.textContent = cached.summary;
-          if (transcriptSummaryCard) transcriptSummaryCard.classList.add("is-open");
-          transcriptSummaryBtn.classList.add("is-active");
-          transcriptSummaryBtn.setAttribute("aria-pressed", "true");
-          return;
-        }
+        const token = transcriptState.token;
+        setSummaryOpen(true);
 
-        const fullText = transcriptState.items.map((s) => s.text).join(" ");
-        transcriptSummaryBtn.disabled = true;
-        if (transcriptSummaryBtnLabel) transcriptSummaryBtnLabel.textContent = "Resumint…";
+        if (transcriptSummaryCache.has(key)) {
+          renderClipSummaryPanel(transcriptSummaryCache.get(key));
+          return;
+        }
+        if (transcriptState.summaryLoading) return;
+        transcriptState.summaryLoading = true;
+        if (clipSummaryPanel) {
+          clipSummaryPanel.innerHTML = `<div class="summary-panel-head"><span>Resum IA</span></div><div class="summary-loading"><span class="summary-spinner" aria-hidden="true"></span><span>Generant resum amb IA…</span></div>`;
+        }
         try {
+          const media = getActiveClipMedia();
+          const lastSeg = transcriptState.items[transcriptState.items.length - 1];
+          const duration = (Number.isFinite(media?.duration) && media.duration > 0)
+            ? Math.ceil(media.duration)
+            : Math.ceil((lastSeg?.end || lastSeg?.start || 0) + 10);
+          const timedText = buildTimestampedTranscript(transcriptState.items);
           const resp = await fetch("/api/resum", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               title: currentClip.title || "",
               program: currentClip.program || "",
-              text: fullText
+              duration,
+              text: timedText
             })
           });
           const data = await resp.json();
+          if (token !== transcriptState.token || !currentClip || String(currentClip.id) !== key) return;
           if (data.mode === "missing_key") {
-            if (transcriptSummaryTag) transcriptSummaryTag.textContent = "Configuració pendent";
-            if (transcriptSummaryBody) transcriptSummaryBody.textContent = data.error || "Falta configurar la clau d'API d'IA a Vercel.";
-            if (transcriptSummaryCard) transcriptSummaryCard.classList.add("is-open");
-            transcriptSummaryBtn.classList.add("is-active");
-            transcriptSummaryBtn.setAttribute("aria-pressed", "true");
+            if (clipSummaryPanel) {
+              clipSummaryPanel.innerHTML = `<div class="summary-panel-head"><span>Configuració pendent</span></div><div class="summary-error">${escapeHtml(data.error || "Falta configurar la clau d'API d'IA a Vercel.")}</div>`;
+            }
             return;
           }
-          if (!resp.ok || !data.summary) throw new Error(data.error || "Error resumint");
+          if (!resp.ok || (!data.summary && !(Array.isArray(data.points) && data.points.length))) {
+            throw new Error(data.error || "Error resumint");
+          }
           transcriptSummaryCache.set(key, data);
-          if (transcriptSummaryTag) transcriptSummaryTag.textContent = "Resum IA";
-          if (transcriptSummaryBody) transcriptSummaryBody.textContent = data.summary;
-          if (transcriptSummaryCard) transcriptSummaryCard.classList.add("is-open");
-          transcriptSummaryBtn.classList.add("is-active");
-          transcriptSummaryBtn.setAttribute("aria-pressed", "true");
+          renderClipSummaryPanel(data);
         } catch (err) {
-          if (transcriptSummaryTag) transcriptSummaryTag.textContent = "Error";
-          if (transcriptSummaryBody) transcriptSummaryBody.textContent = "No s'ha pogut generar el resum ara mateix.";
-          if (transcriptSummaryCard) transcriptSummaryCard.classList.add("is-open");
+          if (token === transcriptState.token && clipSummaryPanel) {
+            clipSummaryPanel.innerHTML = `<div class="summary-panel-head"><span>Error</span></div><div class="summary-error">No s'ha pogut generar el resum ara mateix.</div>`;
+          }
         } finally {
-          transcriptSummaryBtn.disabled = false;
-          if (transcriptSummaryBtnLabel) transcriptSummaryBtnLabel.textContent = "Resum IA";
+          transcriptState.summaryLoading = false;
         }
       });
     }
