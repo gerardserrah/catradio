@@ -2859,15 +2859,20 @@
     }
 
     /* Mini reproductor (visible quan la caixeta està abaixada, damunt del menú inferior) */
+    :root {
+      --bar-w: min(calc(100% - 40px), 460px);
+    }
+
     .mini-player {
       position: fixed;
-      left: 50%;
-      bottom: calc(max(calc(env(safe-area-inset-bottom, 0px) - 2px), 10px) + 64px);
-      width: min(calc(100% - 48px), 460px);
+      left: calc(50% - var(--bar-w) / 2);
+      bottom: calc(max(calc(env(safe-area-inset-bottom, 0px) - 2px), 10px) + 68px);
+      width: var(--bar-w);
+      height: 56px;
       z-index: 15;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 11px;
       padding: 7px 9px 7px 7px;
       border-radius: 999px;
       background: rgba(28, 28, 28, 0.68);
@@ -2875,22 +2880,38 @@
       backdrop-filter: blur(22px) saturate(1.7);
       border: 1px solid rgba(255, 255, 255, 0.08);
       box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
-      transform: translate3d(-50%, calc(140% * (1 - var(--sheet-progress, 0))), 0);
+      transform: translate3d(0, calc(140% * (1 - var(--sheet-progress, 0))), 0);
       opacity: var(--sheet-progress, 0);
       cursor: pointer;
       touch-action: none;
+      transition:
+        bottom 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .mini-player.is-animating {
-      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      transition:
+        transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.45s ease,
+        bottom 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    /* Menú inferior flotant estil Apple Music (només icones + càpsula lliscant) */
+    body.nav-collapsed .mini-player {
+      bottom: max(calc(env(safe-area-inset-bottom, 0px) - 2px), 10px);
+      left: calc(50% - var(--bar-w) / 2 + 66px);
+      width: calc(var(--bar-w) - 66px);
+    }
+
+    /* Menú inferior flotant estil Apple Podcasts / Liquid Glass */
     .bottom-nav {
       position: fixed;
-      left: 50%;
+      left: calc(50% - var(--bar-w) / 2);
       bottom: max(calc(env(safe-area-inset-bottom, 0px) - 2px), 10px);
-      width: min(calc(100% - 48px), 460px);
+      width: var(--bar-w);
+      height: 60px;
       z-index: 16;
       display: flex;
       align-items: center;
@@ -2901,15 +2922,55 @@
       backdrop-filter: blur(22px) saturate(1.7);
       border: 1px solid rgba(255, 255, 255, 0.08);
       box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
-      transform: translate3d(-50%, calc(140% * (1 - var(--sheet-progress, 0))), 0);
+      transform: translate3d(0, calc(140% * (1 - var(--sheet-progress, 0))), 0);
       opacity: var(--sheet-progress, 0);
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
+      transition:
+        width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.36s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .bottom-nav.is-animating {
-      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+      transition:
+        transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.45s ease,
+        width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.nav-collapsed .bottom-nav {
+      width: 56px;
+      height: 56px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    body.nav-collapsed .bottom-nav-pill {
+      opacity: 0;
+    }
+
+    body.nav-collapsed .bottom-nav-item:not(.is-active) {
+      display: none;
+    }
+
+    body.nav-collapsed .bottom-nav-item.is-active {
+      flex: 0 0 56px;
+      width: 56px;
+      height: 56px;
+      color: var(--home-accent, var(--accent-color));
+    }
+
+    body.nav-collapsed .bottom-nav-item.is-active svg {
+      width: 23px;
+      height: 23px;
+    }
+
+    body.nav-collapsed .bottom-nav-label {
+      display: none;
     }
 
     .bottom-nav-pill {
@@ -2971,10 +3032,11 @@
     }
 
     .bottom-nav-lens-item .bottom-nav-label {
-      font-family: var(--font-bold);
+      font-family: var(--font-regular);
+      font-weight: 400;
       font-size: 9.5px;
       line-height: 1;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.01em;
       white-space: nowrap;
     }
 
@@ -3011,10 +3073,11 @@
     }
 
     .bottom-nav-label {
-      font-family: var(--font-bold);
+      font-family: var(--font-regular);
+      font-weight: 400;
       font-size: 9.5px;
       line-height: 1;
-      letter-spacing: -0.015em;
+      letter-spacing: -0.01em;
       white-space: nowrap;
       pointer-events: none;
     }
@@ -10451,6 +10514,7 @@
       };
 
       bottomNav.addEventListener("pointerdown", (e) => {
+        if (document.body.classList.contains("nav-collapsed")) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
         navDrag = { id: e.pointerId, startX: e.clientX, active: false, lastIdx: -1 };
       });
@@ -10502,12 +10566,19 @@
         updateBottomNavActive();
       });
       bottomNav.addEventListener("click", (e) => {
+        if (document.body.classList.contains("nav-collapsed")) {
+          e.stopPropagation();
+          navManualExpandUntil = Date.now() + 1200;
+          document.body.classList.remove("nav-collapsed");
+          return;
+        }
         if (suppressNavClick) {
           suppressNavClick = false;
           return;
         }
         const btn = e.target.closest(".bottom-nav-item");
         if (!btn) return;
+        document.body.classList.remove("nav-collapsed");
         activateBottomNavTab(btn.dataset.tab);
       });
     }
@@ -11547,8 +11618,20 @@
       else loadTalls(tallsState.emissora, false);
     });
 
+    let navManualExpandUntil = 0;
+    function updateCollapsedNavOnScroll() {
+      if (!tallsPage) return;
+      const y = tallsPage.scrollTop || 0;
+      if (y <= 24) {
+        document.body.classList.remove("nav-collapsed");
+      } else if (y > 54 && Date.now() > navManualExpandUntil) {
+        document.body.classList.add("nav-collapsed");
+      }
+    }
+
     tallsPage.addEventListener("scroll", () => {
       updateProgramStickyHeader();
+      updateCollapsedNavOnScroll();
       if (searchState.browseMode === "downloads" || searchState.browseMode === "all-programs" || searchState.browseMode === "graella" || searchState.browseMode === "live") return;
       if (searchState.programFilter === "upcoming" || searchState.programFilter === "info") return;
       if (tallsPage.scrollTop + tallsPage.clientHeight > tallsPage.scrollHeight - 400) {
