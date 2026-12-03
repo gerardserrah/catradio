@@ -3624,6 +3624,41 @@
       opacity: 0.88;
     }
 
+    .offline-toast {
+      position: fixed;
+      left: 50%;
+      top: max(calc(env(safe-area-inset-top, 0px) + 12px), 18px);
+      transform: translate(-50%, -18px);
+      z-index: 9999;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 16px;
+      border-radius: 14px;
+      background: rgba(20, 20, 22, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 13.5px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .offline-toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .offline-toast svg {
+      color: #ffd100;
+      flex-shrink: 0;
+    }
+
     .tall-dl-del {
       flex: 0 0 auto;
       width: 34px;
@@ -4937,6 +4972,19 @@
   </div>
 
   <!-- Selector de rang de dates per al cercador -->
+  <div class="offline-toast" id="offlineToast" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="1" y1="1" x2="23" y2="23"></line>
+      <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+      <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+      <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+      <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+      <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+      <line x1="12" y1="20" x2="12.01" y2="20"></line>
+    </svg>
+    <span>No hi ha connexió a internet</span>
+  </div>
+
   <div class="dl-modal-backdrop" id="deleteConfirmModal" aria-hidden="true">
     <div class="dl-modal-card" role="dialog" aria-modal="true" aria-labelledby="deleteConfirmHeading">
       <h3 class="dl-modal-title" id="deleteConfirmHeading">Eliminar descàrrega?</h3>
@@ -8762,6 +8810,24 @@
       } catch (e) {}
     }
 
+    const OFFLINE_THUMBS_CACHE = "catradio-thumbs-v1";
+    async function cacheDownloadThumbs(item) {
+      if (!item || !("caches" in window)) return;
+      const urls = [...new Set([item.miniatura, item.imatge, item.quadrada].filter((u) => typeof u === "string" && /^https?:\/\//i.test(u)))];
+      if (!urls.length) return;
+      try {
+        const cache = await caches.open(OFFLINE_THUMBS_CACHE);
+        await Promise.allSettled(
+          urls.map(async (u) => {
+            const existing = await cache.match(u, { ignoreVary: true });
+            if (existing) return;
+            const resp = await fetch(u, { mode: "no-cors" });
+            if (resp) await cache.put(u, resp);
+          })
+        );
+      } catch (e) {}
+    }
+
     function formatBytes(bytes) {
       const b = Number(bytes);
       if (!Number.isFinite(b) || b <= 0) return "";
@@ -9258,6 +9324,7 @@
           ...downloadsList.filter((x) => String(x.id) !== idKey)
         ];
         saveDownloadsIndex();
+        cacheDownloadThumbs(item);
       } catch (e) {
         // Cancel·lat o error de xarxa
       } finally {
@@ -9993,7 +10060,24 @@
       });
     }
 
+    const offlineToast = document.getElementById("offlineToast");
+    let offlineToastTimer = null;
+    function showOfflineNotice() {
+      if (!offlineToast) return;
+      offlineToast.classList.add("is-visible");
+      if (offlineToastTimer) clearTimeout(offlineToastTimer);
+      offlineToastTimer = setTimeout(() => {
+        offlineToast.classList.remove("is-visible");
+      }, 2400);
+    }
+
     function activateBottomNavTab(tab) {
+      if (!navigator.onLine && tab !== "downloads") {
+        showOfflineNotice();
+        if (searchState.browseMode !== "downloads") openDownloadsView();
+        else updateBottomNavActive("downloads");
+        return;
+      }
       if (tab === "home") {
         returnToTallsHome(false);
       } else if (tab === "live") {
@@ -12567,21 +12651,28 @@
     document.addEventListener("touchend", unlockAutoplayOnFirstGesture, true);
     document.addEventListener("click", unlockAutoplayOnFirstGesture, true);
 
-    // Service Worker per poder obrir l'app i reproduir Descàrregues sense internet
+    // Service Worker per poder obrir l'app, carregar la tipografia 3Cat i les miniatures de Descàrregues sense internet
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
         navigator.serviceWorker.register("/sw.js").catch(() => {});
       });
     }
 
-    // Si obrim l'app sense connexió i tenim descàrregues guardades, anem directament a Descàrregues
-    if (!navigator.onLine && Array.isArray(downloadsList) && downloadsList.length > 0) {
+    // Mentre hi hagi connexió, ens assegurem que totes les miniatures de les descàrregues existents estiguin en caché offline
+    if (navigator.onLine && Array.isArray(downloadsList) && downloadsList.length > 0) {
+      setTimeout(() => {
+        downloadsList.forEach((it) => cacheDownloadThumbs(it));
+      }, 1200);
+    }
+
+    // Si obrim l'app sense connexió, anem sempre directament a la secció Descàrregues
+    if (!navigator.onLine) {
       setTimeout(() => {
         if (!navigator.onLine) {
           openDownloadsView();
           collapseSheet();
         }
-      }, 120);
+      }, 80);
     }
   </script>
 </body>
