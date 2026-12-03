@@ -13319,7 +13319,51 @@
     const timeTravelMinHand = document.getElementById("timeTravelMinHand");
     const timeTravelKicker = document.getElementById("timeTravelKicker");
     const timeTravelName = document.getElementById("timeTravelName");
-    let timeTravelCursor = null; // { station, dayOffset, slotIndex }
+    let timeTravelCursor = null; // { station, dayOffset, slotIndex, episodes, epIndex }
+
+    function extractEpisodeStartMs(ep, fallbackStartMs, dateStr) {
+      const title = String(ep?.titol || "");
+      const m = title.match(/\b(?:de|d')\s*(\d{1,2})(?::(\d{2}))?\s*a\s*\d{1,2}(?::\d{2})?\s*h\b/i);
+      if (m && dateStr) {
+        const dm = String(dateStr).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+        if (dm) {
+          const hh = Number(m[1]);
+          const mm = Number(m[2] || 0);
+          const dt = new Date(Number(dm[3]), Number(dm[2]) - 1, Number(dm[1]), hh, mm, 0, 0);
+          if (hh < 5) dt.setDate(dt.getDate() + 1);
+          if (Number.isFinite(dt.getTime())) return dt.getTime();
+        }
+      }
+      if (ep?.data) {
+        const parsed = Date.parse(ep.data);
+        if (Number.isFinite(parsed)) return parsed;
+      }
+      return fallbackStartMs || Date.now();
+    }
+
+    function getCachedSlotAudios(slot) {
+      if (!slot?.dateStr || !slot?.title) return [];
+      const preloaded = graellaState.dayProgramsCache.get(slot.dateStr);
+      const normTitle = normalizeProgramMatchName(slot.title);
+      const stripArt = (s) => s.replace(/^(?:el|la|l|els|les)\s+/, "").trim();
+      const titleCore = stripArt(normTitle);
+      if (preloaded?.audios?.length) {
+        const matched = preloaded.audios.filter((it) => {
+          if (slot.programId && it.programaId) return String(it.programaId) === String(slot.programId);
+          const pNorm = normalizeProgramMatchName(it.programa || "");
+          return pNorm && (pNorm === normTitle || stripArt(pNorm) === titleCore);
+        });
+        if (matched.length) return matched;
+      }
+      const cacheKey = `${slot.programId || slot.title}|${slot.dateStr}`;
+      return graellaState.programDayCache.get(cacheKey) || [];
+    }
+
+    function formatTimeTravelDayTag(dayOff, ms, fallbackLabel) {
+      const hhmm = ms ? formatGraellaTime(ms) : "";
+      if (dayOff === 0) return hhmm ? `Avui · ${hhmm}` : (fallbackLabel || "Programa anterior");
+      return `${getGraellaDayLabel(dayOff)}${hhmm ? ` · ${hhmm}` : ""}`;
+    }
 
     function setTimeTravelClockHands(targetMs, progress, dir) {
       if (!timeTravelHourHand || !timeTravelMinHand) return;
@@ -13343,6 +13387,30 @@
 
     function getNextBackwardsProgramSlot() {
       const st = timeTravelCursor?.station || (currentStation === "digital" ? "catradio" : currentStation);
+
+      // 1. Si som dins d'un programa acabat de vàries hores i encara queden hores anteriors, baixem hora a hora!
+      if (clipMode && timeTravelCursor && Array.isArray(timeTravelCursor.episodes) && timeTravelCursor.epIndex > 0) {
+        const nextEpIdx = timeTravelCursor.epIndex - 1;
+        const ep = timeTravelCursor.episodes[nextEpIdx];
+        const sched = getScheduleForDayOffset(st, timeTravelCursor.dayOffset);
+        const curSlot = sched[timeTravelCursor.slotIndex];
+        const dateStr = graellaState.dayDates.get(timeTravelCursor.dayOffset) || formatDmyLocal(getRadioDayDate(timeTravelCursor.dayOffset));
+        const epStartMs = extractEpisodeStartMs(ep, curSlot?.startMs, dateStr);
+        return {
+          title: sanitizeProgramTitle(curSlot?.title || ep?.programa || ""),
+          programId: curSlot?.programId || ep?.programaId || null,
+          station: st,
+          dayOffset: timeTravelCursor.dayOffset,
+          slotIndex: timeTravelCursor.slotIndex,
+          startMs: epStartMs,
+          dateStr,
+          dayTag: formatTimeTravelDayTag(timeTravelCursor.dayOffset, epStartMs, "Hora anterior"),
+          episodes: timeTravelCursor.episodes,
+          epIndex: nextEpIdx,
+          entryEdge: "last"
+        };
+      }
+
       let dayOff = 0;
       let idx = -1;
 
@@ -13380,7 +13448,7 @@
       }
       if (idx < 0) return null;
 
-      // Precarreguem el dia anterior si ja som a prop del principi de la jornada
+      // Precarreguem el dia anterior i els programes d'aquest dia
       if (idx <= 2 && dayOff - 1 >= -7 && !graellaState.dayCache.has(dayOff - 1)) {
         fetchGraellaDayData(dayOff - 1);
       }
@@ -13389,62 +13457,90 @@
       const prev = sched[idx];
       if (!prev?.title) return null;
       const dateStr = graellaState.dayDates.get(dayOff) || formatDmyLocal(getRadioDayDate(dayOff));
-      const hhmm = prev.startMs ? formatGraellaTime(prev.startMs) : "";
-      const dayTag = dayOff === 0 ? (hhmm ? `Avui · ${hhmm}` : "Programa anterior") : `${getGraellaDayLabel(dayOff)}${hhmm ? ` · ${hhmm}` : ""}`;
-      return {
+      preloadDayPrograms(dateStr);
+      const baseSlot = {
         title: sanitizeProgramTitle(prev.title || ""),
         programId: prev.programId || null,
         station: st,
         dayOffset: dayOff,
         slotIndex: idx,
-        startMs: prev.startMs || null,
-        dateStr,
-        dayTag
+        dateStr
+      };
+      const cachedEps = getCachedSlotAudios(baseSlot);
+      const lastEp = cachedEps.length ? cachedEps[cachedEps.length - 1] : null;
+      const slotStartMs = lastEp
+        ? extractEpisodeStartMs(lastEp, prev.startMs, dateStr)
+        : (prev.endMs && prev.startMs && (prev.endMs - prev.startMs) > 4500000 ? (prev.endMs - 3600000) : prev.startMs);
+      return {
+        ...baseSlot,
+        startMs: slotStartMs || prev.startMs || null,
+        dayTag: formatTimeTravelDayTag(dayOff, slotStartMs || prev.startMs, "Programa anterior"),
+        episodes: cachedEps.length ? cachedEps : null,
+        epIndex: cachedEps.length ? cachedEps.length - 1 : -1,
+        entryEdge: "last"
       };
     }
 
-    async function playPreviousLiveProgram(prevSlot) {
-      if (!prevSlot?.title) return;
-      timeTravelCursor = {
-        station: prevSlot.station,
-        dayOffset: prevSlot.dayOffset,
-        slotIndex: prevSlot.slotIndex
-      };
-      if (prevSlot.slotIndex <= 2 && prevSlot.dayOffset - 1 >= -7) {
-        fetchGraellaDayData(prevSlot.dayOffset - 1);
+    async function playPreviousLiveProgram(targetSlot) {
+      if (!targetSlot?.title) return;
+      const emKey = STATION_TO_EMISSORA[targetSlot.station] || "PUC_CR";
+
+      // Si ja tenim la llista d'hores i l'índex exacte, reproducció instantània (0 ms!)
+      if (Array.isArray(targetSlot.episodes) && targetSlot.episodes.length > 0 && targetSlot.epIndex >= 0 && targetSlot.episodes[targetSlot.epIndex]) {
+        timeTravelCursor = {
+          station: targetSlot.station,
+          dayOffset: targetSlot.dayOffset,
+          slotIndex: targetSlot.slotIndex,
+          episodes: targetSlot.episodes,
+          epIndex: targetSlot.epIndex
+        };
+        const ep = targetSlot.episodes[targetSlot.epIndex];
+        playClip(ep, ep.emissora || emKey);
+        return;
       }
-      const emKey = STATION_TO_EMISSORA[prevSlot.station] || "PUC_CR";
+
+      if (targetSlot.slotIndex <= 2 && targetSlot.dayOffset - 1 >= -7) {
+        fetchGraellaDayData(targetSlot.dayOffset - 1);
+      }
+
       try {
-        const preloaded = graellaState.dayProgramsCache.get(prevSlot.dateStr);
-        const normTitle = normalizeProgramMatchName(prevSlot.title);
-        const stripArt = (s) => s.replace(/^(?:el|la|l|els|les)\s+/, "").trim();
-        const titleCore = stripArt(normTitle);
-        let episodes = [];
-        if (preloaded?.audios?.length) {
-          episodes = preloaded.audios.filter((it) => {
-            if (prevSlot.programId && it.programaId) return String(it.programaId) === String(prevSlot.programId);
-            const pNorm = normalizeProgramMatchName(it.programa || "");
-            return pNorm && (pNorm === normTitle || stripArt(pNorm) === titleCore);
-          });
-        }
+        let episodes = getCachedSlotAudios(targetSlot);
         if (!episodes.length) {
-          const params = new URLSearchParams({ mode: "programDay", date: prevSlot.dateStr, title: prevSlot.title });
-          if (prevSlot.programId) params.set("id", prevSlot.programId);
+          const params = new URLSearchParams({ mode: "programDay", date: targetSlot.dateStr, title: targetSlot.title });
+          if (targetSlot.programId) params.set("id", targetSlot.programId);
           const r = await fetch(`/api/talls?${params.toString()}`);
           const d = await r.json();
-          if (Array.isArray(d?.items) && d.items.length) episodes = d.items;
+          if (Array.isArray(d?.items) && d.items.length) {
+            episodes = d.items;
+            graellaState.programDayCache.set(`${targetSlot.programId || targetSlot.title}|${targetSlot.dateStr}`, episodes);
+          }
         }
         if (episodes.length) {
-          const latest = episodes[episodes.length - 1];
-          playClip(latest, latest.emissora || emKey);
+          const chosenIdx = targetSlot.entryEdge === "first" ? 0 : (episodes.length - 1);
+          timeTravelCursor = {
+            station: targetSlot.station,
+            dayOffset: targetSlot.dayOffset,
+            slotIndex: targetSlot.slotIndex,
+            episodes,
+            epIndex: chosenIdx
+          };
+          const chosen = episodes[chosenIdx];
+          playClip(chosen, chosen.emissora || emKey);
           return;
         }
-        const progMatch = findProgramInList(suggestedProgramsState?.items, prevSlot.programId, prevSlot.title);
-        const pid = prevSlot.programId || progMatch?.id;
+        const progMatch = findProgramInList(suggestedProgramsState?.items, targetSlot.programId, targetSlot.title);
+        const pid = targetSlot.programId || progMatch?.id;
         if (pid) {
           const r2 = await fetch(`/api/talls?mode=program&id=${encodeURIComponent(pid)}&filter=sencers&pagina=1&emissora=${encodeURIComponent(emKey)}`);
           const d2 = await r2.json();
           if (Array.isArray(d2?.items) && d2.items.length) {
+            timeTravelCursor = {
+              station: targetSlot.station,
+              dayOffset: targetSlot.dayOffset,
+              slotIndex: targetSlot.slotIndex,
+              episodes: [d2.items[0]],
+              epIndex: 0
+            };
             playClip(d2.items[0], d2.items[0].emissora || emKey);
           }
         }
@@ -13454,6 +13550,31 @@
     function getNextForwardsProgramSlot() {
       if (!clipMode || !timeTravelCursor) return null;
       const st = timeTravelCursor.station || (currentStation === "digital" ? "catradio" : currentStation);
+
+      // 1. Si som dins d'un programa de vàries hores i encara queden hores posteriors, pugem hora a hora!
+      if (Array.isArray(timeTravelCursor.episodes) && timeTravelCursor.epIndex >= 0 && timeTravelCursor.epIndex < timeTravelCursor.episodes.length - 1) {
+        const nextEpIdx = timeTravelCursor.epIndex + 1;
+        const ep = timeTravelCursor.episodes[nextEpIdx];
+        const sched = getScheduleForDayOffset(st, timeTravelCursor.dayOffset);
+        const curSlot = sched[timeTravelCursor.slotIndex];
+        const dateStr = graellaState.dayDates.get(timeTravelCursor.dayOffset) || formatDmyLocal(getRadioDayDate(timeTravelCursor.dayOffset));
+        const epStartMs = extractEpisodeStartMs(ep, curSlot?.startMs, dateStr);
+        return {
+          isLiveReturn: false,
+          title: sanitizeProgramTitle(curSlot?.title || ep?.programa || ""),
+          programId: curSlot?.programId || ep?.programaId || null,
+          station: st,
+          dayOffset: timeTravelCursor.dayOffset,
+          slotIndex: timeTravelCursor.slotIndex,
+          startMs: epStartMs,
+          dateStr,
+          dayTag: formatTimeTravelDayTag(timeTravelCursor.dayOffset, epStartMs, "Hora següent"),
+          episodes: timeTravelCursor.episodes,
+          epIndex: nextEpIdx,
+          entryEdge: "first"
+        };
+      }
+
       let dayOff = timeTravelCursor.dayOffset;
       let idx = timeTravelCursor.slotIndex + 1;
       const now = Date.now();
@@ -13482,18 +13603,26 @@
             };
           }
           const dateStr = graellaState.dayDates.get(dayOff) || formatDmyLocal(getRadioDayDate(dayOff));
-          const hhmm = next.startMs ? formatGraellaTime(next.startMs) : "";
-          const dayTag = dayOff === 0 ? (hhmm ? `Avui · ${hhmm}` : "Programa següent") : `${getGraellaDayLabel(dayOff)}${hhmm ? ` · ${hhmm}` : ""}`;
-          return {
-            isLiveReturn: false,
+          preloadDayPrograms(dateStr);
+          const baseSlot = {
             title: sanitizeProgramTitle(next.title || ""),
             programId: next.programId || null,
             station: st,
             dayOffset: dayOff,
             slotIndex: idx,
-            startMs: next.startMs || null,
-            dateStr,
-            dayTag
+            dateStr
+          };
+          const cachedEps = getCachedSlotAudios(baseSlot);
+          const firstEp = cachedEps.length ? cachedEps[0] : null;
+          const slotStartMs = firstEp ? extractEpisodeStartMs(firstEp, next.startMs, dateStr) : next.startMs;
+          return {
+            isLiveReturn: false,
+            ...baseSlot,
+            startMs: slotStartMs || next.startMs || null,
+            dayTag: formatTimeTravelDayTag(dayOff, slotStartMs || next.startMs, "Programa següent"),
+            episodes: cachedEps.length ? cachedEps : null,
+            epIndex: cachedEps.length ? 0 : -1,
+            entryEdge: "first"
           };
         }
         dayOff += 1;
