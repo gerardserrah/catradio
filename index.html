@@ -2556,7 +2556,11 @@
       }
     }
 
-    /* En horitzontal: portada fixa del programa a tota l'alçada a l'esquerra (amb mirall desenfocat al safe-area) i llistat a la dreta */
+    .program-landscape-brand {
+      display: none;
+    }
+
+    /* En horitzontal: portada fixa del programa a tota l'alçada a l'esquerra (amb mirall desenfocat al safe-area) i logo + llistat a la dreta */
     @media (orientation: landscape) and (min-width: 600px) {
       .talls-page.is-program-view .talls-header.is-program-header {
         position: sticky;
@@ -2619,7 +2623,7 @@
         object-position: center top;
         transform-origin: left center;
         transform: scaleX(-1) scaleY(1.04);
-        filter: blur(8px) saturate(1.06);
+        filter: blur(12px) brightness(0.36) saturate(1.05);
       }
 
       .talls-page.is-program-view .program-hero-bg {
@@ -2638,24 +2642,48 @@
         background:
           linear-gradient(
             to right,
-            rgba(10, 10, 10, 0) 84%,
+            rgba(10, 10, 10, 0) 82%,
             #0a0a0a 100%
           ),
           linear-gradient(
             to bottom,
-            rgba(10, 10, 10, 0.22) 0%,
-            rgba(10, 10, 10, 0.04) 30%,
-            rgba(10, 10, 10, 0.56) 68%,
-            rgba(10, 10, 10, 0.92) 100%
+            rgba(10, 10, 10, 0.16) 0%,
+            rgba(10, 10, 10, 0) 24%,
+            rgba(10, 10, 10, 0) 76%,
+            rgba(10, 10, 10, 0.34) 100%
           );
       }
 
       .talls-page.is-program-view .program-hero-brand {
-        padding: 0 20px calc(max(env(safe-area-inset-bottom, 0px), 8px) + 56px) calc(var(--hero-left) + 20px);
+        display: none !important;
       }
 
-      .talls-page.is-program-view .program-hero-logo {
-        max-height: clamp(56px, 21dvh, 88px);
+      .talls-page.is-program-view .program-landscape-brand {
+        grid-column: 2;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        margin: max(env(safe-area-inset-top, 0px), 16px) 0 14px;
+        min-width: 0;
+      }
+
+      .talls-page.is-program-view .program-landscape-logo {
+        display: block;
+        max-height: clamp(44px, 14dvh, 66px);
+        max-width: min(76%, 270px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        object-position: left center;
+      }
+
+      .talls-page.is-program-view .program-landscape-title {
+        margin: 0;
+        font-family: var(--font-bold);
+        font-size: clamp(22px, 3vw, 28px);
+        line-height: 1.12;
+        letter-spacing: -0.02em;
+        color: #ffffff;
       }
 
       .talls-page.is-program-view #programFilterChips,
@@ -2668,7 +2696,7 @@
       }
 
       .talls-page.is-program-view #programFilterChips {
-        margin: max(env(safe-area-inset-top, 0px), 16px) 0 14px;
+        margin: 0 0 14px;
         padding: 0;
       }
     }
@@ -5126,6 +5154,10 @@
       <div class="dl-bulk-bar" id="downloadsBulkBar" style="display:none;">
         <button type="button" class="dl-bulk-select-all" id="downloadsSelectAllBtn">Selecciona-ho tot</button>
         <button type="button" class="dl-bulk-delete-btn" id="downloadsBulkDeleteBtn" disabled>Elimina</button>
+      </div>
+      <div class="program-landscape-brand" id="programLandscapeBrand">
+        <img class="program-landscape-logo" id="programLandscapeLogo" alt="" style="display:none;" />
+        <h2 class="program-landscape-title" id="programLandscapeTitle" style="display:none;"></h2>
       </div>
       <div class="talls-chips" id="programFilterChips" style="display:none;">
         <button type="button" class="talls-chip" data-filter="sencers">Programes sencers</button>
@@ -8882,6 +8914,8 @@
     const programHeaderBack = document.getElementById("programHeaderBack");
     const programStickyLogo = document.getElementById("programStickyLogo");
     const programStickyTitle = document.getElementById("programStickyTitle");
+    const programLandscapeLogo = document.getElementById("programLandscapeLogo");
+    const programLandscapeTitle = document.getElementById("programLandscapeTitle");
     const programInfoPanel = document.getElementById("programInfoPanel");
     const programHeroCache = new Map();
     const programInfoCache = new Map();
@@ -8995,6 +9029,24 @@
           programStickyLogo.removeAttribute("src");
           programStickyTitle.textContent = prog.titol || "";
           programStickyTitle.style.display = "block";
+        }
+      }
+      if (programLandscapeLogo && programLandscapeTitle) {
+        if (logoUrl) {
+          programLandscapeTitle.style.display = "none";
+          programLandscapeLogo.style.display = "block";
+          programLandscapeLogo.alt = prog.titol || "";
+          programLandscapeLogo.onerror = () => {
+            programLandscapeLogo.style.display = "none";
+            programLandscapeTitle.textContent = prog.titol || "";
+            programLandscapeTitle.style.display = "block";
+          };
+          programLandscapeLogo.src = logoUrl;
+        } else {
+          programLandscapeLogo.style.display = "none";
+          programLandscapeLogo.removeAttribute("src");
+          programLandscapeTitle.textContent = prog.titol || "";
+          programLandscapeTitle.style.display = "block";
         }
       }
       updateProgramStickyHeader();
