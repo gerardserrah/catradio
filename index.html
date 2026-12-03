@@ -9792,10 +9792,6 @@
 
     async function openVideoDownloadModal(item) {
       if (!videoDownloadModal || !dlModalOptions || !item) return;
-      if (dlModalSub) dlModalSub.textContent = item.titol || "";
-      dlModalOptions.innerHTML = `<div style="padding:12px 4px;color:#9ca3af;font-size:13px;">Calculant mides disponibles…</div>`;
-      videoDownloadModal.classList.add("is-open");
-      videoDownloadModal.setAttribute("aria-hidden", "false");
 
       let qualities = Array.isArray(item.qualities) && item.qualities.length ? item.qualities : null;
       if (!qualities) {
@@ -9810,6 +9806,17 @@
           }
         } catch (e) {}
       }
+
+      // Si només hi ha 1 opció de vídeo, descarreguem directament sense obrir el modal!
+      if (qualities && qualities.length === 1 && qualities[0]?.url) {
+        downloadClipMedia(item, qualities[0].url, qualities[0].label || "Vídeo");
+        return;
+      }
+
+      if (dlModalSub) dlModalSub.textContent = item.titol || "";
+      videoDownloadModal.classList.add("is-open");
+      videoDownloadModal.setAttribute("aria-hidden", "false");
+
       if (!qualities || !qualities.length) {
         dlModalOptions.innerHTML = `<div style="padding:12px 4px;color:#fca5a5;font-size:13px;">No s'han trobat opcions de descàrrega per aquest vídeo.</div>`;
         return;
