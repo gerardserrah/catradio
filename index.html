@@ -4812,6 +4812,7 @@
       font-size: 13.8px;
       line-height: 1.48;
       cursor: pointer;
+      touch-action: pan-y;
       transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
     }
 
@@ -13515,7 +13516,7 @@
     playerSheet.addEventListener("pointerdown", (e) => {
       if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
       if (document.body.classList.contains("video-landscape-fs")) return;
-      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-fs-btn, .icat-music-wrap")) return;
+      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-summary-panel, .clip-fs-btn, .icat-music-wrap")) return;
       if (e.target.closest(".clip-desc-panel") && clipDescPanel && clipDescPanel.scrollTop > 1) return;
       sheetDrag = {
         id: e.pointerId,
@@ -13592,7 +13593,7 @@
     let wheelCooldownUntil = 0;
     playerSheet.addEventListener("wheel", (e) => {
       if (sheetCollapsed) return;
-      if (e.target.closest(".clip-transcript-wrap")) return;
+      if (e.target.closest(".clip-transcript-wrap, .clip-summary-panel")) return;
       if (e.target.closest(".clip-desc-panel") && clipDescPanel && (clipDescPanel.scrollTop > 1 || e.deltaY >= 0)) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || Math.abs(e.deltaY) < 1) return;
       e.preventDefault();

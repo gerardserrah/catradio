@@ -104,18 +104,21 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: "Transcripció buida" });
     }
 
-    const clipped = rawText.slice(0, 90000);
+    const clipped = rawText.slice(0, 120000);
     const hasTimestamps = /\[\d{1,2}:\d{2}(?::\d{2})?\]/.test(clipped);
+    const isLongProgram = durationSec >= 1200 || clipped.length >= 16000;
     const prompt = [
       "Ets un periodista i editor de Catalunya Ràdio / 3Cat.",
       "Redacta un resum real, sintètic i redactat amb les teves pròpies paraules en català (MAI copiïs frases literals de la transcripció).",
       "Explica de què tracta el tall/programa, els temes principals i les conclusions o dades rellevants.",
+      isLongProgram
+        ? "IMPORTANT (programa llarg): Cobreix TOT l'arc temporal de la transcripció de principi a fi (inici, part central i final), sense saltar-te mai la part del mig ni concentrar els punts només als primers minuts. Si a l'inici hi ha un butlletí de titulars o sumari breu, agrupa'l com a màxim en 1 sol punt i dedica la resta de punts als blocs, entrevistes, tertúlies o seccions desenvolupades al llarg de tot el programa. Inclou entre 6 i 10 punts clau ben repartits cronològicament."
+        : "Inclou entre 3 i 5 punts clau ordenats cronològicament cobrint tot el tall.",
       hasTimestamps
-        ? "La transcripció inclou marques de temps com [04:15] o [1:02:10]. Per a cada tema clau, indica el minutatge EXACTE (en segons enters al camp \"seconds\" i en format MM:SS o H:MM:SS al camp \"time\") del moment en què comencen a parlar d'aquell tema concret. NO inventis mai marques fora de la transcripció."
+        ? "La transcripció inclou marques de temps com [04:15] o [1:02:10]. Per a cada tema clau, indica el minutatge EXACTE (en segons enters al camp \"seconds\" i en format MM:SS o H:MM:SS al camp \"time\") del moment en què COMENCEN A DESENVOLUPAR aquell tema concret (NO el moment en què només s'anuncia de passada al sumari inicial). NO inventis mai marques fora de la transcripció."
         : "",
       "Respon NOMÉS amb un objecte JSON vàlid (sense blocs ```json ni text fora del JSON) amb aquesta estructura exacta:",
       '{"intro":"1 frase breu de context general.","points":[{"seconds":125,"time":"2:05","topic":"Títol curt del tema","text":"1 o 2 frases concises explicant el punt clau."}]}',
-      "Inclou entre 3 i 6 punts clau (més punts si és un programa llarg) ordenats cronològicament.",
       program ? `Programa: ${program}` : "",
       title ? `Títol: ${title}` : "",
       `Transcripció:\n${clipped}`
@@ -160,7 +163,7 @@ export default async function handler(req, res) {
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
                 temperature: 0.3,
-                maxOutputTokens: 1600,
+                maxOutputTokens: 3000,
                 responseMimeType: "application/json"
               }
             })
@@ -188,7 +191,7 @@ export default async function handler(req, res) {
       };
 
       const tried = new Set();
-      const baseModels = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+      const baseModels = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
       for (const model of baseModels) {
         tried.add(model);
         const out = await tryGeminiModel(model);
