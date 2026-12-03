@@ -46,22 +46,29 @@ function resizeCcmaImg(url, dims) {
   return url.replace(/(\.[a-z]+)$/i, `_${dims}$1`);
 }
 
-function pickSquareCover(images) {
+function pickSquareCover(images, highRes = false) {
   const list = Array.isArray(images) ? images : [];
-  const podcastImg = list.find((i) => String(i.rel_name || "").toLowerCase() === "img_podcast");
-  if (podcastImg?.text) return resizeCcmaImg(podcastImg.text, "300x300");
-  const noLogo = (i) => !/logo/i.test(i.titol || "") && !/logo/i.test(i.alt || "") && String(i.rel_name || "").toLowerCase() !== "img_logo";
+  const noLogo = (i) => {
+    const rel = String(i.rel_name || "").toLowerCase();
+    return rel !== "img_logo" && rel !== "img_podcast" && !/logo/i.test(i.titol || "") && !/logo/i.test(i.alt || "");
+  };
   const isSq = (i) => /^(\d+)x\1$/.test(i.mida || "");
   const progList = list.filter((i) => !i.tipologia || i.tipologia === "WCR_PROGRAMA");
-  const pick = (arr) =>
+  const pickClean = (arr) =>
+    (highRes ? arr.find((i) => i.mida === "1400x1400" && noLogo(i)) : null) ||
+    arr.find((i) => i.mida === "314x314" && noLogo(i)) ||
     arr.find((i) => i.mida === "300x300" && noLogo(i)) ||
     arr.find((i) => i.mida === "1400x1400" && noLogo(i)) ||
-    arr.find((i) => isSq(i) && noLogo(i)) ||
-    arr.find((i) => i.mida === "300x300") ||
-    arr.find((i) => isSq(i));
-  const chosen = pick(progList) || pick(list);
-  if (!chosen?.text) return null;
-  return chosen.mida === "1400x1400" ? resizeCcmaImg(chosen.text, "300x300") : chosen.text;
+    arr.find((i) => isSq(i) && noLogo(i));
+  const chosen = pickClean(progList) || pickClean(list);
+  if (chosen?.text) {
+    if (!highRes && chosen.mida === "1400x1400") return resizeCcmaImg(chosen.text, "300x300");
+    return chosen.text;
+  }
+  const podcastImg = list.find((i) => String(i.rel_name || "").toLowerCase() === "img_podcast");
+  if (podcastImg?.text) return highRes ? podcastImg.text : resizeCcmaImg(podcastImg.text, "300x300");
+  const fallback = list.find((i) => isSq(i));
+  return fallback?.text || null;
 }
 
 function detectItemEmissora(x, fallbackEmissora = "PUC_CR") {
@@ -103,7 +110,7 @@ function mapAudioItem(x, fallbackEmissora = "PUC_CR", forceEmissora = false) {
     durada: durationToSeconds(x.durada),
     imatge: pickImage(images, "670x378"),
     miniatura: pickImage(images, "326x184") || pickImage(images, "670x378"),
-    quadrada: pickSquareCover(prog.imatges || images),
+    quadrada: pickSquareCover(prog.imatges || images, true),
     mp3: audioPath ? AUDIO_BASE + audioPath.replace(/^\/+/, "") : null
   };
 }
@@ -309,7 +316,7 @@ function mapVideoItem(x, fallbackEmissora = "PUC_CR") {
     durada: durationToSeconds(x.durada),
     imatge: imgLarge,
     miniatura: imgSmall,
-    quadrada: pickSquareCover(prog.imatges || images),
+    quadrada: pickSquareCover(prog.imatges || images, true),
     mp3: null,
     mp4: null
   };

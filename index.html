@@ -12045,30 +12045,39 @@
     function getClipProgramArtwork(clip) {
       if (!clip) return null;
       const pid = clip.programaId ? String(clip.programaId) : null;
-      const pname = String(clip.programa || "").trim().toLowerCase();
+      const pname = normalizeProgramMatchName(clip.programa || "");
+      // 1. Prioritzem la portada 1:1 neta (sense logo CatRàdio) dels Directes i la Graella
+      if (allChannelsData) {
+        for (const ch of Object.values(allChannelsData)) {
+          if (ch?.artwork && pname && normalizeProgramMatchName(ch.title || "") === pname) {
+            return ch.artwork;
+          }
+          if (Array.isArray(ch?.schedule)) {
+            const s = ch.schedule.find((x) =>
+              x?.artwork && (
+                (pid && x.programId && String(x.programId) === pid) ||
+                (pname && normalizeProgramMatchName(x.title || "") === pname)
+              )
+            );
+            if (s?.artwork) return s.artwork;
+          }
+        }
+      }
+      // 2. Després la portada 1:1 neta de l'episodi o del programa
+      if (clip.quadrada) return clip.quadrada;
       if (suggestedProgramsState?.items?.length) {
         const match = suggestedProgramsState.items.find((p) =>
-          (pid && String(p.id) === pid) || (pname && String(p.titol || "").trim().toLowerCase() === pname)
+          (pid && String(p.id) === pid) || (pname && normalizeProgramMatchName(p.titol || "") === pname)
         );
         if (match?.imatge) return match.imatge;
       }
       if (searchState.selectedProgram?.imatge) {
         const selId = String(searchState.selectedProgram.id || "");
-        const selName = String(searchState.selectedProgram.titol || "").trim().toLowerCase();
+        const selName = normalizeProgramMatchName(searchState.selectedProgram.titol || "");
         if ((pid && selId === pid) || (pname && selName === pname)) {
           return searchState.selectedProgram.imatge;
         }
       }
-      if (allChannelsData && pname) {
-        for (const ch of Object.values(allChannelsData)) {
-          if (ch?.artwork && String(ch.title || "").trim().toLowerCase() === pname) return ch.artwork;
-          if (Array.isArray(ch?.schedule)) {
-            const s = ch.schedule.find((x) => x?.artwork && String(x.title || "").trim().toLowerCase() === pname);
-            if (s?.artwork) return s.artwork;
-          }
-        }
-      }
-      if (clip.quadrada) return clip.quadrada;
       return getStationFallbackArtwork(clip.station || "catradio");
     }
 
