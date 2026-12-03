@@ -10586,8 +10586,23 @@
         else updateBottomNavActive("downloads");
         return;
       }
+      const noProg = !searchState.selectedProgram;
+      const alreadyOnTab =
+        (tab === "home" && !searchState.open && searchState.browseMode === "home" && noProg) ||
+        (tab === "all-programs" && (searchState.open || searchState.browseMode === "all-programs") && noProg && !hasSearchQueryOrProgram()) ||
+        (tab === "graella" && !searchState.open && searchState.browseMode === "graella" && noProg) ||
+        (tab === "downloads" && !searchState.open && searchState.browseMode === "downloads" && noProg);
+
+      if (alreadyOnTab) {
+        if (tallsPage && tallsPage.scrollTop > 0) {
+          tallsPage.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        return;
+      }
+
       if (tab === "home") {
         returnToTallsHome(false);
+        if (tallsPage) tallsPage.scrollTop = 0;
       } else if (tab === "live") {
         if (clipMode) exitClipToLive(currentStation);
         openSheet();
@@ -10597,6 +10612,7 @@
         openGraellaView(false);
       } else if (tab === "downloads") {
         openDownloadsView();
+        if (tallsPage) tallsPage.scrollTop = 0;
       }
     }
 
