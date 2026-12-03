@@ -12402,12 +12402,13 @@
     function buildTimestampedTranscript(items) {
       if (!Array.isArray(items) || !items.length) return "";
       const lines = [];
+      let blockNum = 1;
       let bucketStart = items[0].start || 0;
       let bucketText = [];
       let bucketLen = 0;
       const flush = () => {
         if (!bucketText.length) return;
-        lines.push(`[${formatClipTime(bucketStart)}] ${bucketText.join(" ")}`);
+        lines.push(`[#${blockNum++} ${formatClipTime(bucketStart)}] ${bucketText.join(" ")}`);
         bucketText = [];
         bucketLen = 0;
       };
@@ -12416,7 +12417,7 @@
         const t = String(seg.text || "").replace(/\s+/g, " ").trim();
         if (!t) continue;
         const s = Number(seg.start) || 0;
-        if (bucketText.length && (s - bucketStart >= 18 || bucketLen + t.length > 340)) {
+        if (bucketText.length && (s - bucketStart >= 15 || bucketLen + t.length > 280)) {
           flush();
           bucketStart = s;
         }
@@ -12428,15 +12429,51 @@
       return lines.join("\n");
     }
 
+    function snapPointToTranscriptCue(point) {
+      const items = transcriptState.items;
+      const baseSec = (typeof point?.seconds === "number" && Number.isFinite(point.seconds) && point.seconds >= 0)
+        ? Math.floor(point.seconds)
+        : null;
+      const rawAnchor = String(point?.anchor || "").trim();
+      if (!rawAnchor || !items.length) return baseSec;
+      const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const normAnchor = norm(rawAnchor);
+      const words = normAnchor.split(" ").filter((w) => w.length >= 2);
+      if (!words.length) return baseSec;
+      const needles = [normAnchor];
+      if (words.length >= 4) needles.push(words.slice(0, 4).join(" "), words.slice(0, 3).join(" "));
+      const findInRange = (minSec, maxSec) => {
+        for (const needle of needles) {
+          if (needle.length < 6) continue;
+          for (let i = 0; i < items.length; i++) {
+            const st = Number(items[i].start) || 0;
+            if (st < minSec || st > maxSec) continue;
+            const combined = norm(items[i].text + " " + (items[i + 1]?.text || ""));
+            if (combined.includes(needle)) return Math.floor(st);
+          }
+        }
+        return null;
+      };
+      if (baseSec !== null) {
+        const near = findInRange(Math.max(0, baseSec - 300), baseSec + 90);
+        if (near !== null) return near;
+      }
+      return findInRange(0, Infinity) ?? baseSec;
+    }
+
     function renderClipSummaryPanel(data) {
       if (!clipSummaryPanel) return;
       const sparkleIcon = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"></path><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"></path></svg>`;
       const playMiniIcon = `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5.2v13.6L19 12 7 5.2z"></path></svg>`;
       const head = `<div class="summary-panel-head">${sparkleIcon}<span>Resum IA</span></div>`;
-      const points = Array.isArray(data?.points) ? data.points : [];
-      if (points.length) {
+      const rawPoints = Array.isArray(data?.points) ? data.points : [];
+      if (rawPoints.length) {
+        const snappedPoints = rawPoints.map((p) => {
+          const sec = snapPointToTranscriptCue(p);
+          return { ...p, seconds: sec, time: sec !== null ? formatClipTime(sec) : (p.time || "") };
+        }).sort((a, b) => (a.seconds ?? Infinity) - (b.seconds ?? Infinity));
         const introHtml = data.intro ? `<p class="summary-intro">${escapeHtml(data.intro)}</p>` : "";
-        const pointsHtml = points.map((p) => {
+        const pointsHtml = snappedPoints.map((p) => {
           const hasSec = typeof p.seconds === "number" && Number.isFinite(p.seconds) && p.seconds >= 0;
           const timeLabel = p.time || (hasSec ? formatClipTime(p.seconds) : "");
           const tsHtml = timeLabel ? `<span class="summary-point-ts">${playMiniIcon}${escapeHtml(timeLabel)}</span>` : "";

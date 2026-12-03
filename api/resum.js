@@ -1,9 +1,11 @@
 /**
  * Resum per IA de la transcripció d'un tall de Catalunya Ràdio / 3Cat,
- * amb minutatge exacte clicable per saltar a cada tema.
+ * amb minutatge exacte clicable (per bloc [#N MM:SS] + àncora textual) per saltar a cada tema.
  * Requereix una clau d'API a les variables d'entorn de Vercel:
  *   GEMINI_API_KEY (o GOOGLE_API_KEY), OPENAI_API_KEY, GROQ_API_KEY o ANTHROPIC_API_KEY.
  */
+
+const modelCooldownUntil = new Map();
 
 function formatSec(totalSec) {
   const s = Math.max(0, Math.floor(Number(totalSec) || 0));
@@ -26,7 +28,64 @@ function parseTimeToSec(val) {
   return null;
 }
 
-function parseStructuredSummary(rawOut, maxSec) {
+function normSearch(str) {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function parseTranscriptBlocks(text) {
+  const blocks = [];
+  const byId = new Map();
+  const lines = String(text || "").split(/\r?\n/);
+  for (const line of lines) {
+    const m = line.match(/^\[(?:#(\d+)\s+)?(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(.*)$/);
+    if (!m) continue;
+    const id = m[1] ? Number(m[1]) : blocks.length + 1;
+    const sec = parseTimeToSec(m[2]);
+    if (sec === null) continue;
+    const content = m[3] || "";
+    const entry = { id, sec, text: content, norm: normSearch(content) };
+    blocks.push(entry);
+    byId.set(id, entry);
+  }
+  return { blocks, byId };
+}
+
+function findAnchorBlockSec(anchor, hintBlockId, parsedBlocks) {
+  const normAnchor = normSearch(anchor);
+  if (!normAnchor || normAnchor.length < 6 || !parsedBlocks.blocks.length) return null;
+  const words = normAnchor.split(" ").filter((w) => w.length >= 2);
+  if (!words.length) return null;
+  const candidates = [normAnchor];
+  if (words.length >= 4) {
+    candidates.push(words.slice(0, 4).join(" "));
+    candidates.push(words.slice(0, 3).join(" "));
+  }
+
+  const searchRange = (list) => {
+    for (const needle of candidates) {
+      if (needle.length < 6) continue;
+      for (const b of list) {
+        if (b.norm.includes(needle)) return b.sec;
+      }
+    }
+    return null;
+  };
+
+  if (Number.isFinite(hintBlockId)) {
+    // Busca primer en una finestra centrada (sobretot cap enrere fins a 20 blocs per si la IA va marcar el final del bloc)
+    const win = parsedBlocks.blocks.filter((b) => b.id >= hintBlockId - 20 && b.id <= hintBlockId + 6);
+    const hit = searchRange(win);
+    if (hit !== null) return hit;
+  }
+  return searchRange(parsedBlocks.blocks);
+}
+
+function parseStructuredSummary(rawOut, maxSec, parsedBlocks) {
   const cleaned = String(rawOut || "")
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
@@ -52,8 +111,22 @@ function parseStructuredSummary(rawOut, maxSec) {
   const points = rawPoints
     .map((p) => {
       if (!p || typeof p !== "object") return null;
-      let sec = parseTimeToSec(p.seconds);
+      const blockId = Number(p.start_block ?? p.block);
+      const anchor = String(p.anchor || "").trim();
+      let sec = null;
+
+      // 1) Coincidència directa d'àncora literal a la transcripció (màxima precisió)
+      if (anchor && parsedBlocks?.blocks?.length) {
+        sec = findAnchorBlockSec(anchor, Number.isFinite(blockId) ? blockId : NaN, parsedBlocks);
+      }
+      // 2) ID de bloc [#N] directe (sense aritmètica mental de la IA)
+      if (sec === null && Number.isFinite(blockId) && parsedBlocks?.byId?.has(blockId)) {
+        sec = parsedBlocks.byId.get(blockId).sec;
+      }
+      // 3) Fallback a seconds / time
+      if (sec === null) sec = parseTimeToSec(p.seconds);
       if (sec === null) sec = parseTimeToSec(p.time);
+
       if (sec !== null && Number.isFinite(maxSec) && maxSec > 0 && sec > maxSec) {
         sec = Math.floor(maxSec);
       }
@@ -63,6 +136,7 @@ function parseStructuredSummary(rawOut, maxSec) {
       return {
         seconds: sec,
         time: sec !== null ? formatSec(sec) : "",
+        anchor,
         topic,
         text
       };
@@ -105,20 +179,21 @@ export default async function handler(req, res) {
     }
 
     const clipped = rawText.slice(0, 120000);
-    const hasTimestamps = /\[\d{1,2}:\d{2}(?::\d{2})?\]/.test(clipped);
+    const parsedBlocks = parseTranscriptBlocks(clipped);
+    const hasBlocks = parsedBlocks.blocks.length > 0;
     const isLongProgram = durationSec >= 1200 || clipped.length >= 16000;
     const prompt = [
       "Ets un periodista i editor de Catalunya Ràdio / 3Cat.",
-      "Redacta un resum real, sintètic i redactat amb les teves pròpies paraules en català (MAI copiïs frases literals de la transcripció).",
+      "Redacta un resum real, sintètic i redactat amb les teves pròpies paraules en català (MAI copiïs frases literals al camp \"text\").",
       "Explica de què tracta el tall/programa, els temes principals i les conclusions o dades rellevants.",
       isLongProgram
         ? "IMPORTANT (programa llarg): Cobreix TOT l'arc temporal de la transcripció de principi a fi (inici, part central i final), sense saltar-te mai la part del mig ni concentrar els punts només als primers minuts. Si a l'inici hi ha un butlletí de titulars o sumari breu, agrupa'l com a màxim en 1 sol punt i dedica la resta de punts als blocs, entrevistes, tertúlies o seccions desenvolupades al llarg de tot el programa. Inclou entre 6 i 10 punts clau ben repartits cronològicament."
         : "Inclou entre 3 i 5 punts clau ordenats cronològicament cobrint tot el tall.",
-      hasTimestamps
-        ? "La transcripció inclou marques de temps com [04:15] o [1:02:10]. Per a cada tema clau, indica el minutatge EXACTE (en segons enters al camp \"seconds\" i en format MM:SS o H:MM:SS al camp \"time\") del moment en què COMENCEN A DESENVOLUPAR aquell tema concret (NO el moment en què només s'anuncia de passada al sumari inicial). NO inventis mai marques fora de la transcripció."
+      hasBlocks
+        ? "Cada bloc de la transcripció comença amb [#N MM:SS] (per exemple [#24 7:02]). Per a cada punt clau:\n- \"start_block\": número enter N del PRIMER bloc on COMENCEN a desenvolupar aquell tema (MAI el bloc on acaba ni el sumari inicial).\n- \"anchor\": 4 a 6 paraules consecutives copiades LITERALMENT de l'INICI exacte d'aquell tema a la transcripció (serveix per situar el segon exacte)."
         : "",
       "Respon NOMÉS amb un objecte JSON vàlid (sense blocs ```json ni text fora del JSON) amb aquesta estructura exacta:",
-      '{"intro":"1 frase breu de context general.","points":[{"seconds":125,"time":"2:05","topic":"Títol curt del tema","text":"1 o 2 frases concises explicant el punt clau."}]}',
+      '{"intro":"1 frase breu de context general.","points":[{"start_block":24,"anchor":"quatre paraules literals inici","topic":"Títol curt del tema","text":"1 o 2 frases concises explicant el punt clau."}]}',
       program ? `Programa: ${program}` : "",
       title ? `Títol: ${title}` : "",
       `Transcripció:\n${clipped}`
@@ -132,7 +207,7 @@ export default async function handler(req, res) {
     let lastProviderError = "";
 
     const buildResponse = (rawOut, provider) => {
-      const structured = parseStructuredSummary(rawOut, durationSec);
+      const structured = parseStructuredSummary(rawOut, durationSec, parsedBlocks);
       if (structured) {
         return {
           intro: structured.intro,
@@ -153,7 +228,10 @@ export default async function handler(req, res) {
 
     if (geminiKey) {
       const geminiErrors = [];
+      const now = Date.now();
       const tryGeminiModel = async (model) => {
+        const coolUntil = modelCooldownUntil.get(model) || 0;
+        if (coolUntil > now) return "";
         const r = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(geminiKey)}`,
           {
@@ -162,7 +240,7 @@ export default async function handler(req, res) {
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }] }],
               generationConfig: {
-                temperature: 0.3,
+                temperature: 0.25,
                 maxOutputTokens: 3000,
                 responseMimeType: "application/json"
               }
@@ -180,6 +258,9 @@ export default async function handler(req, res) {
           if (out) return out;
           geminiErrors.push(`Gemini ${model}: resposta buida`);
         } else {
+          if (r.status === 404 || r.status === 429) {
+            modelCooldownUntil.set(model, now + 10 * 60 * 1000);
+          }
           let detail = `HTTP ${r.status}`;
           try {
             const errJson = await r.json();
@@ -191,7 +272,7 @@ export default async function handler(req, res) {
       };
 
       const tried = new Set();
-      const baseModels = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
+      const baseModels = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-2.5-flash-lite"];
       for (const model of baseModels) {
         tried.add(model);
         const out = await tryGeminiModel(model);
