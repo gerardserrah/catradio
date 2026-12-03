@@ -5665,53 +5665,7 @@
       return isCatInfoRodaProgram(liveTitle) && isCatInfoRodaProgram(listeningTitle);
     }
 
-    let icatSongHistory = [
-      {
-        title: "Company (Feat. Chlöe, Omah Lay)",
-        artist: "Clean Bandit",
-        artwork: "https://statics.3cat.cat/multimedia/galaxy/6/6/7GX15190166.jpg",
-        startTime: "2026-11-14T18:17:36+01:00",
-        endTime: "2026-11-14T18:20:26+01:00",
-        startMs: 1731604656000,
-        endMs: 1731604826000
-      },
-      {
-        title: "What's Done Is Done",
-        artist: "Jorja Smith",
-        artwork: "https://statics.3cat.cat/multimedia/galaxy/5/2/7GX15120925.jpg",
-        startTime: "2026-11-14T18:20:26+01:00",
-        endTime: "2026-11-14T18:23:11+01:00",
-        startMs: 1731604826000,
-        endMs: 1731604991000
-      },
-      {
-        title: "Rocafort",
-        artist: "Balena",
-        artwork: "https://statics.3cat.cat/multimedia/galaxy/4/8/7GX15331284.jpg",
-        startTime: "2026-11-14T18:27:00+01:00",
-        endTime: "2026-11-14T18:31:00+01:00",
-        startMs: 1731605220000,
-        endMs: 1731605460000
-      },
-      {
-        title: "Eat Me Better",
-        artist: "Nimino",
-        artwork: "https://statics.3cat.cat/multimedia/galaxy/6/8/7GX15286586.jpg",
-        startTime: "2026-11-14T18:35:54+01:00",
-        endTime: "2026-11-14T18:38:59+01:00",
-        startMs: 1731605754000,
-        endMs: 1731605939000
-      },
-      {
-        title: "Heartless Romance",
-        artist: "Thera",
-        artwork: "https://statics.3cat.cat/multimedia/galaxy/6/9/7GX15343296.jpg",
-        startTime: "2026-11-14T18:38:59+01:00",
-        endTime: "2026-11-14T18:41:49+01:00",
-        startMs: 1731605939000,
-        endMs: 1731606109000
-      }
-    ];
+    let icatSongHistory = [];
 
     function isLegitimateIcatSong(item, programTitle) {
       if (!item || typeof item !== "object") return false;
@@ -6292,41 +6246,21 @@
       const isIcat = currentStation === "icat";
       const currentProgramName = liveChannelData.programTitle || liveChannelData.title || st.name;
 
-      // Determinació de la cançó segons si és directe o un instant anterior (timeshift)
+      // Determinació exacta de la cançó segons l'instant d'emissió (directe o timeshift)
       let songForEmission = null;
       if (isIcat) {
-        if (!isHistorical && liveChannelData.song && isLegitimateIcatSong(liveChannelData.song, currentProgramName)) {
+        const isSongActiveAt = (s, ts, marginMs = 6000) => {
+          if (!s || !isLegitimateIcatSong(s, currentProgramName)) return false;
+          const start = s.startMs || (s.startTime ? Date.parse(s.startTime) : null);
+          const end = s.endMs || (s.endTime ? Date.parse(s.endTime) : (start ? start + 210000 : null));
+          if (!start || !end) return !isHistorical;
+          return ts >= (start - marginMs) && ts <= (end + marginMs);
+        };
+        if (!isHistorical && liveChannelData.song && isSongActiveAt(liveChannelData.song, emissionTimestampMs, 8000)) {
           songForEmission = liveChannelData.song;
         } else if (Array.isArray(icatSongHistory) && icatSongHistory.length > 0) {
-          // Busquem si hi ha alguna cançó que coincidís amb l'instant d'emissió
-          const match = icatSongHistory.find((s) => {
-            if (!isLegitimateIcatSong(s, currentProgramName)) return false;
-            const start = s.startMs || (s.startTime ? Date.parse(s.startTime) : null);
-            const end = s.endMs || (s.endTime ? Date.parse(s.endTime) : (start ? start + 180000 : null));
-            if (!start || !end) return false;
-            return emissionTimestampMs >= (start - 8000) && emissionTimestampMs <= (end + 8000);
-          });
-          if (match) {
-            songForEmission = match;
-          } else if (isHistorical) {
-            // Cançó més propera dins de 3.5 minuts si estem en timeshift
-            let closest = null;
-            let minDiff = Infinity;
-            for (const s of icatSongHistory) {
-              if (!isLegitimateIcatSong(s, currentProgramName)) continue;
-              const start = s.startMs || (s.startTime ? Date.parse(s.startTime) : null);
-              const end = s.endMs || (s.endTime ? Date.parse(s.endTime) : (start ? start + 180000 : null));
-              if (!start) continue;
-              const mid = (start + (end || start + 180000)) / 2;
-              const diff = Math.abs(emissionTimestampMs - mid);
-              const dur = end ? (end - start) : 180000;
-              if (diff < (dur / 2 + 50000) && diff < minDiff) {
-                minDiff = diff;
-                closest = s;
-              }
-            }
-            if (closest) songForEmission = closest;
-          }
+          const match = icatSongHistory.find((s) => isSongActiveAt(s, emissionTimestampMs, 5000));
+          if (match) songForEmission = match;
         }
       }
 
