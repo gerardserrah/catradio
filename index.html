@@ -4433,11 +4433,23 @@
     .clip-stage .clip-tag {
       position: relative;
       z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
       font-family: var(--font-bold);
       font-size: 13px;
       color: var(--clip-accent, var(--accent-color));
       margin: 0 0 5px 0;
+      padding: 2px 6px;
       letter-spacing: 0;
+      cursor: pointer;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+
+    .clip-stage .clip-tag:active {
+      opacity: 0.65;
+      transform: scale(0.96);
     }
 
     .clip-stage .program-host {
@@ -12437,6 +12449,41 @@
       });
     }
 
+    if (clipTag) {
+      clipTag.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        if (!clipMode || !currentClip) return;
+        if (!navigator.onLine) {
+          showOfflineNotice();
+          return;
+        }
+        const pid = currentClip.programaId ? String(currentClip.programaId) : null;
+        const pname = String(currentClip.programa || "").trim();
+        let prog = findProgramInList(suggestedProgramsState?.items, pid, pname);
+        if (!prog && pid) {
+          prog = {
+            id: pid,
+            titol: pname || "Programa",
+            emissora: currentClip.emissora || "PUC_CR",
+            imatge: getClipProgramArtwork(currentClip) || currentClip.quadrada || currentClip.miniatura || ""
+          };
+        }
+        if (!prog && pname) {
+          try {
+            const r = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(pname)}&pagina=1`);
+            const d = await r.json();
+            prog = findProgramInList(d?.programs, null, pname) || d?.programs?.[0] || null;
+          } catch (err) {}
+        }
+        if (!prog?.id) return;
+        searchState.open = false;
+        searchState.prevBrowseMode = "home";
+        searchState.browseMode = "program";
+        collapseSheet();
+        loadProgramClips(prog, true);
+      });
+    }
+
     function playClip(item, emissora, forcedStartSec = null) {
       if (clipMode && currentClip && String(currentClip.id) !== String(item.id)) {
         saveClipProgress(true);
@@ -12489,6 +12536,8 @@
 
       resetTranscriptUI();
       clipTag.textContent = item.programa || info.name;
+      clipTag.setAttribute("role", "button");
+      clipTag.setAttribute("tabindex", "0");
       clipTitle.textContent = item.titol;
       clipProgram.textContent = formatClipFullDate(item.data);
       const cleanDesc = String(item.entradeta || "").trim();
