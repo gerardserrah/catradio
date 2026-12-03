@@ -3171,20 +3171,27 @@
 
     .bottom-nav-badge {
       position: absolute;
-      top: 4px;
-      right: calc(50% - 17px);
-      min-width: 14px;
-      height: 14px;
-      padding: 0 3.5px;
+      top: 5px;
+      right: calc(10% - 24px);
+      z-index: 5;
+      min-width: 16px;
+      height: 15px;
+      padding: 0 4px;
       border-radius: 999px;
       background: var(--home-accent, #ffd100);
       color: #0a0a0a;
       font-family: var(--font-bold);
       font-size: 9px;
-      line-height: 14px;
+      line-height: 15px;
       text-align: center;
       display: none;
       pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    body.nav-collapsed .bottom-nav-badge {
+      top: 4px;
+      right: 4px;
     }
 
     .bottom-nav-badge.is-visible {
@@ -5325,8 +5332,8 @@
         <path d="M4 19h16"/>
       </svg>
       <span class="bottom-nav-label">Descàrregues</span>
-      <span class="bottom-nav-badge" id="bottomNavDownloadsBadge">0%</span>
     </button>
+    <span class="bottom-nav-badge" id="bottomNavDownloadsBadge">0%</span>
   </nav>
 
   <audio id="clipAudio" preload="auto" playsinline x-webkit-airplay="allow"></audio>
