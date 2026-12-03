@@ -8715,15 +8715,12 @@
         const accent = forceStationHomeAccent
           ? (HOME_STATION_THEMES[homeStation]?.itemAccent || STREAMS[st]?.accent || "#ffd100")
           : (STREAMS[st]?.accent || "#ffd100");
-        const isFullAudioProg = !it.isVideo && (String(it.tipus || "").toUpperCase() === "CRTAPROG" || (searchState.selectedProgram && searchState.programFilter === "sencers"));
-        const img = isFullAudioProg
-          ? (getClipProgramArtwork(it) || it.quadrada || it.miniatura || it.imatge || "")
-          : (it.miniatura || it.imatge || it.quadrada || "");
+        const img = it.miniatura || it.imatge || it.quadrada || "";
         const videoBadge = it.isVideo
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
         const itemBtn = `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
-          <div class="tall-thumb${isFullAudioProg ? " is-square" : ""}">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
+          <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
           <div class="tall-text">
             ${hideProgramLabel ? "" : `<div class="tall-prog">${escapeHtml(it.programa)}</div>`}
             <div class="tall-title">${escapeHtml(it.titol)}</div>
