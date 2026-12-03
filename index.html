@@ -10575,14 +10575,16 @@
     }
 
     const offlineToast = document.getElementById("offlineToast");
+    const offlineToastText = offlineToast ? offlineToast.querySelector("span") : null;
     let offlineToastTimer = null;
-    function showOfflineNotice() {
+    function showOfflineNotice(msg = "No hi ha connexió a internet") {
       if (!offlineToast) return;
+      if (offlineToastText) offlineToastText.textContent = msg;
       offlineToast.classList.add("is-visible");
       if (offlineToastTimer) clearTimeout(offlineToastTimer);
       offlineToastTimer = setTimeout(() => {
         offlineToast.classList.remove("is-visible");
-      }, 2400);
+      }, 2600);
     }
 
     function activateBottomNavTab(tab) {
@@ -13887,6 +13889,18 @@
           collapseSheet();
         }
       }, 80);
+    } else if (Array.isArray(downloadsList) && downloadsList.length > 0) {
+      // Protecció "Lie-Fi" (metro/tren/cobertura molt lenta): si en 4.5s no ha carregat el directe ni les dades, saltem a Descàrregues
+      setTimeout(() => {
+        if (sheetCollapsed || clipMode) return;
+        const liveAudioPlaying = !audio.paused && audio.readyState >= 3;
+        const hasLiveData = Boolean(allChannelsData && Object.keys(allChannelsData).length > 0);
+        if (!liveAudioPlaying && !hasLiveData) {
+          openDownloadsView();
+          collapseSheet();
+          showOfflineNotice("Connexió lenta · Accedint a Descàrregues");
+        }
+      }, 4500);
     }
   </script>
 </body>

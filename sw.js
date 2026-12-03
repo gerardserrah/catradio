@@ -73,24 +73,35 @@ self.addEventListener("fetch", (event) => {
   // Mai interceptem les APIs pròpies
   if (url.pathname.startsWith("/api/")) return;
 
-  // Navegació principal (index.html): Network-First amb fallback offline a caché
+  // Navegació principal (index.html): Network-First amb timeout de 2.5s (mode túnel/metro) i fallback offline a caché
   if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
-    event.respondWith(
-      fetch(req)
+    event.respondWith((async () => {
+      const cache = await caches.open(APP_SHELL_CACHE);
+      const cachedResp = (await cache.match("/index.html")) || (await cache.match("/"));
+      const netPromise = fetch(req)
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
-            caches.open(APP_SHELL_CACHE).then((c) => {
-              c.put("/", copy.clone()).catch(() => {});
-              c.put("/index.html", copy).catch(() => {});
-            });
+            cache.put("/", copy.clone()).catch(() => {});
+            cache.put("/index.html", copy).catch(() => {});
           }
           return resp;
         })
-        .catch(() =>
-          caches.match("/index.html").then((hit) => hit || caches.match("/"))
-        )
-    );
+        .catch(() => null);
+
+      if (!cachedResp) {
+        const net = await netPromise;
+        return net || new Response("Sense connexió", { status: 503 });
+      }
+
+      // Si la xarxa no respon en 2.5 segons (connexió molt lenta o "lie-fi"), servim la caché a l'instant
+      const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve("TIMEOUT"), 2500));
+      const winner = await Promise.race([netPromise, timeoutPromise]);
+      if (winner && winner !== "TIMEOUT" && winner.ok) {
+        return winner;
+      }
+      return cachedResp;
+    })());
     return;
   }
 
