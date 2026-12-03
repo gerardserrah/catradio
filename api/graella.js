@@ -857,24 +857,24 @@ export default async function handler(req, res) {
     };
   }
 
-  const dayOffsetRaw = Number(req.query?.dayOffset || 0);
-  if (Number.isInteger(dayOffsetRaw) && dayOffsetRaw >= -7 && dayOffsetRaw <= 2 && dayOffsetRaw !== 0) {
-    // El dia radiofònic comença a les 05:00 i acaba a les 05:00 de l'endemà (hora de Barcelona)
+  const FUTURE_EMISSORES = {
+    catradio: "CATRADIO",
+    catinfo: "CATINFORMA",
+    icat: "CATCULTURA",
+    catmusica: "CATMUSICA"
+  };
+
+  async function fetchRadioDaySchedules(dayOffset) {
+    // El dia radiofònic comença a les 05:00 i acaba a les 05:00 de l'endemà (hora de Barcelona) a TOTES les emissores
     const nowParts = getMadridDateParts(Date.now());
     const radioBaseMs = Date.now() - (nowParts.hour < 5 ? 86400000 : 0);
-    const targetDayMs = radioBaseMs + dayOffsetRaw * 86400000;
+    const targetDayMs = radioBaseMs + dayOffset * 86400000;
     const nextDayMs = targetDayMs + 86400000;
     const targetParts = getMadridDateParts(targetDayMs);
     const nextParts = getMadridDateParts(nextDayMs);
     const radioStartMs = parseTimestampMs(`${targetParts.dmy} 05:00:00`);
     const radioEndMs = parseTimestampMs(`${nextParts.dmy} 05:00:00`);
 
-    const FUTURE_EMISSORES = {
-      catradio: "CATRADIO",
-      catinfo: "CATINFORMA",
-      icat: "CATCULTURA",
-      catmusica: "CATMUSICA"
-    };
     const dayChannels = {};
     await Promise.all(
       Object.entries(FUTURE_EMISSORES).map(async ([chKey, emCode]) => {
@@ -893,9 +893,16 @@ export default async function handler(req, res) {
           })
         );
         rawItems.sort((a, b) => a.startMs - b.startMs);
+        // Assignem endMs abans de filtrar per saber si algun programa encavalca les 05:00
+        for (let i = 0; i < rawItems.length; i++) {
+          if (!rawItems[i].endMs && rawItems[i + 1]) {
+            rawItems[i].endMs = rawItems[i + 1].startMs;
+          }
+        }
         const deduped = [];
         for (const item of rawItems) {
-          if (radioStartMs && item.startMs < radioStartMs) continue;
+          const endsAfterStart = item.endMs ? item.endMs > radioStartMs : false;
+          if (radioStartMs && item.startMs < radioStartMs && !endsAfterStart) continue;
           if (radioEndMs && item.startMs >= radioEndMs) continue;
           if (!deduped.some((d) => Math.abs(d.startMs - item.startMs) < 60000 && d.title === item.title)) {
             deduped.push({
@@ -912,6 +919,12 @@ export default async function handler(req, res) {
         dayChannels[chKey] = { schedule: deduped };
       })
     );
+    return { targetParts, radioStartMs, radioEndMs, dayChannels };
+  }
+
+  const dayOffsetRaw = Number(req.query?.dayOffset || 0);
+  if (Number.isInteger(dayOffsetRaw) && dayOffsetRaw >= -7 && dayOffsetRaw <= 2 && dayOffsetRaw !== 0) {
+    const { targetParts, dayChannels } = await fetchRadioDaySchedules(dayOffsetRaw);
     return res.status(200).json({
       date: targetParts.dmy,
       isoDate: targetParts.iso,
@@ -1100,11 +1113,31 @@ export default async function handler(req, res) {
       }
     }
 
+    // Graella d'avui (05:00 a 05:00) via graellaradiofutur a TOTES les emissores, amb fallback a HTML si algun canal falla
+    const { radioStartMs: todayStartMs, radioEndMs: todayEndMs, dayChannels: todayDayChannels } = await fetchRadioDaySchedules(0);
+    const slugToKey = {
+      "catalunya-radio": "catradio",
+      "3catinfo-radio": "catinfo",
+      "icat": "icat",
+      "catalunya-musica": "catmusica"
+    };
     const uniqueSlugs = [...new Set(CHANNEL_MATCHERS.map((m) => m.graellaSlug))];
     const schedulesBySlug = {};
     await Promise.all(
       uniqueSlugs.map(async (slug) => {
-        schedulesBySlug[slug] = await fetchChannelSchedule(slug);
+        const key = slugToKey[slug];
+        const apiSched = key ? (todayDayChannels[key]?.schedule || []) : [];
+        if (apiSched.length > 0) {
+          schedulesBySlug[slug] = apiSched;
+        } else {
+          const htmlSched = await fetchChannelSchedule(slug);
+          schedulesBySlug[slug] = htmlSched.filter((item) => {
+            const endsAfterStart = item.endMs ? item.endMs > todayStartMs : false;
+            if (todayStartMs && item.startMs < todayStartMs && !endsAfterStart) return false;
+            if (todayEndMs && item.startMs >= todayEndMs) return false;
+            return true;
+          });
+        }
       })
     );
 

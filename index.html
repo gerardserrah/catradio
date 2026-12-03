@@ -3118,8 +3118,37 @@
       color: #0a0a0a;
     }
 
+    .talls-header.is-graella-header {
+      border-bottom-color: transparent;
+    }
+
     #graellaChips .talls-chip.is-active.is-light-text {
       color: #ffffff;
+    }
+
+    .graella-sticky-bar {
+      position: sticky;
+      top: 58px;
+      z-index: 11;
+      margin: -14px -18px 10px;
+      padding: 8px 18px 10px;
+      background: rgba(10, 10, 10, 0.72);
+      -webkit-backdrop-filter: blur(22px) saturate(1.5);
+      backdrop-filter: blur(22px) saturate(1.5);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .graella-sticky-bar .talls-subhead {
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+
+    .graella-sticky-bar .talls-chips {
+      margin: 0 -18px 8px;
+    }
+
+    .graella-sticky-bar .talls-chips:last-child {
+      margin-bottom: 0;
     }
 
     .graella-viewport {
@@ -4513,14 +4542,16 @@
         <div class="directes-list" id="directesList"></div>
       </div>
       <div class="graella-section" id="graellaSection" style="display:none;">
-        <h3 class="talls-subhead" id="graellaHeading">Graella d'avui</h3>
-        <div class="talls-chips" id="graellaChips">
-          <button type="button" class="talls-chip is-active" data-station="catradio">Catalunya Ràdio</button>
-          <button type="button" class="talls-chip" data-station="catinfo">3CatInfo</button>
-          <button type="button" class="talls-chip" data-station="icat">iCat</button>
-          <button type="button" class="talls-chip" data-station="catmusica">CatMúsica</button>
+        <div class="graella-sticky-bar" id="graellaStickyBar">
+          <h3 class="talls-subhead" id="graellaHeading">Graella d'avui</h3>
+          <div class="talls-chips" id="graellaChips">
+            <button type="button" class="talls-chip is-active" data-station="catradio">Catalunya Ràdio</button>
+            <button type="button" class="talls-chip" data-station="catinfo">3CatInfo</button>
+            <button type="button" class="talls-chip" data-station="icat">iCat</button>
+            <button type="button" class="talls-chip" data-station="catmusica">CatMúsica</button>
+          </div>
+          <div class="talls-chips" id="graellaDayChips"></div>
         </div>
-        <div class="talls-chips" id="graellaDayChips"></div>
         <div class="graella-viewport" id="graellaViewport">
           <div class="graella-track" id="graellaTrack">
             <div class="graella-pane-prev" id="graellaPanePrev" aria-hidden="true"></div>
@@ -7881,6 +7912,7 @@
     const graellaSection = document.getElementById("graellaSection");
     const graellaHeading = document.getElementById("graellaHeading");
     const graellaChips = document.getElementById("graellaChips");
+    const graellaStickyBar = document.getElementById("graellaStickyBar");
     const graellaDayChips = document.getElementById("graellaDayChips");
     const graellaList = document.getElementById("graellaList");
     const bottomNav = document.getElementById("bottomNav");
@@ -8589,6 +8621,7 @@
       if (tallsHeader) {
         tallsHeader.classList.toggle("is-searching", open && !showingProgramHero);
         tallsHeader.classList.toggle("is-program-header", showingProgramHero);
+        tallsHeader.classList.toggle("is-graella-header", !open && mode === "graella" && !showingProgramHero);
       }
       const isDefaultHome = homeStation === "PUC_CR";
       if (sonsSection) {
@@ -9109,7 +9142,7 @@
       updateClipDownloadBtn();
       syncInlineDownloadBtnUI(idKey);
       if (searchState.browseMode === "downloads") {
-        if (!downloadsList.length) returnToTallsHome();
+        if (!downloadsList.length && navigator.onLine) returnToTallsHome();
         else updateSearchChrome();
       }
     }
@@ -9567,15 +9600,21 @@
         }
       }
 
+      if (graellaStickyBar && tallsHeader) {
+        const hh = tallsHeader.offsetHeight;
+        if (hh > 0) graellaStickyBar.style.top = `${hh}px`;
+      }
+
       if (dayOffset === 0 && scrollToLive && tallsPage) {
         const liveSlot = graellaList.querySelector(".graella-slot.is-live");
         if (liveSlot) {
           setTimeout(() => {
             if (searchState.browseMode !== "graella" || graellaState.dayOffset !== 0) return;
             const headerH = tallsHeader ? tallsHeader.offsetHeight : 60;
+            const stickyH = graellaStickyBar ? graellaStickyBar.offsetHeight : 0;
             const pageRect = tallsPage.getBoundingClientRect();
             const slotRect = liveSlot.getBoundingClientRect();
-            const targetTop = tallsPage.scrollTop + (slotRect.top - pageRect.top) - headerH - 28;
+            const targetTop = tallsPage.scrollTop + (slotRect.top - pageRect.top) - headerH - stickyH - 14;
             tallsPage.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
           }, 90);
         }
@@ -12527,6 +12566,23 @@
     document.addEventListener("pointerup", unlockAutoplayOnFirstGesture, true);
     document.addEventListener("touchend", unlockAutoplayOnFirstGesture, true);
     document.addEventListener("click", unlockAutoplayOnFirstGesture, true);
+
+    // Service Worker per poder obrir l'app i reproduir Descàrregues sense internet
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    // Si obrim l'app sense connexió i tenim descàrregues guardades, anem directament a Descàrregues
+    if (!navigator.onLine && Array.isArray(downloadsList) && downloadsList.length > 0) {
+      setTimeout(() => {
+        if (!navigator.onLine) {
+          openDownloadsView();
+          collapseSheet();
+        }
+      }, 120);
+    }
   </script>
 </body>
 </html>
