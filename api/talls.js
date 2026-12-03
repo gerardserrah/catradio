@@ -46,6 +46,14 @@ function resizeCcmaImg(url, dims) {
   return url.replace(/(\.[a-z]+)$/i, `_${dims}$1`);
 }
 
+function pickCleanIcatSquare(images) {
+  const list = Array.isArray(images) ? images : [];
+  const progList = list.filter((i) => !i.tipologia || i.tipologia === "WCR_PROGRAMA");
+  const clean314 = progList.find((i) => i.mida === "314x314") || list.find((i) => i.mida === "314x314");
+  if (clean314?.text) return clean314.text;
+  return pickSquareCover(images);
+}
+
 function pickSquareCover(images, highRes = false) {
   const list = Array.isArray(images) ? images : [];
   // IMG_PODCAST és la portada 1:1 neta (sense el logo de CatRàdio a la cantonada)
@@ -222,15 +230,18 @@ async function handleProgramsRanking(res) {
     for (const p of topItems) {
       if (!p?.id || seen.has(String(p.id))) continue;
       const imgs = Array.isArray(p.imatges) ? p.imatges : (p?.imatges?.imatge || []);
-      const sq = pickSquareCover(imgs);
-      if (!sq || !p.titol) continue;
       const domini = String(p.domini || "").toUpperCase();
+      const emissora = DOMINI_TO_EMISSORA[domini] || "PUC_CR";
+      const isCleanIcat = emissora === "PUC_ICAT" && String(p.id) !== "1997";
+      const sq = isCleanIcat ? pickCleanIcatSquare(imgs) : pickSquareCover(imgs);
+      if (!sq || !p.titol) continue;
       seen.set(String(p.id), {
         id: String(p.id),
         titol: p.titol,
         nombonic: p.nombonic || null,
-        emissora: DOMINI_TO_EMISSORA[domini] || "PUC_CR",
-        imatge: sq
+        emissora,
+        imatge: sq,
+        ...(isCleanIcat ? { titleOverlay: true } : {})
       });
     }
   }
@@ -243,13 +254,15 @@ async function handleProgramsRanking(res) {
       if (!p?.id || seen.has(String(p.id))) continue;
       const titol = p.desc || p.titol || "";
       if (!titol || /transmissi[oó]|eleccions/i.test(titol)) continue;
-      const sq = pickSquareCover(x?.imatges?.imatge || []);
+      const isCleanIcat = r.value.em === "PUC_ICAT" && String(p.id) !== "1997";
+      const sq = isCleanIcat ? pickCleanIcatSquare(x?.imatges?.imatge || []) : pickSquareCover(x?.imatges?.imatge || []);
       if (!sq) continue;
       seen.set(String(p.id), {
         id: String(p.id),
         titol,
         emissora: r.value.em,
-        imatge: sq
+        imatge: sq,
+        ...(isCleanIcat ? { titleOverlay: true } : {})
       });
     }
   }
