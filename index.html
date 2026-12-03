@@ -2556,56 +2556,106 @@
       }
     }
 
-    /* En horitzontal: portada fixa del programa amb logo a l'esquerra i llistat de talls/pestanyes a la dreta */
+    /* En horitzontal: portada fixa del programa a tota l'alçada a l'esquerra (amb mirall desenfocat al safe-area) i llistat a la dreta */
     @media (orientation: landscape) and (min-width: 600px) {
-      .talls-page.is-program-view .talls-header.is-program-header .talls-header-inner {
-        max-width: min(1240px, 96vw);
-        padding-left: max(env(safe-area-inset-left, 0px), 22px);
-        padding-right: max(env(safe-area-inset-right, 0px), 22px);
-      }
-
-      .talls-page.is-program-view .program-sticky-brand {
-        display: none !important;
-      }
-
-      .talls-page.is-program-view .talls-header.is-program-header.is-program-scrolled {
+      .talls-page.is-program-view .talls-header.is-program-header {
+        position: sticky;
+        top: 0;
+        height: 0;
+        overflow: visible;
+        pointer-events: none;
         background: transparent !important;
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
         border-bottom-color: transparent !important;
       }
 
+      .talls-page.is-program-view .talls-header.is-program-header .talls-header-inner {
+        max-width: none;
+        min-height: 0;
+        padding: max(calc(env(safe-area-inset-top, 0px) + 12px), 14px) max(env(safe-area-inset-right, 0px), 22px) 0 max(calc(env(safe-area-inset-left, 0px) + 14px), 18px) !important;
+      }
+
+      .talls-page.is-program-view .talls-header.is-program-header .program-header-back {
+        pointer-events: auto;
+      }
+
+      .talls-page.is-program-view .program-sticky-brand {
+        display: none !important;
+      }
+
       .talls-page.is-program-view .talls-inner {
-        max-width: min(1240px, 96vw);
+        max-width: 100%;
+        min-height: 100dvh;
         display: grid;
-        grid-template-columns: clamp(240px, 38vw, 430px) minmax(0, 1fr);
-        column-gap: clamp(20px, 3vw, 36px);
+        grid-template-columns: clamp(300px, 46vw, 520px) minmax(0, 1fr);
+        column-gap: clamp(18px, 2.6vw, 32px);
         align-items: start;
-        padding: 8px max(env(safe-area-inset-right, 0px), 22px) calc(env(safe-area-inset-bottom, 0px) + 128px) max(env(safe-area-inset-left, 0px), 22px);
+        padding: 0 max(env(safe-area-inset-right, 0px), 24px) calc(env(safe-area-inset-bottom, 0px) + 128px) 0;
       }
 
       .talls-page.is-program-view .program-hero {
+        --hero-left: env(safe-area-inset-left, 0px);
         grid-column: 1;
         grid-row: 1 / span 12;
         position: sticky;
-        top: calc(max(env(safe-area-inset-top, 0px), 10px) + 52px);
+        top: 0;
         margin: 0 !important;
-        height: calc(100dvh - max(env(safe-area-inset-top, 0px), 10px) - max(env(safe-area-inset-bottom, 0px), 14px) - 76px);
-        max-height: 520px;
-        min-height: 220px;
-        border-radius: 20px !important;
-        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+        height: 100dvh;
+        max-height: none;
+        min-height: 0;
+        border-radius: 0 !important;
+        box-shadow: none;
+      }
+
+      .talls-page.is-program-view .program-hero-blur-top {
+        display: block;
+        top: 0;
+        left: calc(var(--hero-left) + 20px);
+        right: auto;
+        width: calc(100% - var(--hero-left));
+        height: 100%;
+        object-fit: cover;
+        object-position: center top;
+        transform-origin: left center;
+        transform: scaleX(-1) scaleY(1.04);
+        filter: blur(8px) saturate(1.06);
       }
 
       .talls-page.is-program-view .program-hero-bg {
         top: 0;
+        left: var(--hero-left);
+        right: auto;
+        width: calc(100% - var(--hero-left));
         height: 100%;
-        -webkit-mask-image: none;
-        mask-image: none;
+        object-fit: cover;
+        object-position: center top;
+        -webkit-mask-image: linear-gradient(to right, transparent 0px, #000000 18px, #000000 100%);
+        mask-image: linear-gradient(to right, transparent 0px, #000000 18px, #000000 100%);
       }
 
-      .talls-page.is-program-view .program-hero-blur-top {
-        display: none;
+      .talls-page.is-program-view .program-hero-scrim {
+        background:
+          linear-gradient(
+            to right,
+            rgba(10, 10, 10, 0) 84%,
+            #0a0a0a 100%
+          ),
+          linear-gradient(
+            to bottom,
+            rgba(10, 10, 10, 0.22) 0%,
+            rgba(10, 10, 10, 0.04) 30%,
+            rgba(10, 10, 10, 0.56) 68%,
+            rgba(10, 10, 10, 0.92) 100%
+          );
+      }
+
+      .talls-page.is-program-view .program-hero-brand {
+        padding: 0 20px calc(max(env(safe-area-inset-bottom, 0px), 8px) + 56px) calc(var(--hero-left) + 20px);
+      }
+
+      .talls-page.is-program-view .program-hero-logo {
+        max-height: clamp(56px, 21dvh, 88px);
       }
 
       .talls-page.is-program-view #programFilterChips,
@@ -2618,7 +2668,7 @@
       }
 
       .talls-page.is-program-view #programFilterChips {
-        margin: 0 0 14px;
+        margin: max(env(safe-area-inset-top, 0px), 16px) 0 14px;
         padding: 0;
       }
     }
