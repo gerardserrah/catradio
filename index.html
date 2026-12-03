@@ -13386,13 +13386,13 @@
       } catch (e) {}
     }
 
-    if (liveCenterStage && timeTravelHint) {
+    if (liveCenterStage && timeTravelHint && playerSheet) {
       let ttSwipe = null;
       const metaBoxEl = liveCenterStage.querySelector(".program-meta-box");
 
-      liveCenterStage.addEventListener("touchstart", (e) => {
-        if (clipMode || isSheetCollapsed || e.touches.length !== 1) return;
-        if (e.target.closest("button, a, select, input")) return;
+      playerSheet.addEventListener("touchstart", (e) => {
+        if (clipMode || sheetCollapsed || e.touches.length !== 1) return;
+        if (e.target.closest("#stationsGrid, #scrubberWrap, button, a, select, input")) return;
         const prevSlot = getPreviousLiveProgramSlot();
         if (!prevSlot || !prevSlot.title) return;
         const t = e.touches[0];
@@ -13407,8 +13407,8 @@
         };
       }, { passive: true });
 
-      liveCenterStage.addEventListener("touchmove", (e) => {
-        if (!ttSwipe || ttSwipe.cancelled || clipMode || e.touches.length !== 1) return;
+      playerSheet.addEventListener("touchmove", (e) => {
+        if (!ttSwipe || ttSwipe.cancelled || clipMode || sheetCollapsed || e.touches.length !== 1) return;
         const t = e.touches[0];
         const dx = t.clientX - ttSwipe.startX;
         const dy = t.clientY - ttSwipe.startY;
@@ -13488,8 +13488,8 @@
           playPreviousLiveProgram(s.prevSlot);
         }
       };
-      liveCenterStage.addEventListener("touchend", finishTimeTravelSwipe, { passive: true });
-      liveCenterStage.addEventListener("touchcancel", finishTimeTravelSwipe, { passive: true });
+      playerSheet.addEventListener("touchend", finishTimeTravelSwipe, { passive: true });
+      playerSheet.addEventListener("touchcancel", finishTimeTravelSwipe, { passive: true });
     }
 
     // Service Worker per poder obrir l'app, carregar la tipografia 3Cat i les miniatures de Descàrregues sense internet
