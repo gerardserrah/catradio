@@ -5178,7 +5178,7 @@
           <span class="bottom-nav-label">Programes</span>
         </div>
         <div class="bottom-nav-lens-item">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><line x1="16" y1="2.5" x2="16" y2="6.5"/><line x1="8" y1="2.5" x2="8" y2="6.5"/><line x1="3" y1="9.5" x2="21" y2="9.5"/><text class="graella-cal-day" x="12" y="18.1" text-anchor="middle" fill="currentColor" stroke="none" font-size="8.6" font-weight="700" font-family="Bw3Cat-Bold, -apple-system, sans-serif"></text></svg>
           <span class="bottom-nav-label">Graella</span>
         </div>
         <div class="bottom-nav-lens-item">
@@ -5214,11 +5214,12 @@
       <span class="bottom-nav-label">Programes</span>
     </button>
     <button type="button" class="bottom-nav-item" data-tab="graella" aria-label="Graella" title="Graella">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/>
         <line x1="16" y1="2.5" x2="16" y2="6.5"/>
         <line x1="8" y1="2.5" x2="8" y2="6.5"/>
-        <line x1="3" y1="10" x2="21" y2="10"/>
+        <line x1="3" y1="9.5" x2="21" y2="9.5"/>
+        <text class="graella-cal-day" x="12" y="18.1" text-anchor="middle" fill="currentColor" stroke="none" font-size="8.6" font-weight="700" font-family="Bw3Cat-Bold, -apple-system, sans-serif"></text>
       </svg>
       <span class="bottom-nav-label">Graella</span>
     </button>
@@ -9804,6 +9805,14 @@
       const dt = getRadioDayDate(dayOffset);
       return `Graella · ${dt.toLocaleDateString("ca-ES", { weekday: "long", day: "numeric", month: "short" })}`;
     }
+
+    function syncGraellaCalendarDayIcon() {
+      const dayNum = String(getRadioDayDate(0).getDate());
+      document.querySelectorAll(".graella-cal-day").forEach((el) => {
+        if (el.textContent !== dayNum) el.textContent = dayNum;
+      });
+    }
+    syncGraellaCalendarDayIcon();
 
     function buildGraellaDayChips() {
       if (!graellaDayChips || graellaDayChips.children.length > 0) return;
