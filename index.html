@@ -3134,7 +3134,7 @@
 
     .graella-sticky-bar {
       position: sticky;
-      top: 58px;
+      top: calc(max(calc(env(safe-area-inset-top, 0px) + 7px), 12px) + 32px);
       z-index: 11;
       margin: -14px -18px 10px;
       padding: 8px 18px 10px;
@@ -9860,8 +9860,15 @@
       }).join("");
     }
 
+    function syncGraellaStickyTop() {
+      if (!graellaStickyBar || !tallsHeader) return;
+      const hh = tallsHeader.offsetHeight;
+      if (hh > 0) graellaStickyBar.style.top = `${hh}px`;
+    }
+
     async function renderGraella(scrollToLive = true) {
       if (!graellaList) return;
+      syncGraellaStickyTop();
       buildGraellaDayChips();
       let station = graellaState.station || currentStation || "catradio";
       if (station === "digital") station = "catradio";
@@ -9932,16 +9939,14 @@
         }
       }
 
-      if (graellaStickyBar && tallsHeader) {
-        const hh = tallsHeader.offsetHeight;
-        if (hh > 0) graellaStickyBar.style.top = `${hh}px`;
-      }
+      syncGraellaStickyTop();
 
       if (dayOffset === 0 && scrollToLive && tallsPage) {
         const liveSlot = graellaList.querySelector(".graella-slot.is-live");
         if (liveSlot) {
           setTimeout(() => {
             if (searchState.browseMode !== "graella" || graellaState.dayOffset !== 0) return;
+            syncGraellaStickyTop();
             const headerH = tallsHeader ? tallsHeader.offsetHeight : 60;
             const stickyH = graellaStickyBar ? graellaStickyBar.offsetHeight : 0;
             const pageRect = tallsPage.getBoundingClientRect();
@@ -9963,8 +9968,11 @@
       graellaState.dayOffset = 0;
       if (!skipAnim) tallsPage.scrollTop = 0;
       updateSearchChrome();
+      syncGraellaStickyTop();
+      requestAnimationFrame(syncGraellaStickyTop);
+      setTimeout(syncGraellaStickyTop, 320);
       if (!skipAnim) {
-        animateViewEnter(graellaSection);
+        animateViewEnter(graellaList);
       }
     }
 
