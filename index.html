@@ -812,6 +812,19 @@
       text-align: left;
     }
 
+    .time-travel-hint.is-forward {
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    .time-travel-hint.is-forward .time-travel-clock {
+      justify-content: flex-end;
+    }
+
+    .time-travel-hint.is-forward .time-travel-text {
+      align-items: flex-end;
+    }
+
     .time-travel-hint.is-settling {
       transition: opacity 0.28s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -13419,6 +13432,65 @@
       } catch (e) {}
     }
 
+    function getNextForwardsProgramSlot() {
+      if (!clipMode || !timeTravelCursor) return null;
+      const st = timeTravelCursor.station || (currentStation === "digital" ? "catradio" : currentStation);
+      let dayOff = timeTravelCursor.dayOffset;
+      let idx = timeTravelCursor.slotIndex + 1;
+      const now = Date.now();
+
+      while (dayOff <= 0) {
+        const sched = getScheduleForDayOffset(st, dayOff);
+        if (idx < sched.length) {
+          const next = sched[idx];
+          if (!next?.title) return null;
+          const endMs = next.endMs || sched[idx + 1]?.startMs || (next.startMs + 3600000);
+          // Si aquest slot és el programa que està ara mateix EN DIRECTE (o futur), tornem al directe!
+          if (dayOff === 0 && next.startMs && now >= next.startMs && now < endMs) {
+            return {
+              isLiveReturn: true,
+              title: sanitizeProgramTitle(next.title || ""),
+              station: st,
+              dayTag: "Tornar al directe"
+            };
+          }
+          if (dayOff === 0 && next.startMs && next.startMs > now) {
+            return {
+              isLiveReturn: true,
+              title: sanitizeProgramTitle(allChannelsData?.[st]?.title || STREAMS[st]?.name || "Directe"),
+              station: st,
+              dayTag: "Tornar al directe"
+            };
+          }
+          const dateStr = graellaState.dayDates.get(dayOff) || formatDmyLocal(getRadioDayDate(dayOff));
+          const hhmm = next.startMs ? formatGraellaTime(next.startMs) : "";
+          const dayTag = dayOff === 0 ? (hhmm ? `Avui · ${hhmm}` : "Programa següent") : `${getGraellaDayLabel(dayOff)}${hhmm ? ` · ${hhmm}` : ""}`;
+          return {
+            isLiveReturn: false,
+            title: sanitizeProgramTitle(next.title || ""),
+            programId: next.programId || null,
+            station: st,
+            dayOffset: dayOff,
+            slotIndex: idx,
+            dateStr,
+            dayTag
+          };
+        }
+        dayOff += 1;
+        idx = 0;
+        if (dayOff <= 0 && dayOff !== 0 && !graellaState.dayCache.has(dayOff)) {
+          fetchGraellaDayData(dayOff);
+          return null;
+        }
+      }
+      return {
+        isLiveReturn: true,
+        title: sanitizeProgramTitle(allChannelsData?.[st]?.title || STREAMS[st]?.name || "Directe"),
+        station: st,
+        dayTag: "Tornar al directe"
+      };
+    }
+
     if (timeTravelHint && playerSheet) {
       let ttSwipe = null;
 
@@ -13427,20 +13499,23 @@
         if (clipMode && (!timeTravelCursor || clipIsVideo)) return;
         if (e.target.closest("#stationsGrid, #scrubberWrap, #clipScrubber, button, a, select, input")) return;
         if (!clipMode) timeTravelCursor = null;
-        // Precarreguem ahir si estem al principi del dia perquè el salt enrere sigui instantani
         if (!graellaState.dayCache.has(-1)) fetchGraellaDayData(-1);
-        const prevSlot = getNextBackwardsProgramSlot();
-        if (!prevSlot || !prevSlot.title) return;
+        const backSlot = getNextBackwardsProgramSlot();
+        const fwdSlot = clipMode && timeTravelCursor ? getNextForwardsProgramSlot() : null;
+        if (!backSlot && !fwdSlot) return;
         const stageEl = clipMode ? clipCenterStage : liveCenterStage;
         const t = e.touches[0];
         ttSwipe = {
           startX: t.clientX,
           startY: t.clientY,
           dx: 0,
+          dir: 0, // 1 = dreta (enrere en el temps), -1 = esquerra (endavant en el temps)
           progress: 0,
           active: false,
           cancelled: false,
-          prevSlot,
+          backSlot,
+          fwdSlot,
+          targetSlot: null,
           stageEl
         };
       }, { passive: true });
@@ -13455,17 +13530,24 @@
             ttSwipe.cancelled = true;
             return;
           }
-          if (dx > 14 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          if (dx > 14 && Math.abs(dx) > Math.abs(dy) * 1.35 && ttSwipe.backSlot) {
             ttSwipe.active = true;
-            if (timeTravelName) timeTravelName.textContent = ttSwipe.prevSlot.title;
-            if (timeTravelKicker) timeTravelKicker.textContent = ttSwipe.prevSlot.dayTag || "Programa anterior";
-            timeTravelHint.classList.remove("is-settling", "is-ready");
-            if (ttSwipe.stageEl) ttSwipe.stageEl.style.transition = "none";
+            ttSwipe.dir = 1;
+            ttSwipe.targetSlot = ttSwipe.backSlot;
+          } else if (dx < -14 && Math.abs(dx) > Math.abs(dy) * 1.35 && ttSwipe.fwdSlot) {
+            ttSwipe.active = true;
+            ttSwipe.dir = -1;
+            ttSwipe.targetSlot = ttSwipe.fwdSlot;
           } else {
             return;
           }
+          timeTravelHint.classList.toggle("is-forward", ttSwipe.dir < 0);
+          if (timeTravelName) timeTravelName.textContent = ttSwipe.targetSlot.title;
+          if (timeTravelKicker) timeTravelKicker.textContent = ttSwipe.targetSlot.dayTag || (ttSwipe.dir < 0 ? "Programa següent" : "Programa anterior");
+          timeTravelHint.classList.remove("is-settling", "is-ready");
+          if (ttSwipe.stageEl) ttSwipe.stageEl.style.transition = "none";
         }
-        const pull = Math.max(0, dx - 14);
+        const pull = ttSwipe.dir > 0 ? Math.max(0, dx - 14) : Math.max(0, -dx - 14);
         const progress = Math.min(1, pull / 125);
         ttSwipe.dx = dx;
         ttSwipe.progress = progress;
@@ -13473,17 +13555,18 @@
         timeTravelHint.classList.toggle("is-ready", ready);
         if (timeTravelKicker) {
           timeTravelKicker.textContent = ready
-            ? "Deixa anar per escoltar"
-            : (ttSwipe.prevSlot.dayTag || "Programa anterior");
+            ? (ttSwipe.targetSlot.isLiveReturn ? "Deixa anar per tornar al directe" : "Deixa anar per escoltar")
+            : (ttSwipe.targetSlot.dayTag || (ttSwipe.dir < 0 ? "Programa següent" : "Programa anterior"));
         }
-        const hintTx = (progress - 1) * 28;
+        const hintTx = ttSwipe.dir > 0 ? (progress - 1) * 28 : (1 - progress) * 28;
         timeTravelHint.style.opacity = Math.min(1, progress * 1.25).toFixed(3);
         timeTravelHint.style.transform = `translateY(-50%) translate3d(${hintTx.toFixed(1)}px, 0, 0)`;
         if (timeTravelClockSvg) {
-          timeTravelClockSvg.style.transform = `rotate(${(-progress * 180).toFixed(1)}deg)`;
+          const rot = ttSwipe.dir > 0 ? -progress * 180 : progress * 180;
+          timeTravelClockSvg.style.transform = `rotate(${rot.toFixed(1)}deg)`;
         }
         if (ttSwipe.stageEl) {
-          const stageShift = Math.min(44, pull * 0.28);
+          const stageShift = (ttSwipe.dir > 0 ? 1 : -1) * Math.min(44, pull * 0.28);
           const stageOpacity = 1 - progress * 0.44;
           const stageBlur = progress * 7.5;
           ttSwipe.stageEl.style.transform = `translate3d(${stageShift.toFixed(1)}px, 0, 0)`;
@@ -13500,9 +13583,8 @@
         const committed = s.progress >= 0.72;
         timeTravelHint.classList.add("is-settling");
         timeTravelHint.style.opacity = "0";
-        timeTravelHint.style.transform = committed
-          ? "translateY(-50%) translate3d(14px, 0, 0)"
-          : "translateY(-50%) translate3d(-28px, 0, 0)";
+        const exitTx = s.dir > 0 ? (committed ? 14 : -28) : (committed ? -14 : 28);
+        timeTravelHint.style.transform = `translateY(-50%) translate3d(${exitTx}px, 0, 0)`;
         if (s.stageEl) {
           s.stageEl.style.transition = "transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease, filter 0.32s ease";
           s.stageEl.style.transform = "";
@@ -13510,12 +13592,17 @@
           s.stageEl.style.filter = "";
         }
         setTimeout(() => {
-          timeTravelHint.classList.remove("is-settling", "is-ready");
+          timeTravelHint.classList.remove("is-settling", "is-ready", "is-forward");
           if (timeTravelClockSvg) timeTravelClockSvg.style.transform = "";
           if (s.stageEl) s.stageEl.style.transition = "";
         }, 340);
-        if (committed) {
-          playPreviousLiveProgram(s.prevSlot);
+        if (committed && s.targetSlot) {
+          if (s.targetSlot.isLiveReturn) {
+            timeTravelCursor = null;
+            exitClipToLive(s.targetSlot.station || currentStation);
+          } else {
+            playPreviousLiveProgram(s.targetSlot);
+          }
         }
       };
       playerSheet.addEventListener("touchend", finishTimeTravelSwipe, { passive: true });
