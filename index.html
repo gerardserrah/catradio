@@ -3887,17 +3887,18 @@
     .dl-swipe-row {
       position: relative;
       overflow: hidden;
-      border-radius: 12px;
+      border-radius: 14px;
+      margin: 0 2px 10px;
     }
 
     .dl-swipe-del-action {
       position: absolute;
-      top: 4px;
+      top: 0;
       right: 0;
-      bottom: 4px;
-      width: 84px;
+      bottom: 0;
+      width: 80px;
       border: none;
-      border-radius: 12px;
+      border-radius: 14px;
       background: #ef4444;
       color: #ffffff;
       font-family: var(--font-bold);
@@ -3920,8 +3921,11 @@
       z-index: 2;
       display: flex;
       align-items: center;
-      gap: 10px;
-      background: #0a0a0a;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #141416;
+      border: 1px solid rgba(255, 255, 255, 0.08);
       will-change: transform;
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -3929,6 +3933,8 @@
     .dl-swipe-fg .tall-item {
       flex: 1 1 auto;
       min-width: 0;
+      padding: 0;
+      border-bottom: none;
     }
 
     .dl-select-check {
@@ -11619,8 +11625,8 @@
           fg,
           startX: t.clientX,
           startY: t.clientY,
-          baseX: row.dataset.open === "1" ? -84 : 0,
-          x: row.dataset.open === "1" ? -84 : 0,
+          baseX: row.dataset.open === "1" ? -90 : 0,
+          x: row.dataset.open === "1" ? -90 : 0,
           active: false,
           cancelled: false
         };
@@ -11645,7 +11651,7 @@
         }
         let nextX = dlSwipe.baseX + dx;
         if (nextX > 0) nextX = 0;
-        if (nextX < -84) nextX = -84 + (nextX + 84) * 0.25;
+        if (nextX < -90) nextX = -90 + (nextX + 90) * 0.25;
         dlSwipe.x = nextX;
         dlSwipe.fg.style.transform = `translate3d(${nextX.toFixed(1)}px, 0, 0)`;
       }, { passive: true });
@@ -11656,9 +11662,9 @@
         dlSwipe = null;
         if (!s.active) return;
         s.fg.style.transition = "";
-        if (s.x < -42) {
+        if (s.x < -45) {
           s.row.dataset.open = "1";
-          s.fg.style.transform = "translate3d(-84px, 0, 0)";
+          s.fg.style.transform = "translate3d(-90px, 0, 0)";
         } else {
           s.row.dataset.open = "0";
           s.fg.style.transform = "";
