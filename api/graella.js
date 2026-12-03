@@ -294,17 +294,12 @@ export default async function handler(req, res) {
           return url.replace(/(?:_\d+x\d+)?(\.(?:jpg|jpeg|png|webp))$/i, "_1400x1400$1");
         };
 
-        const podcastCover = validItems.find((it) => it.rel === "IMG_PODCAST");
-        if (podcastCover) {
-          return (podcastCover.mida === "1400X1400" || podcastCover.mida === "1500X1500")
-            ? podcastCover.url
-            : upgradeCcmaSquare(podcastCover.url);
-        }
-
-        const sq1400 = validItems.find((it) => it.mida === "1400X1400" || it.mida === "1500X1500");
+        // Prioritzem sempre la portada 1:1 neta (sense IMG_PODCAST que porta el logo CatRàdio)
+        const cleanItems = validItems.filter((it) => it.rel !== "IMG_PODCAST");
+        const sq1400 = cleanItems.find((it) => it.mida === "1400X1400" || it.mida === "1500X1500");
         if (sq1400) return sq1400.url;
 
-        const sq300 = validItems.find(
+        const sq300 = cleanItems.find(
           (it) =>
             it.mida === "400X400" ||
             it.mida === "314X314" ||
@@ -313,8 +308,15 @@ export default async function handler(req, res) {
         );
         if (sq300) return sq300.url;
 
-        const sq200 = validItems.find((it) => it.mida === "200X200" || it.mida === "1:1" || it.mida === "1X1");
+        const sq200 = cleanItems.find((it) => it.mida === "200X200" || it.mida === "1:1" || it.mida === "1X1");
         if (sq200) return upgradeCcmaSquare(sq200.url);
+
+        const podcastCover = validItems.find((it) => it.rel === "IMG_PODCAST");
+        if (podcastCover) {
+          return (podcastCover.mida === "1400X1400" || podcastCover.mida === "1500X1500")
+            ? podcastCover.url
+            : upgradeCcmaSquare(podcastCover.url);
+        }
 
         const sq144 = validItems.find((it) => it.mida === "144X144");
         if (sq144) return sq144.url;
