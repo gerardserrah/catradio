@@ -1,0 +1,19 @@
+{
+  "name": "CatRàdio DEV",
+  "short_name": "CatRàdio DEV",
+  "start_url": "/dev/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icona-catradio-dark.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "scope": "/dev/",
+  "id": "/dev/"
+}

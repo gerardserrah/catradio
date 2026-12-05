@@ -1,10 +1,14 @@
-const APP_SHELL_CACHE = "catradio-shell-v2";
+const SCOPE_PATH = new URL(self.registration.scope).pathname; // "/" o "/dev/"
+const IS_DEV = SCOPE_PATH !== "/";
+const APP_SHELL_CACHE = (IS_DEV ? "catradio-dev-shell-" : "catradio-shell-") + "v3";
+const SHELL_PREFIX = IS_DEV ? "catradio-dev-shell-" : "catradio-shell-";
 const THUMBS_CACHE = "catradio-thumbs-v1";
+const SHELL_INDEX = SCOPE_PATH + "index.html";
 
 const APP_SHELL_URLS = [
-  "/",
-  "/index.html",
-  "/manifest.json",
+  SCOPE_PATH,
+  SHELL_INDEX,
+  SCOPE_PATH + "manifest.json",
   "/icona-catradio.png",
   "/icona-catradio-dark.png",
   "/splash-dark.png",
@@ -33,7 +37,7 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((k) => k.startsWith("catradio-shell-") && k !== APP_SHELL_CACHE)
+          .filter((k) => k.startsWith(SHELL_PREFIX) && k !== APP_SHELL_CACHE)
           .map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
@@ -70,20 +74,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // El SW de producció no toca res de /dev
+  if (!IS_DEV && (url.pathname === "/dev" || url.pathname.startsWith("/dev/"))) return;
+
   // Mai interceptem les APIs pròpies
   if (url.pathname.startsWith("/api/")) return;
 
   // Navegació principal (index.html): Network-First amb timeout de 2.5s (mode túnel/metro) i fallback offline a caché
-  if (req.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html") {
+  if (req.mode === "navigate" || url.pathname === SCOPE_PATH || url.pathname === SHELL_INDEX) {
     event.respondWith((async () => {
       const cache = await caches.open(APP_SHELL_CACHE);
-      const cachedResp = (await cache.match("/index.html")) || (await cache.match("/"));
+      const cachedResp = (await cache.match(SHELL_INDEX)) || (await cache.match(SCOPE_PATH));
       const netPromise = fetch(req)
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
-            cache.put("/", copy.clone()).catch(() => {});
-            cache.put("/index.html", copy).catch(() => {});
+            cache.put(SCOPE_PATH, copy.clone()).catch(() => {});
+            cache.put(SHELL_INDEX, copy).catch(() => {});
           }
           return resp;
         })
