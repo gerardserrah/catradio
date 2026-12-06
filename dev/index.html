@@ -3451,6 +3451,14 @@
       font-size: 11.5px;
       color: #8b929c;
       margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tall-prog-inline {
+      font-family: var(--font-bold);
+      color: var(--item-accent, #ffd100);
     }
 
     .tall-item.is-current {
@@ -9225,7 +9233,7 @@
       return `${d.getDate()} ${MESOS_CA[d.getMonth()]} ${d.getFullYear()}`.toUpperCase();
     }
 
-    function formatTallDate(iso, includeTime = true) {
+    function formatTallDate(iso, includeTime = true, todayTimeOnly = false) {
       if (!iso) return "";
       const d = new Date(iso);
       if (isNaN(d.getTime())) return "";
@@ -9233,7 +9241,7 @@
       const dayStart = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
       const diffDays = Math.round((dayStart(now) - dayStart(d)) / 86400000);
       const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-      if (diffDays === 0) return includeTime ? `Avui, ${hm}` : "Avui";
+      if (diffDays === 0) return includeTime ? (todayTimeOnly ? hm : `Avui, ${hm}`) : "Avui";
       if (diffDays === 1) return includeTime ? `Ahir, ${hm}` : "Ahir";
       const dm = d.toLocaleDateString("ca-ES", { day: "numeric", month: "short" });
       return d.getFullYear() !== now.getFullYear() ? `${dm} ${d.getFullYear()}` : dm;
@@ -9769,12 +9777,15 @@
         const videoBadge = it.isVideo
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
+        const dateStr = formatTallDate(it.data, true, true);
+        const subHtml = (!hideProgramLabel && it.programa)
+          ? `<span class="tall-prog-inline">${escapeHtml(it.programa)}</span>${dateStr ? ` · ${escapeHtml(dateStr)}` : ""}`
+          : escapeHtml(dateStr);
         const itemBtn = `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
           <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
           <div class="tall-text">
-            ${hideProgramLabel ? "" : `<div class="tall-prog">${escapeHtml(it.programa)}</div>`}
             <div class="tall-title">${escapeHtml(it.titol)}</div>
-            <div class="tall-date">${escapeHtml(formatTallDate(it.data))}</div>
+            ${subHtml ? `<div class="tall-date">${subHtml}</div>` : ""}
           </div>
         </button>`;
         if (!showInlineDownload) return itemBtn;
