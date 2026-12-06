@@ -9491,6 +9491,9 @@
       }
     }
     if (clipVideo) {
+      clipVideo.addEventListener("loadedmetadata", () => {
+        syncClipPipButtonSupport();
+      });
       clipVideo.addEventListener("webkitbeginfullscreen", () => {
         videoWasPlayingInFs = !clipVideo.paused && !clipVideo.ended;
       });
@@ -15096,7 +15099,19 @@
       clipPipBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (!clipIsVideo) return;
+        if (clipVideo.paused && !clipVideo.ended) {
+          try { clipVideo.play().catch(() => {}); } catch (err) {}
+        }
         enterVideoPiP();
+        setTimeout(() => {
+          const inWebkitPip = clipVideo.webkitPresentationMode === "picture-in-picture";
+          const inStdPip = document.pictureInPictureElement === clipVideo;
+          if (!inWebkitPip && !inStdPip && clipMode && clipIsVideo) {
+            try {
+              if (clipVideo.webkitEnterFullscreen) clipVideo.webkitEnterFullscreen();
+            } catch (err) {}
+          }
+        }, 180);
       });
     }
 
@@ -15548,7 +15563,7 @@
     playerSheet.addEventListener("pointerdown", (e) => {
       if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
       if (document.body.classList.contains("video-landscape-fs")) return;
-      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-summary-panel, .clip-fs-btn, .icat-music-wrap")) return;
+      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-summary-panel, .clip-fs-btn, .clip-pip-btn, .icat-music-wrap")) return;
       if (e.target.closest(".clip-desc-panel") && clipDescPanel && clipDescPanel.scrollTop > 1) return;
       sheetDrag = {
         id: e.pointerId,
