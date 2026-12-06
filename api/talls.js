@@ -534,8 +534,8 @@ async function handleProgramAudios(req, res) {
 
   if (requestedFilter === "auto" && pagina === 1) {
     const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=15&pagina=1`;
-    const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1`;
-    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=15&pagina=1`;
+    const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=15&pagina=1`;
+    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=12&pagina=1`;
 
     [sencersData, momentsData, videosData] = await Promise.all([
       probe(sencersUrl),
@@ -560,8 +560,7 @@ async function handleProgramAudios(req, res) {
       mainData = sencersData;
     } else if (hasMoments) {
       filter = "moments";
-      mainData = await probe(`https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=25&pagina=1`);
-      momentsData = mainData;
+      mainData = momentsData;
     } else if (hasVideos) {
       filter = "videos";
       mainData = videosData;
@@ -661,7 +660,7 @@ async function handleProgramAudios(req, res) {
   }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", items.length > 0 ? "s-maxage=300, stale-while-revalidate=1800" : "no-store");
+  res.setHeader("Cache-Control", items.length > 0 ? "s-maxage=300, stale-while-revalidate=3600" : "no-store");
   return res.status(200).json(payload);
 }
 
