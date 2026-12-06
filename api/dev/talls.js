@@ -267,6 +267,16 @@ async function handleProgramsRanking(res) {
     }
   }
 
+  if (!seen.has("2165")) {
+    seen.set("2165", {
+      id: "2165",
+      titol: "El radar",
+      nombonic: "el-radar",
+      emissora: "PUC_CI",
+      imatge: "https://img.3cat.cat/multimedia/jpg/1/6/1758060240661.jpg"
+    });
+  }
+
   // Ordre editorial per pes a la graella, freqüència diària i pes mediàtic; després la resta
   const PROGRAM_EDITORIAL_PRIORITY = [
     "1566", // El matí de Catalunya Ràdio (tòtem diari)
