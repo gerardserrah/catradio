@@ -12583,8 +12583,8 @@
             <img class="graella-art" src="${escapeHtml(artUrl)}" alt="" loading="lazy" decoding="async" />
             <div class="graella-info">
               ${isLive ? `<div class="graella-live-pill"><span class="graella-live-dot"></span><span>En directe</span></div>` : ""}
-              <div class="graella-title">${escapeHtml(slotTitle)}</div>
-              ${(hostText || slot.reemissio) ? `<div class="graella-host">${hostText ? escapeHtml(hostText) : ""}${slot.reemissio ? `<span class="graella-reemissio-badge">Reemissió</span>` : ""}</div>` : ""}
+              <div class="graella-title">${escapeHtml(slotTitle)}${slot.reemissio ? `<span class="graella-reemissio-badge">Reemissió</span>` : ""}</div>
+              ${hostText ? `<div class="graella-host">${escapeHtml(hostText)}</div>` : ""}
             </div>
           </button>
         </div>`;
