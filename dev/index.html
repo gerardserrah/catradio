@@ -9078,10 +9078,18 @@
       }).join("");
     }
 
+    const STATION_RELATED_PROGRAM_IDS = {
+      PUC_CI: new Set(["1739", "1682", "1742", "1748", "997", "1117", "2232", "2160", "1879", "1890", "1859", "944"]),
+      PUC_ICAT: new Set(["861", "543", "1797", "1677", "1818"]),
+      PUC_CM: new Set(["1683"])
+    };
+
     function getVisibleHomePrograms() {
       if (homeStation === "PUC_CR") return suggestedProgramsState.items;
-      if (homeStation === "PUC_CI") return [];
-      return suggestedProgramsState.items.filter((p) => p.emissora === homeStation);
+      const related = STATION_RELATED_PROGRAM_IDS[homeStation];
+      return suggestedProgramsState.items.filter((p) =>
+        p.emissora === homeStation || (related && related.has(String(p.id)))
+      );
     }
 
     function renderHomeProgramsStrip() {
