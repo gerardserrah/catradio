@@ -9545,6 +9545,10 @@
       return favItems.concat(rest);
     }
 
+    function getAllProgramsSorted() {
+      return sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true);
+    }
+
     function getVisibleHomePrograms() {
       if (homeStation === "PUC_CR") return sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true);
       if (homeStation === "PUC_CI") {
@@ -9584,12 +9588,7 @@
       updateProgramFavButton(prog);
       renderHomeProgramsStrip();
       if (!hasSearchQueryOrProgram() && (searchState.browseMode === "all-programs" || searchState.open)) {
-        renderProgramsCards(
-          searchState.browseMode === "all-programs"
-            ? getVisibleHomePrograms()
-            : sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true),
-          false
-        );
+        renderProgramsCards(getAllProgramsSorted(), false);
       }
       updateProgramsReorderUi();
     }
@@ -9685,10 +9684,10 @@
     function renderSuggestedOrAllProgramsView() {
       if (searchState.browseMode === "all-programs") {
         if (programsHeading) programsHeading.textContent = "Programes";
-        renderProgramsCards(getVisibleHomePrograms(), false);
+        renderProgramsCards(getAllProgramsSorted(), false);
       } else if (searchState.open && !hasSearchQueryOrProgram()) {
         if (programsHeading) programsHeading.textContent = "Programes suggerits";
-        renderProgramsCards(sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true), false);
+        renderProgramsCards(getAllProgramsSorted(), false);
       }
       updateProgramsReorderUi();
     }
@@ -10314,7 +10313,7 @@
 
       if (!open && mode === "all-programs") {
         if (programsHeading) programsHeading.textContent = "Programes";
-        renderProgramsCards(getVisibleHomePrograms(), false);
+        renderProgramsCards(getAllProgramsSorted(), false);
         updateProgramsReorderUi();
         if (tallsListHeading) tallsListHeading.style.display = "none";
         tallsList.innerHTML = "";
@@ -10326,7 +10325,7 @@
 
       if (open && !hasResults) {
         if (programsHeading) programsHeading.textContent = "Programes";
-        renderProgramsCards(getVisibleHomePrograms(), false);
+        renderProgramsCards(getAllProgramsSorted(), false);
         updateProgramsReorderUi();
         if (tallsListHeading) tallsListHeading.style.display = "none";
         tallsList.innerHTML = "";
@@ -12448,9 +12447,7 @@
         if (!card) return;
         if (!favReorderMode) {
           const list = !hasSearchQueryOrProgram()
-            ? (searchState.browseMode === "all-programs"
-              ? getVisibleHomePrograms()
-              : sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true))
+            ? getAllProgramsSorted()
             : searchState.programs;
           const prog = list[Number(card.dataset.idx)];
           if (prog) prefetchProgram(prog);
@@ -13022,9 +13019,7 @@
         if (!card) return;
         const inAllPrograms = searchState.browseMode === "all-programs";
         const source = !hasSearchQueryOrProgram()
-          ? (inAllPrograms
-            ? getVisibleHomePrograms()
-            : sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true))
+          ? getAllProgramsSorted()
           : (searchState.programs.length ? searchState.programs : (searchState.selectedProgram ? [searchState.selectedProgram] : []));
         const prog = source[Number(card.dataset.idx)];
         if (!prog) return;
