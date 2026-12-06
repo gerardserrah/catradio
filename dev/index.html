@@ -17990,7 +17990,14 @@
             dateStr: curDateStr
           };
           const curEps = getCachedSlotAudios(curSlotBase);
-          if (curEps.length > 0) {
+          const slotEndMs = curSlot.endMs || sched[curIdx + 1]?.startMs || (curSlot.startMs + 3600000);
+          const slotDurSec = Math.max(0, (slotEndMs - (curSlot.startMs || 0)) / 1000);
+          const isSingleHourlyDoneInLongSlot = curEps.length === 1 && slotDurSec >= 5400 && (
+            /\bde\s+\d{1,2}\s+a\s+\d{1,2}\s*h\b/i.test(curEps[0]?.titol || "") ||
+            (Number(curEps[0]?.durada) > 0 && Number(curEps[0].durada) < slotDurSec * 0.75)
+          );
+          const hasCompletedHourlyPart = curEps.length > 1 || isSingleHourlyDoneInLongSlot;
+          if (hasCompletedHourlyPart) {
             const lastEp = curEps[curEps.length - 1];
             const epStartMs = extractEpisodeStartMs(lastEp, curSlot.startMs, curDateStr);
             return {
