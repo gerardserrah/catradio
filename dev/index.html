@@ -15602,8 +15602,56 @@
       if (clipArtworkWrapper) {
         let lastVideoTapTs = 0;
         let singleTapTimer = null;
+        let pinchStartDist = 0;
+        let pinchHandled = false;
+        let suppressTapUntil = 0;
+        const setVideoFillMode = (on) => {
+          if (clipVideo) {
+            const aspectFill = Math.max(1, (window.innerWidth / Math.max(1, window.innerHeight)) / (16 / 9));
+            clipVideo.style.setProperty("--video-fill-scale", aspectFill.toFixed(3));
+          }
+          document.body.classList.toggle("is-video-fill", !!on);
+          if (clipFsFillBtn) clipFsFillBtn.classList.toggle("is-active", !!on);
+        };
+        clipArtworkWrapper.addEventListener("touchstart", (e) => {
+          if (!document.body.classList.contains("video-landscape-fs")) return;
+          if (e.touches && e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            pinchStartDist = Math.hypot(dx, dy);
+            pinchHandled = false;
+            if (singleTapTimer) { clearTimeout(singleTapTimer); singleTapTimer = null; }
+          }
+        }, { passive: true });
+        clipArtworkWrapper.addEventListener("touchmove", (e) => {
+          if (!document.body.classList.contains("video-landscape-fs")) return;
+          if (!pinchStartDist || !e.touches || e.touches.length !== 2) return;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = dist / pinchStartDist;
+          if (!pinchHandled) {
+            if (ratio >= 1.15) {
+              pinchHandled = true;
+              suppressTapUntil = Date.now() + 350;
+              setVideoFillMode(true);
+              showClipFsHud(true);
+            } else if (ratio <= 0.87) {
+              pinchHandled = true;
+              suppressTapUntil = Date.now() + 350;
+              setVideoFillMode(false);
+              showClipFsHud(true);
+            }
+          }
+        }, { passive: true });
+        clipArtworkWrapper.addEventListener("touchend", (e) => {
+          if (!e.touches || e.touches.length < 2) {
+            pinchStartDist = 0;
+          }
+        }, { passive: true });
         clipArtworkWrapper.addEventListener("click", (e) => {
           if (!document.body.classList.contains("video-landscape-fs")) return;
+          if (Date.now() < suppressTapUntil) return;
           if (e.target.closest("button, input")) return;
           e.stopPropagation();
           const now = Date.now();
