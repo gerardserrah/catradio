@@ -3304,6 +3304,50 @@
 
     .tall-item:active { opacity: 0.6; }
 
+    @keyframes tallSkelPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.85; }
+    }
+
+    .tall-skeleton {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid #1d1d1d;
+      pointer-events: none;
+    }
+
+    .tall-skeleton-thumb {
+      width: 112px;
+      height: 63px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+      animation: tallSkelPulse 1.2s ease-in-out infinite;
+    }
+
+    .tall-skeleton-lines {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .tall-skeleton-line {
+      height: 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      animation: tallSkelPulse 1.2s ease-in-out infinite;
+    }
+
+    .tall-skeleton-line.is-short {
+      width: 45%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.055);
+    }
+
     .tall-thumb {
       position: relative;
       flex-shrink: 0;
@@ -12142,10 +12186,9 @@
     }
 
     function buildProgramApiUrl(program, filter, page, skipMeta = false) {
-      const slugParam = program?.nombonic ? `&slug=${encodeURIComponent(program.nombonic)}` : "";
       const emParam = program?.emissora ? `&emissora=${encodeURIComponent(program.emissora)}` : "";
       const skipParam = skipMeta ? "&skipMeta=1" : "";
-      return `/api/dev/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(filter)}&pagina=${page}${slugParam}${emParam}${skipParam}`;
+      return `/api/dev/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(filter)}&pagina=${page}${emParam}${skipParam}`;
     }
 
     function prefetchProgram(program) {
@@ -12177,13 +12220,13 @@
     let topProgramsPrefetched = false;
     function prefetchTopHomePrograms() {
       if (topProgramsPrefetched) return;
-      const list = getVisibleHomePrograms().slice(0, 5);
+      const list = getVisibleHomePrograms().slice(0, 6);
       if (!list.length) return;
       topProgramsPrefetched = true;
       list.forEach((prog, idx) => {
         setTimeout(() => {
           if (!document.hidden) prefetchProgram(prog);
-        }, 300 + idx * 240);
+        }, 350 + idx * 260);
       });
     }
 
@@ -12433,10 +12476,24 @@
 
       searchState.loading = true;
       if (!hasAnyCache) {
-        tallsStatus.style.display = "block";
-        tallsStatus.textContent = activeFilter === "videos"
-          ? "Carregant vídeos…"
-          : (activeFilter === "moments" ? "Carregant millors moments…" : "Carregant programa…");
+        if (reset) {
+          tallsList.innerHTML = Array.from({ length: 6 }, () => `
+            <div class="tall-skeleton" aria-hidden="true">
+              <div class="tall-skeleton-thumb"></div>
+              <div class="tall-skeleton-lines">
+                <div class="tall-skeleton-line" style="width:88%;"></div>
+                <div class="tall-skeleton-line" style="width:66%;"></div>
+                <div class="tall-skeleton-line is-short"></div>
+              </div>
+            </div>
+          `).join("");
+          tallsStatus.style.display = "none";
+        } else {
+          tallsStatus.style.display = "block";
+          tallsStatus.textContent = activeFilter === "videos"
+            ? "Carregant vídeos…"
+            : (activeFilter === "moments" ? "Carregant millors moments…" : "Carregant programa…");
+        }
         tallsMore.style.display = "none";
       }
       try {
@@ -12464,6 +12521,7 @@
       } catch (e) {
         if (token !== searchState.token || !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
         if (!hasAnyCache) {
+          if (reset) tallsList.innerHTML = "";
           tallsStatus.style.display = "block";
           tallsStatus.textContent = "No s'han pogut carregar els àudios";
         }
