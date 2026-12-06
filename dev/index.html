@@ -9220,7 +9220,7 @@
       return `${d.getDate()} ${MESOS_CA[d.getMonth()]} ${d.getFullYear()}`.toUpperCase();
     }
 
-    function formatTallDate(iso) {
+    function formatTallDate(iso, includeTime = true) {
       if (!iso) return "";
       const d = new Date(iso);
       if (isNaN(d.getTime())) return "";
@@ -9228,8 +9228,8 @@
       const dayStart = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
       const diffDays = Math.round((dayStart(now) - dayStart(d)) / 86400000);
       const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-      if (diffDays === 0) return `Avui, ${hm}`;
-      if (diffDays === 1) return `Ahir, ${hm}`;
+      if (diffDays === 0) return includeTime ? `Avui, ${hm}` : "Avui";
+      if (diffDays === 1) return includeTime ? `Ahir, ${hm}` : "Ahir";
       const dm = d.toLocaleDateString("ca-ES", { day: "numeric", month: "short" });
       return d.getFullYear() !== now.getFullYear() ? `${dm} ${d.getFullYear()}` : dm;
     }
@@ -9282,7 +9282,7 @@
           const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
           const accent = STREAMS[st]?.accent || "#ffd100";
           const thumb = it.miniatura || it.imatge || it.quadrada || "/catradio_player.jpg";
-          const dateStr = it.data ? formatTallDate(it.data) : "";
+          const dateStr = it.data ? formatTallDate(it.data, false) : "";
           const subText = [it.programa, dateStr].filter(Boolean).join(" · ");
           const durHtml = it.durada ? `<span class="top-audio-dur">${formatClipTime(it.durada)}</span>` : "";
           return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
