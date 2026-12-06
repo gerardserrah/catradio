@@ -58,20 +58,19 @@ function pickSquareCover(images, highRes = false) {
   const list = Array.isArray(images) ? images : [];
   // IMG_PODCAST és la portada 1:1 neta (sense el logo de CatRàdio a la cantonada)
   const podcastImg = list.find((i) => String(i.rel_name || "").toLowerCase() === "img_podcast");
-  if (podcastImg?.text) return highRes ? podcastImg.text : resizeCcmaImg(podcastImg.text, "300x300");
+  if (podcastImg?.text) return highRes ? podcastImg.text : resizeCcmaImg(podcastImg.text, "600x600");
   const noLogo = (i) => !/logo/i.test(i.titol || "") && !/logo/i.test(i.alt || "") && String(i.rel_name || "").toLowerCase() !== "img_logo";
   const isSq = (i) => /^(\d+)x\1$/.test(i.mida || "");
   const progList = list.filter((i) => !i.tipologia || i.tipologia === "WCR_PROGRAMA");
   const pick = (arr) =>
-    (highRes ? arr.find((i) => i.mida === "1400x1400" && noLogo(i)) : null) ||
-    arr.find((i) => i.mida === "300x300" && noLogo(i)) ||
     arr.find((i) => i.mida === "1400x1400" && noLogo(i)) ||
+    arr.find((i) => i.mida === "300x300" && noLogo(i)) ||
     arr.find((i) => isSq(i) && noLogo(i)) ||
     arr.find((i) => i.mida === "300x300") ||
     arr.find((i) => isSq(i));
   const chosen = pick(progList) || pick(list);
   if (!chosen?.text) return null;
-  return (!highRes && chosen.mida === "1400x1400") ? resizeCcmaImg(chosen.text, "300x300") : chosen.text;
+  return (!highRes && chosen.mida === "1400x1400") ? resizeCcmaImg(chosen.text, "600x600") : chosen.text;
 }
 
 function detectItemEmissora(x, fallbackEmissora = "PUC_CR") {
