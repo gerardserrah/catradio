@@ -5345,7 +5345,8 @@
       cursor: pointer;
     }
 
-    .clip-fs-btn {
+    .clip-fs-btn,
+    .clip-pip-btn {
       display: none;
       position: absolute;
       right: 10px;
@@ -5363,9 +5364,15 @@
       cursor: pointer;
     }
 
-    .clip-fs-btn:active { transform: scale(0.92); }
+    .clip-pip-btn {
+      right: 52px;
+    }
 
-    body.clip-video-mode .clip-fs-btn {
+    .clip-fs-btn:active,
+    .clip-pip-btn:active { transform: scale(0.92); }
+
+    body.clip-video-mode .clip-fs-btn,
+    body.clip-video-mode .clip-pip-btn.is-supported {
       display: inline-flex;
     }
 
@@ -5424,7 +5431,8 @@
       background: #000000 !important;
     }
 
-    body.clip-video-mode.video-landscape-fs .clip-fs-btn {
+    body.clip-video-mode.video-landscape-fs .clip-fs-btn,
+    body.clip-video-mode.video-landscape-fs .clip-pip-btn {
       display: none !important;
     }
     .live-el .program-title,
@@ -6308,6 +6316,12 @@
       <div class="artwork-wrapper" id="clipArtworkWrapper">
         <img id="clipArtwork" class="artwork artwork-current is-loaded" alt="Tall" />
         <video id="clipVideo" class="clip-video" playsinline webkit-playsinline autopictureinpicture preload="auto" x-webkit-airplay="allow"></video>
+        <button type="button" class="clip-pip-btn" id="clipPipBtn" aria-label="Picture-in-Picture" title="Finestra flotant (PiP)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="15" rx="2.5"></rect>
+            <rect x="11" y="10" width="9" height="7" rx="1.2" fill="currentColor"></rect>
+          </svg>
+        </button>
         <button type="button" class="clip-fs-btn" id="clipFsBtn" aria-label="Pantalla completa">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="15 3 21 3 21 9"></polyline>
@@ -9387,11 +9401,20 @@
     const clipAudio = document.getElementById("clipAudio");
     const clipVideo = document.getElementById("clipVideo");
     const clipFsBtn = document.getElementById("clipFsBtn");
+    const clipPipBtn = document.getElementById("clipPipBtn");
     function getActiveClipMedia() {
       return (clipIsVideo && clipVideo) ? clipVideo : clipAudio;
     }
+    function syncClipPipButtonSupport() {
+      if (!clipPipBtn || !clipVideo) return;
+      const supported = (typeof clipVideo.webkitSupportsPresentationMode === "function" &&
+        clipVideo.webkitSupportsPresentationMode("picture-in-picture")) ||
+        Boolean(document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture);
+      clipPipBtn.classList.toggle("is-supported", !!supported);
+    }
+    syncClipPipButtonSupport();
     function enterVideoPiP() {
-      if (!clipMode || !clipIsVideo || !clipVideo || clipVideo.paused || clipVideo.ended) return false;
+      if (!clipMode || !clipIsVideo || !clipVideo || clipVideo.ended) return false;
       // Safari / iOS WebKit: crida síncrona dins del mateix tick
       try {
         if (typeof clipVideo.webkitSupportsPresentationMode === "function" &&
@@ -9425,6 +9448,7 @@
     }
     const mobileLandscapeQuery = window.matchMedia("(orientation: landscape) and (max-height: 560px)");
     let videoWasPlayingInFs = false;
+    let autoResumeAfterFsUntil = 0;
     function resumeVideoIfNeeded() {
       if (!clipMode || !clipIsVideo || !clipVideo || clipVideo.ended) return;
       if (clipVideo.paused) {
@@ -9458,9 +9482,11 @@
           }
         } catch (e) {}
         if (shouldResume) {
+          autoResumeAfterFsUntil = Date.now() + 1200;
           resumeVideoIfNeeded();
           setTimeout(resumeVideoIfNeeded, 90);
           setTimeout(resumeVideoIfNeeded, 260);
+          setTimeout(resumeVideoIfNeeded, 520);
         }
       }
     }
@@ -9472,9 +9498,16 @@
         const shouldResume = videoWasPlayingInFs || (clipMode && clipIsVideo && !clipVideo.ended);
         videoWasPlayingInFs = false;
         if (shouldResume) {
+          autoResumeAfterFsUntil = Date.now() + 1200;
           resumeVideoIfNeeded();
           setTimeout(resumeVideoIfNeeded, 90);
           setTimeout(resumeVideoIfNeeded, 260);
+          setTimeout(resumeVideoIfNeeded, 520);
+        }
+      });
+      clipVideo.addEventListener("pause", () => {
+        if (Date.now() < autoResumeAfterFsUntil && clipMode && clipIsVideo && !clipVideo.ended) {
+          setTimeout(resumeVideoIfNeeded, 30);
         }
       });
     }
@@ -15059,6 +15092,14 @@
       setTimeout(() => syncVideoLandscapeFullscreen(true), 60);
     });
 
+    if (clipPipBtn && clipVideo) {
+      clipPipBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!clipIsVideo) return;
+        enterVideoPiP();
+      });
+    }
+
     if (clipFsBtn && clipVideo) {
       clipFsBtn.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -15498,7 +15539,7 @@
     if (clipArtworkWrapper) {
       clipArtworkWrapper.addEventListener("click", (e) => {
         if (!clipMode || clipIsVideo || sheetCollapsed) return;
-        if (e.target.closest("#clipFsBtn, #clipVideo")) return;
+        if (e.target.closest("#clipFsBtn, #clipPipBtn, #clipVideo")) return;
         e.stopPropagation();
         openProgramFromPlayer();
       });
