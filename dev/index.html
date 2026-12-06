@@ -9235,7 +9235,7 @@
 
     function getThumbProgressHtml(id) {
       const p = getClipProgress(id);
-      if (!p || p.done || !(p.t >= 2) || !(p.d > 0)) return "";
+      if (!p || p.done || !(p.t >= 30) || !(p.d > 0)) return "";
       const pct = Math.min(100, Math.max(2, Math.round((p.t / p.d) * 100)));
       return `<div class="tall-thumb-progress" data-prog-id="${escapeHtml(id)}"><span style="width:${pct}%"></span></div>`;
     }
@@ -9249,9 +9249,9 @@
       const idKey = String(currentClip.id);
       const dur = (isFinite(media.duration) && media.duration > 0) ? media.duration : (currentClip.durada || 0);
       const pos = markDone ? 0 : (media.currentTime || 0);
-      if (!markDone && pendingClipSeekTo !== null && pos < 2) return;
+      if (!markDone && pendingClipSeekTo !== null && pos < 30) return;
       const isNearEnd = markDone || (dur > 20 && (pos >= dur - 8 || (pos / dur) >= 0.97));
-      if (!isNearEnd && pos < 2) return;
+      if (!isNearEnd && pos < 30) return;
       lastClipProgressSaveTs = now;
       clipProgressMap[idKey] = {
         t: isNearEnd ? 0 : Math.floor(pos),
