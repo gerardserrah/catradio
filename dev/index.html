@@ -2150,11 +2150,24 @@
       display: inline-flex;
     }
 
-    .program-header-fav {
+    .program-header-actions {
       display: none;
+      margin-left: auto;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 3;
+    }
+
+    .talls-header.is-program-header .program-header-actions {
+      display: inline-flex;
+    }
+
+    .program-header-fav,
+    .program-header-auto-dl {
+      display: inline-flex;
       width: 36px;
       height: 36px;
-      margin-left: auto;
       border-radius: 50%;
       border: 1px solid rgba(255, 255, 255, 0.16);
       background: rgba(12, 12, 12, 0.52);
@@ -2170,16 +2183,14 @@
       transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
     }
 
-    .program-header-fav:active {
+    .program-header-fav:active,
+    .program-header-auto-dl:active {
       transform: scale(0.88);
       background: rgba(255, 255, 255, 0.18);
     }
 
-    .talls-header.is-program-header .program-header-fav {
-      display: inline-flex;
-    }
-
-    .program-header-fav.is-fav {
+    .program-header-fav.is-fav,
+    .program-header-auto-dl.is-active {
       border-color: color-mix(in srgb, var(--fav-accent, #ffd100) 48%, rgba(255, 255, 255, 0.18));
       background: color-mix(in srgb, var(--fav-accent, #ffd100) 18%, rgba(12, 12, 12, 0.62));
       color: var(--fav-accent, #ffd100);
@@ -2188,6 +2199,101 @@
 
     .program-header-fav.is-fav svg {
       fill: currentColor;
+    }
+
+    .auto-dl-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .auto-dl-toggle-label {
+      font-family: var(--font-bold);
+      font-size: 13.5px;
+      color: #ffffff;
+    }
+
+    .auto-dl-switch {
+      position: relative;
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: none;
+      padding: 0;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .auto-dl-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .auto-dl-switch.is-on {
+      background: #ffd100;
+    }
+
+    .auto-dl-switch.is-on::after {
+      transform: translateX(18px);
+      background: #111111;
+    }
+
+    .auto-dl-group {
+      margin-bottom: 14px;
+      transition: opacity 0.18s ease;
+    }
+
+    .auto-dl-group.is-disabled {
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .auto-dl-group-label {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 8px;
+      font-family: var(--font-bold);
+    }
+
+    .auto-dl-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .auto-dl-chip {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e5e7eb;
+      font-family: var(--font-bold);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .auto-dl-chip.is-selected {
+      background: #ffd100;
+      border-color: #ffd100;
+      color: #111111;
     }
 
     .program-sticky-brand {
@@ -2796,7 +2902,9 @@
       }
 
       .talls-page.is-program-view .talls-header.is-program-header .program-header-back,
-      .talls-page.is-program-view .talls-header.is-program-header .program-header-fav {
+      .talls-page.is-program-view .talls-header.is-program-header .program-header-actions,
+      .talls-page.is-program-view .talls-header.is-program-header .program-header-fav,
+      .talls-page.is-program-view .talls-header.is-program-header .program-header-auto-dl {
         pointer-events: auto;
       }
 
@@ -5730,11 +5838,20 @@
           <img id="programStickyLogo" alt="" style="display:none;" />
           <span id="programStickyTitle" style="display:none;"></span>
         </div>
-        <button type="button" class="program-header-fav" id="programHeaderFav" aria-label="Afegeix als favorits" aria-pressed="false" title="Favorit">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-          </svg>
-        </button>
+        <div class="program-header-actions">
+          <button type="button" class="program-header-auto-dl" id="programHeaderAutoDl" aria-label="Descàrrega automàtica" aria-pressed="false" title="Descàrrega automàtica">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <path d="M4 19h16"></path>
+            </svg>
+          </button>
+          <button type="button" class="program-header-fav" id="programHeaderFav" aria-label="Afegeix als favorits" aria-pressed="false" title="Favorit">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+          </button>
+        </div>
         <div class="talls-logo-wrap" id="tallsLogoWrap">
           <img class="talls-logo" id="tallsLogoImg" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
         </div>
@@ -6299,6 +6416,38 @@
       <div class="date-modal-actions">
         <button type="button" class="dl-modal-cancel" id="dateRangeClear">Esborra</button>
         <button type="button" class="date-modal-apply" id="dateRangeApply">Aplica</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dl-modal-backdrop" id="autoDlModal" aria-hidden="true">
+    <div class="dl-modal-card" role="dialog" aria-modal="true" aria-labelledby="autoDlModalTitle">
+      <h3 class="dl-modal-title" id="autoDlModalTitle">Descàrrega automàtica</h3>
+      <p class="dl-modal-sub" id="autoDlModalSub"></p>
+      <div class="auto-dl-toggle-row" id="autoDlToggleRow">
+        <span class="auto-dl-toggle-label">Descarrega nous episodis en entrar</span>
+        <button type="button" class="auto-dl-switch" id="autoDlSwitch" role="switch" aria-checked="false" aria-label="Descarrega nous episodis en entrar a l'app"></button>
+      </div>
+      <div class="auto-dl-group" id="autoDlMediaGroup" style="display:none;">
+        <div class="auto-dl-group-label">Format</div>
+        <div class="auto-dl-chips" id="autoDlMediaChips">
+          <button type="button" class="auto-dl-chip" data-media="audio">Àudio</button>
+          <button type="button" class="auto-dl-chip" data-media="video">Vídeo</button>
+          <button type="button" class="auto-dl-chip" data-media="both">Tots dos</button>
+        </div>
+      </div>
+      <div class="auto-dl-group" id="autoDlRetentionGroup">
+        <div class="auto-dl-group-label">Esborra automàticament</div>
+        <div class="auto-dl-chips" id="autoDlRetentionChips">
+          <button type="button" class="auto-dl-chip" data-retention="played">En acabar d'escoltar</button>
+          <button type="button" class="auto-dl-chip" data-retention="24h">24 hores</button>
+          <button type="button" class="auto-dl-chip" data-retention="48h">48 hores</button>
+          <button type="button" class="auto-dl-chip" data-retention="7d">1 setmana</button>
+        </div>
+      </div>
+      <div class="date-modal-actions">
+        <button type="button" class="dl-modal-cancel" id="autoDlCancel">Cancel·la</button>
+        <button type="button" class="date-modal-apply" id="autoDlSave">Desa</button>
       </div>
     </div>
   </div>
@@ -9190,6 +9339,7 @@
     const programsReorderHint = document.getElementById("programsReorderHint");
     const programsGrid = document.getElementById("programsGrid");
     const programHeaderFav = document.getElementById("programHeaderFav");
+    const programHeaderAutoDl = document.getElementById("programHeaderAutoDl");
     const homeProgramsSection = document.getElementById("homeProgramsSection");
     const homeProgramsTrack = document.getElementById("homeProgramsTrack");
     const openAllProgramsBtn = document.getElementById("openAllProgramsBtn");
@@ -9520,6 +9670,7 @@
       if (!prog?.id) {
         programHeaderFav.classList.remove("is-fav");
         programHeaderFav.setAttribute("aria-pressed", "false");
+        updateProgramAutoDlButton(null);
         return;
       }
       const isFav = isProgramFavorite(prog.id);
@@ -9529,6 +9680,155 @@
       programHeaderFav.classList.toggle("is-fav", isFav);
       programHeaderFav.setAttribute("aria-pressed", isFav ? "true" : "false");
       programHeaderFav.setAttribute("aria-label", isFav ? "Treu dels favorits" : "Afegeix als favorits");
+      updateProgramAutoDlButton(prog);
+    }
+
+    const AUTO_DL_PROGRAMS_KEY = "catradio_auto_dl_programs_v1";
+    let autoDlProgramsMap = (() => {
+      try {
+        const raw = localStorage.getItem(AUTO_DL_PROGRAMS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === "object") ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    })();
+
+    function saveAutoDlPrograms() {
+      try { localStorage.setItem(AUTO_DL_PROGRAMS_KEY, JSON.stringify(autoDlProgramsMap)); } catch (e) {}
+    }
+
+    function updateProgramAutoDlButton(prog) {
+      if (!programHeaderAutoDl) return;
+      if (!prog?.id) {
+        programHeaderAutoDl.classList.remove("is-active");
+        programHeaderAutoDl.setAttribute("aria-pressed", "false");
+        return;
+      }
+      const rule = autoDlProgramsMap[String(prog.id)];
+      const active = !!(rule && rule.enabled);
+      const st = EMISSORA_INFO[prog.emissora]?.station || "catradio";
+      const accent = STREAMS[st]?.accent || "#ffd100";
+      programHeaderAutoDl.style.setProperty("--fav-accent", accent);
+      programHeaderAutoDl.classList.toggle("is-active", active);
+      programHeaderAutoDl.setAttribute("aria-pressed", active ? "true" : "false");
+      programHeaderAutoDl.setAttribute("aria-label", active ? "Configura descàrrega automàtica (activa)" : "Configura descàrrega automàtica");
+    }
+
+    const autoDlModal = document.getElementById("autoDlModal");
+    const autoDlModalSub = document.getElementById("autoDlModalSub");
+    const autoDlToggleRow = document.getElementById("autoDlToggleRow");
+    const autoDlSwitch = document.getElementById("autoDlSwitch");
+    const autoDlMediaGroup = document.getElementById("autoDlMediaGroup");
+    const autoDlMediaChips = document.getElementById("autoDlMediaChips");
+    const autoDlRetentionGroup = document.getElementById("autoDlRetentionGroup");
+    const autoDlRetentionChips = document.getElementById("autoDlRetentionChips");
+    const autoDlCancel = document.getElementById("autoDlCancel");
+    const autoDlSave = document.getElementById("autoDlSave");
+    let autoDlDraft = { prog: null, enabled: false, media: "audio", retention: "played" };
+
+    function syncAutoDlModalUI() {
+      if (autoDlSwitch) {
+        autoDlSwitch.classList.toggle("is-on", autoDlDraft.enabled);
+        autoDlSwitch.setAttribute("aria-checked", autoDlDraft.enabled ? "true" : "false");
+      }
+      if (autoDlMediaGroup) autoDlMediaGroup.classList.toggle("is-disabled", !autoDlDraft.enabled);
+      if (autoDlRetentionGroup) autoDlRetentionGroup.classList.toggle("is-disabled", !autoDlDraft.enabled);
+      if (autoDlMediaChips) {
+        autoDlMediaChips.querySelectorAll(".auto-dl-chip").forEach((c) => {
+          c.classList.toggle("is-selected", c.dataset.media === autoDlDraft.media);
+        });
+      }
+      if (autoDlRetentionChips) {
+        autoDlRetentionChips.querySelectorAll(".auto-dl-chip").forEach((c) => {
+          c.classList.toggle("is-selected", c.dataset.retention === autoDlDraft.retention);
+        });
+      }
+    }
+
+    function openAutoDlModal(prog) {
+      if (!prog?.id || !autoDlModal) return;
+      const pid = String(prog.id);
+      const cats = searchState.programCategories || { sencers: true, moments: false, videos: false };
+      const hasBothMedia = !!(cats.sencers && cats.videos);
+      const existing = autoDlProgramsMap[pid];
+      const defaultMedia = hasBothMedia ? "audio" : (cats.videos && !cats.sencers ? "video" : "audio");
+      autoDlDraft = {
+        prog,
+        enabled: existing ? !!existing.enabled : false,
+        media: existing?.media || defaultMedia,
+        retention: existing?.retention || "played"
+      };
+      if (!hasBothMedia && autoDlDraft.media === "both") autoDlDraft.media = defaultMedia;
+      if (autoDlModalSub) autoDlModalSub.textContent = prog.titol || "Programa";
+      if (autoDlMediaGroup) autoDlMediaGroup.style.display = hasBothMedia ? "block" : "none";
+      syncAutoDlModalUI();
+      autoDlModal.classList.add("is-open");
+      autoDlModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeAutoDlModal() {
+      if (!autoDlModal) return;
+      autoDlModal.classList.remove("is-open");
+      autoDlModal.setAttribute("aria-hidden", "true");
+    }
+
+    if (programHeaderAutoDl) {
+      programHeaderAutoDl.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (searchState.selectedProgram) openAutoDlModal(searchState.selectedProgram);
+      });
+    }
+    if (autoDlToggleRow) {
+      autoDlToggleRow.addEventListener("click", () => {
+        autoDlDraft.enabled = !autoDlDraft.enabled;
+        syncAutoDlModalUI();
+      });
+    }
+    if (autoDlMediaChips) {
+      autoDlMediaChips.addEventListener("click", (e) => {
+        const chip = e.target.closest(".auto-dl-chip");
+        if (!chip) return;
+        autoDlDraft.media = chip.dataset.media || "audio";
+        syncAutoDlModalUI();
+      });
+    }
+    if (autoDlRetentionChips) {
+      autoDlRetentionChips.addEventListener("click", (e) => {
+        const chip = e.target.closest(".auto-dl-chip");
+        if (!chip) return;
+        autoDlDraft.retention = chip.dataset.retention || "played";
+        syncAutoDlModalUI();
+      });
+    }
+    if (autoDlCancel) autoDlCancel.addEventListener("click", closeAutoDlModal);
+    if (autoDlModal) {
+      autoDlModal.addEventListener("click", (e) => {
+        if (e.target === autoDlModal) closeAutoDlModal();
+      });
+    }
+    if (autoDlSave) {
+      autoDlSave.addEventListener("click", () => {
+        const prog = autoDlDraft.prog;
+        if (!prog?.id) { closeAutoDlModal(); return; }
+        const pid = String(prog.id);
+        const prev = autoDlProgramsMap[pid];
+        const seedIds = Array.isArray(prev?.lastSeenIds) && prev.lastSeenIds.length
+          ? prev.lastSeenIds
+          : (Array.isArray(searchState.items) ? searchState.items.map((x) => String(x.id)).slice(0, 40) : []);
+        autoDlProgramsMap[pid] = {
+          id: pid,
+          titol: prog.titol || prev?.titol || "Programa",
+          emissora: prog.emissora || prev?.emissora || "PUC_CR",
+          enabled: !!autoDlDraft.enabled,
+          media: autoDlDraft.media || "audio",
+          retention: autoDlDraft.retention || "played",
+          lastSeenIds: seedIds
+        };
+        saveAutoDlPrograms();
+        updateProgramAutoDlButton(prog);
+        closeAutoDlModal();
+      });
     }
 
     function sortProgramsWithFavoritesFirst(list, includeMissingFavs = false) {
@@ -10982,7 +11282,8 @@
             isVideo: !!item.isVideo,
             quality: qualityLabel || (item.isVideo ? "Vídeo" : "Àudio"),
             bytes: savedSize,
-            savedAt: Date.now()
+            savedAt: Date.now(),
+            autoDownloaded: !!item._autoDownloaded
           },
           ...downloadsList.filter((x) => String(x.id) !== idKey)
         ];
@@ -14380,7 +14681,13 @@
       el.addEventListener("playing", () => { if (getActiveClipMedia() !== el) return; applyPendingClipSeek(el); setClipLoading(false); updateClipPlayingUI(); updateClipPositionState(); });
       el.addEventListener("play", () => { if (getActiveClipMedia() !== el) return; updateClipPlayingUI(); });
       el.addEventListener("pause", () => { if (getActiveClipMedia() !== el) return; saveClipProgress(true); updateClipPlayingUI(); });
-      el.addEventListener("ended", () => { if (getActiveClipMedia() !== el) return; saveClipProgress(true, true); updateClipPlayingUI(); updateClipProgressUI(); });
+      el.addEventListener("ended", () => {
+        if (getActiveClipMedia() !== el) return;
+        saveClipProgress(true, true);
+        updateClipPlayingUI();
+        updateClipProgressUI();
+        if (currentClip) maybeDeletePlayedAutoDownload(currentClip);
+      });
       el.addEventListener("waiting", () => { if (getActiveClipMedia() !== el || !clipMode) return; setClipLoading(true); });
       el.addEventListener("canplay", () => { if (getActiveClipMedia() !== el) return; applyPendingClipSeek(el); setClipLoading(false); });
       el.addEventListener("loadedmetadata", () => { if (getActiveClipMedia() !== el) return; applyPendingClipSeek(el); updateClipProgressUI(); updateClipPositionState(); });
@@ -15573,6 +15880,116 @@
       playerSheet.addEventListener("touchend", finishTimeTravelSwipe, { passive: true });
       playerSheet.addEventListener("touchcancel", finishTimeTravelSwipe, { passive: true });
     }
+
+    const RETENTION_MS_MAP = {
+      "24h": 24 * 3600 * 1000,
+      "48h": 48 * 3600 * 1000,
+      "7d": 7 * 24 * 3600 * 1000
+    };
+
+    function getDownloadRetentionRule(dlItem) {
+      if (!dlItem) return null;
+      const pid = dlItem.programaId ? String(dlItem.programaId) : null;
+      const rule = pid ? autoDlProgramsMap[pid] : null;
+      if (rule && rule.enabled) return rule.retention || "played";
+      if (dlItem.autoDownloaded) return rule?.retention || "played";
+      return null;
+    }
+
+    function maybeDeletePlayedAutoDownload(clip) {
+      if (!clip?.id) return;
+      const idKey = String(clip.id);
+      const dlItem = downloadsList.find((x) => String(x.id) === idKey);
+      if (!dlItem) return;
+      const retention = getDownloadRetentionRule(dlItem);
+      if (retention === "played") {
+        setTimeout(() => deleteDownloadedClip(idKey), 600);
+      }
+    }
+
+    function cleanupExpiredAutoDownloads() {
+      if (!Array.isArray(downloadsList) || !downloadsList.length) return;
+      const now = Date.now();
+      const toDelete = [];
+      for (const it of downloadsList) {
+        const idKey = String(it.id);
+        if (clipMode && currentClip && String(currentClip.id) === idKey) continue;
+        const retention = getDownloadRetentionRule(it);
+        if (!retention) continue;
+        if (retention === "played") {
+          if (clipProgressMap[idKey]?.done) toDelete.push(idKey);
+        } else {
+          const maxAge = RETENTION_MS_MAP[retention];
+          if (maxAge && it.savedAt && (now - it.savedAt) >= maxAge) {
+            toDelete.push(idKey);
+          }
+        }
+      }
+      toDelete.forEach((idKey) => deleteDownloadedClip(idKey));
+    }
+
+    let autoDlStartupRan = false;
+    async function runAutoDownloadsOnStartup() {
+      if (autoDlStartupRan) return;
+      autoDlStartupRan = true;
+      cleanupExpiredAutoDownloads();
+      if (!navigator.onLine) return;
+      const rules = Object.values(autoDlProgramsMap).filter((r) => r && r.enabled && r.id);
+      if (!rules.length) return;
+      const maxRecentMs = 7 * 24 * 3600 * 1000;
+      const now = Date.now();
+
+      for (const rule of rules) {
+        const pid = String(rule.id);
+        const seen = new Set(Array.isArray(rule.lastSeenIds) ? rule.lastSeenIds.map(String) : []);
+        const filters = rule.media === "both" ? ["sencers", "videos"] : [rule.media === "video" ? "videos" : "sencers"];
+        for (const f of filters) {
+          try {
+            const resp = await fetch(`/api/dev/talls?mode=program&id=${encodeURIComponent(pid)}&filter=${f}&pagina=1&skipMeta=1`);
+            if (!resp.ok) continue;
+            const data = await resp.json();
+            const items = Array.isArray(data?.items) ? data.items : [];
+            if (!items.length) continue;
+
+            if (!seen.size) {
+              items.slice(0, 30).forEach((it) => seen.add(String(it.id)));
+              continue;
+            }
+
+            const fresh = items.filter((it) => {
+              const idKey = String(it.id);
+              if (seen.has(idKey)) return false;
+              if (isClipDownloaded(idKey) || activeDownloads.has(idKey)) return false;
+              const ts = it.data ? Date.parse(it.data) : 0;
+              if (ts && (now - ts) > maxRecentMs) return false;
+              return true;
+            }).slice(0, 2);
+
+            items.slice(0, 30).forEach((it) => seen.add(String(it.id)));
+
+            for (const it of fresh) {
+              const tagged = { ...it, programaId: it.programaId || pid, _autoDownloaded: true };
+              if (tagged.isVideo) {
+                try {
+                  const vr = await fetch(`/api/dev/talls?mode=video&id=${encodeURIComponent(tagged.id)}`);
+                  const vj = await vr.json();
+                  const q = Array.isArray(vj?.qualities) && vj.qualities.length ? vj.qualities[0] : null;
+                  if (q?.url) {
+                    downloadClipMedia(tagged, q.url, q.label || "Vídeo");
+                  }
+                } catch (e) {}
+              } else if (tagged.mp3) {
+                downloadClipMedia(tagged, tagged.mp3, "Àudio");
+              }
+            }
+          } catch (e) {}
+        }
+        rule.lastSeenIds = Array.from(seen).slice(-40);
+        saveAutoDlPrograms();
+      }
+    }
+
+    setTimeout(() => { runAutoDownloadsOnStartup(); }, 2200);
 
     // Service Worker per poder obrir l'app, carregar la tipografia 3Cat i les miniatures de Descàrregues sense internet
     if ("serviceWorker" in navigator) {
