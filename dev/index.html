@@ -3040,6 +3040,7 @@
       }
 
       .talls-page.is-program-view #programFilterChips,
+      .talls-page.is-program-view #programTabViewport,
       .talls-page.is-program-view #programInfoPanel,
       .talls-page.is-program-view #tallsList,
       .talls-page.is-program-view #tallsStatus,
@@ -13262,7 +13263,9 @@
       const key = `${prog.id}:${cur}`;
       if (cur === "upcoming" || cur === "info") {
         if (programInfoPanel && programInfoPanel.innerHTML.trim()) {
-          programTabHtmlCache.set(key, `<div class="program-info-panel" style="display:block;">${programInfoPanel.innerHTML}</div>`);
+          const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
+          const accent = STREAMS[station]?.accent || "#ffd100";
+          programTabHtmlCache.set(key, `<div class="program-info-panel" style="display:flex;--upcoming-accent:${accent};">${programInfoPanel.innerHTML}</div>`);
         }
       } else if (tallsList && tallsList.innerHTML.trim()) {
         programTabHtmlCache.set(key, `<div class="talls-list">${tallsList.innerHTML}</div>`);
