@@ -2190,10 +2190,6 @@
       fill: currentColor;
     }
 
-    .fav-programs-section {
-      margin-bottom: 18px;
-    }
-
     .program-sticky-brand {
       position: absolute;
       left: 50%;
@@ -2604,6 +2600,31 @@
       height: 100%;
       object-fit: cover;
       display: block;
+    }
+
+    .program-card-fav-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 3;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(10, 10, 10, 0.56);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffd100;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .program-card-fav-badge svg {
+      width: 11px;
+      height: 11px;
+      fill: currentColor;
     }
 
     .program-card-art.has-title-overlay::before {
@@ -5509,10 +5530,6 @@
       <div class="sons-section" id="sonsSection" style="display:none;">
         <h3 class="talls-subhead">Sons del dia</h3>
         <div class="sons-track" id="sonsTrack"></div>
-      </div>
-      <div class="fav-programs-section" id="favProgramsSection" style="display:none;">
-        <h3 class="talls-subhead">Favorits</h3>
-        <div class="programs-grid is-strip" id="favProgramsTrack"></div>
       </div>
       <div class="home-programs-section" id="homeProgramsSection" style="display:none;">
         <button type="button" class="talls-subhead-btn" id="openAllProgramsBtn">
@@ -8888,8 +8905,6 @@
     const programsSection = document.getElementById("programsSection");
     const programsHeading = document.getElementById("programsHeading");
     const programsGrid = document.getElementById("programsGrid");
-    const favProgramsSection = document.getElementById("favProgramsSection");
-    const favProgramsTrack = document.getElementById("favProgramsTrack");
     const programHeaderFav = document.getElementById("programHeaderFav");
     const homeProgramsSection = document.getElementById("homeProgramsSection");
     const homeProgramsTrack = document.getElementById("homeProgramsTrack");
@@ -9169,9 +9184,13 @@
         const st = EMISSORA_INFO[p.emissora]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
         const isSel = selectedId && selectedId === String(p.id);
+        const isFav = isProgramFavorite(p.id);
+        const favBadgeHtml = isFav
+          ? `<span class="program-card-fav-badge" aria-label="Programa favorit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></span>`
+          : "";
         const showTitleOverlay = Boolean(p.titleOverlay || (p.emissora === "PUC_ICAT" && String(p.id) !== "1997"));
         return `<button type="button" class="program-card${isSel ? " is-selected" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent};--stagger-i:${idx}" aria-label="${escapeHtml(p.titol)}" title="${escapeHtml(p.titol)}">
-          <div class="program-card-art${showTitleOverlay ? " has-title-overlay" : ""}"><img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" decoding="async" />${showTitleOverlay ? `<span class="program-card-title-overlay">${escapeHtml(p.titol)}</span>` : ""}</div>
+          <div class="program-card-art${showTitleOverlay ? " has-title-overlay" : ""}">${favBadgeHtml}<img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" decoding="async" />${showTitleOverlay ? `<span class="program-card-title-overlay">${escapeHtml(p.titol)}</span>` : ""}</div>
         </button>`;
       }).join("");
     }
@@ -9181,20 +9200,6 @@
       PUC_ICAT: new Set(["861", "543", "1797", "1677", "1818"]),
       PUC_CM: new Set(["1683"])
     };
-
-    function getVisibleHomePrograms() {
-      if (homeStation === "PUC_CR") return suggestedProgramsState.items;
-      if (homeStation === "PUC_CI") {
-        const order = ["2165", "1739", "1682", "1742", "1748", "892", "997", "1117", "836", "1944"];
-        return order
-          .map((id) => suggestedProgramsState.items.find((p) => String(p.id) === id))
-          .filter(Boolean);
-      }
-      const related = STATION_RELATED_PROGRAM_IDS[homeStation];
-      return suggestedProgramsState.items.filter((p) =>
-        p.emissora === homeStation || (related && related.has(String(p.id)))
-      );
-    }
 
     const FAV_PROGRAMS_KEY = "catradio_fav_programs_v1";
     let favProgramsList = (() => {
@@ -9233,15 +9238,37 @@
       programHeaderFav.setAttribute("aria-label", isFav ? "Treu dels favorits" : "Afegeix als favorits");
     }
 
-    function renderFavProgramsStrip() {
-      if (!favProgramsSection || !favProgramsTrack) return;
-      if (!favProgramsList.length) {
-        favProgramsTrack.innerHTML = "";
-        favProgramsSection.style.display = "none";
-        return;
+    function sortProgramsWithFavoritesFirst(list, includeMissingFavs = false) {
+      const favIds = new Set(favProgramsList.map((f) => String(f.id)));
+      if (!favIds.size) return list;
+      const baseMap = new Map(list.map((p) => [String(p.id), p]));
+      const favItems = [];
+      for (const f of favProgramsList) {
+        const pid = String(f.id);
+        if (baseMap.has(pid)) {
+          favItems.push(baseMap.get(pid));
+        } else if (includeMissingFavs) {
+          favItems.push(f);
+        }
       }
-      favProgramsTrack.innerHTML = buildProgramCardsHtml(favProgramsList);
-      favProgramsSection.style.display = (!searchState.open && searchState.browseMode === "home") ? "block" : "none";
+      const rest = list.filter((p) => !favIds.has(String(p.id)));
+      return favItems.concat(rest);
+    }
+
+    function getVisibleHomePrograms() {
+      if (homeStation === "PUC_CR") return sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true);
+      if (homeStation === "PUC_CI") {
+        const order = ["2165", "1739", "1682", "1742", "1748", "892", "997", "1117", "836", "1944"];
+        const list = order
+          .map((id) => suggestedProgramsState.items.find((p) => String(p.id) === id))
+          .filter(Boolean);
+        return sortProgramsWithFavoritesFirst(list, false);
+      }
+      const related = STATION_RELATED_PROGRAM_IDS[homeStation];
+      const list = suggestedProgramsState.items.filter((p) =>
+        p.emissora === homeStation || (related && related.has(String(p.id)))
+      );
+      return sortProgramsWithFavoritesFirst(list, false);
     }
 
     function toggleProgramFavorite(prog) {
@@ -9265,7 +9292,10 @@
       }
       saveFavPrograms();
       updateProgramFavButton(prog);
-      renderFavProgramsStrip();
+      renderHomeProgramsStrip();
+      if (!searchState.open && searchState.browseMode === "all-programs") {
+        renderProgramsCards(getVisibleHomePrograms(), false);
+      }
     }
 
     if (programHeaderFav) {
@@ -9276,27 +9306,6 @@
         }
       });
     }
-
-    if (favProgramsTrack) {
-      favProgramsTrack.addEventListener("pointerdown", (e) => {
-        const card = e.target.closest(".program-card");
-        if (!card) return;
-        const prog = favProgramsList[Number(card.dataset.idx)];
-        if (prog) prefetchProgram(prog);
-      }, { passive: true });
-      favProgramsTrack.addEventListener("click", (e) => {
-        const card = e.target.closest(".program-card");
-        if (!card) return;
-        const prog = favProgramsList[Number(card.dataset.idx)];
-        if (!prog) return;
-        searchState.prevBrowseMode = "home";
-        searchState.browseMode = "program";
-        searchState.programs = [prog];
-        loadProgramClips(prog, true, null, card);
-      });
-    }
-
-    renderFavProgramsStrip();
 
     function renderHomeProgramsStrip() {
       if (!homeProgramsSection || !homeProgramsTrack) return;
@@ -9861,9 +9870,6 @@
       const isDefaultHome = homeStation === "PUC_CR";
       if (sonsSection) {
         sonsSection.style.display = (isHome && isDefaultHome && sonsState.items.length) ? "block" : "none";
-      }
-      if (favProgramsSection) {
-        favProgramsSection.style.display = (isHome && favProgramsList.length > 0) ? "block" : "none";
       }
       if (homeProgramsSection) {
         homeProgramsSection.style.display = (isHome && getVisibleHomePrograms().length) ? "block" : "none";
