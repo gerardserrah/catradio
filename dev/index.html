@@ -9861,6 +9861,27 @@
     let clipFsHudTimer = null;
     let clipFsManualExit = false;
     let clipFsForced = false;
+    const isDesktopEnv = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches && !isIOSDevice;
+    const enterNativeDesktopFs = () => {
+      const target = clipArtworkWrapper || document.documentElement;
+      try {
+        if (target.requestFullscreen) {
+          const p = target.requestFullscreen();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } else if (target.webkitRequestFullscreen) {
+          target.webkitRequestFullscreen();
+        }
+      } catch (err) {}
+    };
+    const exitNativeDesktopFs = () => {
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (err) {}
+    };
 
     function setClipFsHudVisible(visible) {
       if (clipFsHud) clipFsHud.classList.toggle("is-controls-visible", visible);
@@ -15633,9 +15654,22 @@
           clipFsForced = false;
           clipFsManualExit = mobileLandscapeQuery.matches;
           syncVideoLandscapeFullscreen(false);
-          try { screen.orientation?.lock?.("portrait")?.catch(() => {}); } catch (err) {}
+          exitNativeDesktopFs();
+          if (!isDesktopEnv()) {
+            try { screen.orientation?.lock?.("portrait")?.catch(() => {}); } catch (err) {}
+          }
         });
       }
+      const onDesktopFullscreenChange = () => {
+        if (!isDesktopEnv()) return;
+        const inNativeFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!inNativeFs && clipFsForced) {
+          clipFsForced = false;
+          syncVideoLandscapeFullscreen(false);
+        }
+      };
+      document.addEventListener("fullscreenchange", onDesktopFullscreenChange);
+      document.addEventListener("webkitfullscreenchange", onDesktopFullscreenChange);
       if (clipArtworkWrapper) {
         let lastVideoTapTs = 0;
         let singleTapTimer = null;
@@ -15722,7 +15756,11 @@
         clipFsManualExit = false;
         clipFsForced = true;
         syncVideoLandscapeFullscreen(false);
-        try { screen.orientation?.lock?.("landscape")?.catch(() => {}); } catch (err) {}
+        if (isDesktopEnv()) {
+          enterNativeDesktopFs();
+        } else {
+          try { screen.orientation?.lock?.("landscape")?.catch(() => {}); } catch (err) {}
+        }
       });
     }
 
