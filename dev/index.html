@@ -10359,7 +10359,8 @@
 
     function buildProgramCardsHtml(programs, selectedId = null) {
       return programs.map((p, idx) => {
-        const st = EMISSORA_INFO[p.emissora]?.station || "catradio";
+        const em = getProgramEmissoraOverride(p.id, p.titol) || p.emissora;
+        const st = EMISSORA_INFO[em]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
         const isSel = selectedId && selectedId === String(p.id);
         const isFav = isProgramFavorite(p.id);
@@ -10378,6 +10379,19 @@
       PUC_ICAT: new Set(["861", "543", "1797", "1677", "1818"]),
       PUC_CM: new Set(["1683"])
     };
+
+    const PROGRAM_EMISSORA_OVERRIDES = {
+      "2165": "PUC_CI" // El radar -> 3CatInfo (taronja)
+    };
+    function getProgramEmissoraOverride(id, title = "") {
+      if (id !== undefined && id !== null && PROGRAM_EMISSORA_OVERRIDES[String(id)]) {
+        return PROGRAM_EMISSORA_OVERRIDES[String(id)];
+      }
+      if (String(title || "").trim().toLowerCase() === "el radar") {
+        return "PUC_CI";
+      }
+      return null;
+    }
 
     const FAV_PROGRAMS_KEY = "catradio_fav_programs_v1";
     let favProgramsList = (() => {
@@ -10888,7 +10902,8 @@
       const forceStationHomeAccent = !searchState.open && homeStation !== "PUC_CR";
       return items.map((it, i) => {
         const idx = append ? listSource.length - items.length + i : i;
-        const em = forceStationHomeAccent ? homeStation : (it.emissora || tallsState.emissora || "PUC_CR");
+        const progOverrideEm = getProgramEmissoraOverride(it.programaId || searchState.selectedProgram?.id, it.programa || searchState.selectedProgram?.titol);
+        const em = progOverrideEm || (forceStationHomeAccent ? homeStation : (it.emissora || tallsState.emissora || "PUC_CR"));
         const st = EMISSORA_INFO[em]?.station || "catradio";
         const accent = forceStationHomeAccent
           ? (HOME_STATION_THEMES[homeStation]?.itemAccent || STREAMS[st]?.accent || "#ffd100")
@@ -14021,7 +14036,8 @@
         if (!searchState.selectedProgram) {
           captureBackPreviewSnapshot();
         }
-        searchState.selectedProgram = program;
+        const overrideEm = getProgramEmissoraOverride(program.id, program.titol);
+        searchState.selectedProgram = overrideEm ? Object.assign({}, program, { emissora: overrideEm }) : program;
         if (filterOverride) {
           searchState.programFilter = filterOverride;
         } else if (switchingProgram) {
@@ -14058,7 +14074,11 @@
         if (!searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
         if (searchState.browseMode === "graella" || searchState.browseMode === "live" || searchState.browseMode === "downloads") return;
         const items = Array.isArray(data?.items) ? data.items : [];
-        if (data?.emissora && searchState.selectedProgram) {
+        const overrideEm = getProgramEmissoraOverride(program.id, program.titol);
+        if (overrideEm && searchState.selectedProgram) {
+          searchState.selectedProgram.emissora = overrideEm;
+          updateProgramFilterChips();
+        } else if (data?.emissora && searchState.selectedProgram) {
           searchState.selectedProgram.emissora = data.emissora;
           updateProgramFilterChips();
         }
@@ -15644,6 +15664,8 @@
         ? forcedStartSec
         : ((savedProg && !savedProg.done && savedProg.t >= 5) ? savedProg.t : null);
 
+      const clipEmOverride = getProgramEmissoraOverride(item?.programaId, item?.programa);
+      if (clipEmOverride) emissora = clipEmOverride;
       const info = EMISSORA_INFO[emissora] || EMISSORA_INFO.PUC_CR;
       const accent = STREAMS[info.station].accent;
       const isVideo = !!item.isVideo;
