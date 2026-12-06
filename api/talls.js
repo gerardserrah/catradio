@@ -58,20 +58,19 @@ function pickSquareCover(images, highRes = false) {
   const list = Array.isArray(images) ? images : [];
   // IMG_PODCAST és la portada 1:1 neta (sense el logo de CatRàdio a la cantonada)
   const podcastImg = list.find((i) => String(i.rel_name || "").toLowerCase() === "img_podcast");
-  if (podcastImg?.text) return highRes ? podcastImg.text : resizeCcmaImg(podcastImg.text, "300x300");
+  if (podcastImg?.text) return highRes ? podcastImg.text : resizeCcmaImg(podcastImg.text, "600x600");
   const noLogo = (i) => !/logo/i.test(i.titol || "") && !/logo/i.test(i.alt || "") && String(i.rel_name || "").toLowerCase() !== "img_logo";
   const isSq = (i) => /^(\d+)x\1$/.test(i.mida || "");
   const progList = list.filter((i) => !i.tipologia || i.tipologia === "WCR_PROGRAMA");
   const pick = (arr) =>
-    (highRes ? arr.find((i) => i.mida === "1400x1400" && noLogo(i)) : null) ||
-    arr.find((i) => i.mida === "300x300" && noLogo(i)) ||
     arr.find((i) => i.mida === "1400x1400" && noLogo(i)) ||
+    arr.find((i) => i.mida === "300x300" && noLogo(i)) ||
     arr.find((i) => isSq(i) && noLogo(i)) ||
     arr.find((i) => i.mida === "300x300") ||
     arr.find((i) => isSq(i));
   const chosen = pick(progList) || pick(list);
   if (!chosen?.text) return null;
-  return (!highRes && chosen.mida === "1400x1400") ? resizeCcmaImg(chosen.text, "300x300") : chosen.text;
+  return (!highRes && chosen.mida === "1400x1400") ? resizeCcmaImg(chosen.text, "600x600") : chosen.text;
 }
 
 function detectItemEmissora(x, fallbackEmissora = "PUC_CR") {
@@ -418,7 +417,7 @@ async function fetchProgramHero(id, slugHint = null) {
     if (!slug) {
       const r = await fetch(`https://api.3cat.cat/programesradio?id=${encodeURIComponent(key)}`, {
         headers: FETCH_HEADERS,
-        signal: AbortSignal.timeout(2200)
+        signal: AbortSignal.timeout(2000)
       });
       const j = await r.json();
       const prog = j?.resposta?.items?.lletra?.[0]?.item?.[0];
@@ -441,7 +440,7 @@ async function fetchProgramHero(id, slugHint = null) {
       try {
         const html = await fetch(`https://www.3cat.cat/3cat/${encodeURIComponent(slug)}/`, {
           headers: FETCH_HEADERS,
-          signal: AbortSignal.timeout(3200)
+          signal: AbortSignal.timeout(2500)
         }).then((res) => (res.ok ? res.text() : ""));
         if (html) {
           const nextMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
@@ -486,7 +485,7 @@ async function handleProgramHero(req, res) {
   const hero = await fetchProgramHero(id, slugHint);
   res.setHeader("Access-Control-Allow-Origin", "*");
   const hasAny = !!(hero && (hero.logo || hero.banner || hero.poster || hero.podcast));
-  res.setHeader("Cache-Control", hasAny ? "s-maxage=3600, stale-while-revalidate=86400" : "no-store");
+  res.setHeader("Cache-Control", hasAny ? "s-maxage=86400, stale-while-revalidate=604800" : "no-store");
   return res.status(200).json({ id, hero });
 }
 
@@ -510,8 +509,8 @@ async function handleProgramAudios(req, res) {
     }
   }
 
-  const probe = (url) =>
-    fetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(6500) })
+  const probe = (url, timeoutMs = 3500) =>
+    fetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(timeoutMs) })
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
   const toTs = (rawItem) => {
@@ -538,9 +537,9 @@ async function handleProgramAudios(req, res) {
     const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=12&pagina=1`;
 
     [sencersData, momentsData, videosData] = await Promise.all([
-      probe(sencersUrl),
-      probe(momentsProbeUrl),
-      probe(videosUrl)
+      probe(sencersUrl, 3800),
+      probe(momentsProbeUrl, 2600),
+      probe(videosUrl, 2600)
     ]);
 
     const hasSencers = (sencersData?.resposta?.paginacio?.total_items || 0) > 0;
@@ -660,7 +659,7 @@ async function handleProgramAudios(req, res) {
   }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", items.length > 0 ? "s-maxage=300, stale-while-revalidate=3600" : "no-store");
+  res.setHeader("Cache-Control", items.length > 0 ? "s-maxage=600, stale-while-revalidate=86400" : "no-store");
   return res.status(200).json(payload);
 }
 

@@ -119,7 +119,7 @@ function recordSong(item, programTitle) {
     icatSongHistory.push({
       ...item,
       startMs: itemStart,
-      endMs: item.endMs || (item.endTime ? Date.parse(item.endTime) : (itemStart ? itemStart + 180000 : null))
+      endMs: item.endMs || (item.endTime ? Date.parse(item.endTime) : null)
     });
     icatSongHistory.sort((a, b) => (a.startMs || 0) - (b.startMs || 0));
     if (icatSongHistory.length > 80) icatSongHistory.shift();
@@ -630,6 +630,8 @@ export default async function handler(req, res) {
     "els matiners": "Xavi Canalias",
     "la renaixença": "Peyu",
     "la solució": "Elisenda Carod",
+    "catalunya migdia (cap de setmana)": "Eva Compta i Sergi Camps",
+    "catalunya migdia cap de setmana": "Eva Compta i Sergi Camps",
     "catalunya migdia": "Òscar Fernández",
     "la tarda de catalunya ràdio": "Francesc Garriga",
     "que no surti d'aquí": "Roger Carandell, Juliana Canet i Marta Montaner",

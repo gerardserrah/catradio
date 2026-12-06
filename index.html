@@ -2107,11 +2107,14 @@
     }
 
     .talls-header.is-program-header .talls-header-inner {
-      justify-content: flex-start !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
     }
 
     .talls-header.is-program-header .talls-logo-wrap,
-    .talls-header.is-program-header .talls-header-actions {
+    .talls-header.is-program-header .talls-header-actions,
+    .talls-header.is-program-header .talls-search-bar {
       display: none !important;
     }
 
@@ -2142,6 +2145,46 @@
 
     .talls-header.is-program-header .program-header-back {
       display: inline-flex;
+    }
+
+    .program-header-fav {
+      display: none;
+      width: 36px;
+      height: 36px;
+      margin-left: auto;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 12, 12, 0.52);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      color: #ffffff;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      z-index: 3;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .program-header-fav:active {
+      transform: scale(0.88);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .talls-header.is-program-header .program-header-fav {
+      display: inline-flex;
+    }
+
+    .program-header-fav.is-fav {
+      border-color: color-mix(in srgb, var(--fav-accent, #ffd100) 48%, rgba(255, 255, 255, 0.18));
+      background: color-mix(in srgb, var(--fav-accent, #ffd100) 18%, rgba(12, 12, 12, 0.62));
+      color: var(--fav-accent, #ffd100);
+      transform: scale(1.06);
+    }
+
+    .program-header-fav.is-fav svg {
+      fill: currentColor;
     }
 
     .program-sticky-brand {
@@ -2556,6 +2599,115 @@
       display: block;
     }
 
+    .program-card-fav-badge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      z-index: 3;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(10, 10, 10, 0.56);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffd100;
+      pointer-events: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .program-card-fav-badge svg {
+      width: 11px;
+      height: 11px;
+      fill: currentColor;
+    }
+
+    .programs-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .programs-head-row .talls-subhead {
+      margin-bottom: 0;
+    }
+
+    .programs-reorder-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.86);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+    }
+
+    .programs-reorder-btn:active {
+      transform: scale(0.95);
+    }
+
+    .programs-reorder-btn.is-active {
+      background: #ffd100;
+      border-color: #ffd100;
+      color: #111;
+    }
+
+    .programs-reorder-hint {
+      margin: -4px 0 10px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.62);
+    }
+
+    @keyframes favCardWiggle {
+      from { transform: rotate(-1.1deg) scale(0.985); }
+      to { transform: rotate(1.1deg) scale(0.985); }
+    }
+
+    .programs-grid.is-reordering-favs .program-card:not(.is-fav) {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .programs-grid.is-reordering-favs .program-card.is-fav {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      animation: favCardWiggle 0.34s ease-in-out infinite alternate;
+    }
+
+    .programs-grid.is-reordering-favs .program-card.is-fav:nth-child(even) {
+      animation-delay: -0.17s;
+    }
+
+    .programs-grid.is-reordering-favs .program-card.is-fav.is-dragging-fav {
+      animation: none;
+      cursor: grabbing;
+      z-index: 20;
+      position: relative;
+      transform: translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) scale(1.06);
+      transition: none;
+      opacity: 1;
+    }
+
+    .programs-grid.is-reordering-favs .program-card.is-fav.is-dragging-fav .program-card-art {
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.68);
+    }
+
     .program-card-art.has-title-overlay::before {
       content: "";
       position: absolute;
@@ -2640,7 +2792,8 @@
         padding: max(calc(env(safe-area-inset-top, 0px) + 12px), 14px) max(env(safe-area-inset-right, 0px), 22px) 0 max(calc(env(safe-area-inset-left, 0px) + 14px), 18px) !important;
       }
 
-      .talls-page.is-program-view .talls-header.is-program-header .program-header-back {
+      .talls-page.is-program-view .talls-header.is-program-header .program-header-back,
+      .talls-page.is-program-view .talls-header.is-program-header .program-header-fav {
         pointer-events: auto;
       }
 
@@ -2648,24 +2801,30 @@
         display: none !important;
       }
 
+      .talls-page.is-program-view {
+        overflow: hidden !important;
+      }
+
       .talls-page.is-program-view .talls-inner {
         max-width: 100%;
-        min-height: 100dvh;
-        display: grid;
-        grid-template-columns: clamp(300px, 46vw, 520px) minmax(0, 1fr);
-        column-gap: clamp(18px, 2.6vw, 32px);
-        align-items: start;
-        padding: 0 max(env(safe-area-inset-right, 0px), 24px) calc(env(safe-area-inset-bottom, 0px) + 128px) 0;
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        display: block;
+        padding: 0 max(env(safe-area-inset-right, 0px), 24px) calc(env(safe-area-inset-bottom, 0px) + 128px) calc(clamp(300px, 46vw, 520px) + clamp(18px, 2.6vw, 32px));
       }
 
       .talls-page.is-program-view .program-hero {
         --hero-left: env(safe-area-inset-left, 0px);
-        grid-column: 1;
-        grid-row: 1 / span 12;
-        position: sticky;
+        position: fixed;
         top: 0;
+        left: 0;
+        width: clamp(300px, 46vw, 520px);
+        z-index: 1;
         margin: 0 !important;
-        height: 100dvh;
+        height: 100%;
         max-height: none;
         min-height: 0;
         border-radius: 0 !important;
@@ -2946,8 +3105,8 @@
       display: flex;
       align-items: center;
       gap: 11px;
-      padding: 8px 11px 8px 9px;
-      border-radius: 14px;
+      padding: 8px 16px 8px 14px;
+      border-radius: 999px;
       background: rgba(255, 255, 255, 0.045);
       border: 1px solid rgba(255, 255, 255, 0.06);
       color: inherit;
@@ -2986,12 +3145,35 @@
     }
 
     .top-audio-thumb {
+      position: relative;
       width: 78px;
       height: 44px;
       border-radius: 8px;
-      object-fit: cover;
+      overflow: hidden;
       flex-shrink: 0;
       background: #161616;
+    }
+
+    .top-audio-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .top-audio-dur {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 9px;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
     }
 
     .top-audio-meta {
@@ -3017,6 +3199,11 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .top-audio-prog {
+      color: #ffd100;
+      font-family: var(--font-bold);
     }
 
     .sons-track {
@@ -3148,6 +3335,50 @@
 
     .tall-item:active { opacity: 0.6; }
 
+    @keyframes tallSkelPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.85; }
+    }
+
+    .tall-skeleton {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid #1d1d1d;
+      pointer-events: none;
+    }
+
+    .tall-skeleton-thumb {
+      width: 112px;
+      height: 63px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+      animation: tallSkelPulse 1.2s ease-in-out infinite;
+    }
+
+    .tall-skeleton-lines {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .tall-skeleton-line {
+      height: 12px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      animation: tallSkelPulse 1.2s ease-in-out infinite;
+    }
+
+    .tall-skeleton-line.is-short {
+      width: 45%;
+      height: 10px;
+      background: rgba(255, 255, 255, 0.055);
+    }
+
     .tall-thumb {
       position: relative;
       flex-shrink: 0;
@@ -3223,16 +3454,28 @@
       font-size: 11.5px;
       color: #8b929c;
       margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .tall-item.is-current .tall-title { color: var(--item-accent, #ffd100); }
+    .tall-prog-inline {
+      font-family: var(--font-bold);
+      color: var(--item-accent, #ffd100);
+    }
 
-    .tall-item.is-current .tall-thumb::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border: 2px solid var(--item-accent, #ffd100);
-      border-radius: 10px;
+    .tall-item.is-current {
+      padding: 10px;
+      margin: 2px -4px;
+      width: calc(100% + 8px);
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--item-accent, #ffd100) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--item-accent, #ffd100) 32%, transparent);
+    }
+
+    .dl-swipe-fg .tall-item.is-current {
+      margin: 0;
+      width: 100%;
     }
 
     .talls-status {
@@ -3733,8 +3976,8 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 10px 12px;
-      border-radius: 16px;
+      padding: 10px 18px;
+      border-radius: 999px;
       background: rgba(255, 255, 255, 0.045);
       border: 1px solid rgba(255, 255, 255, 0.06);
       text-align: left;
@@ -3878,7 +4121,7 @@
       position: absolute;
       top: calc(100% + 8px);
       left: 50%;
-      transform: translateX(-50%) translateY(-4px) scale(0.96);
+      transform: translateX(-50%) scale(0.98);
       min-width: 170px;
       padding: 6px;
       border-radius: 16px;
@@ -3891,13 +4134,15 @@
       flex-direction: column;
       gap: 2px;
       opacity: 0;
+      filter: blur(8px);
       pointer-events: none;
-      transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.22s ease, filter 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .icat-music-menu.is-open {
       opacity: 1;
-      transform: translateX(-50%) translateY(0) scale(1);
+      filter: blur(0px);
+      transform: translateX(-50%) scale(1);
       pointer-events: auto;
     }
 
@@ -3928,8 +4173,35 @@
     }
 
     .graella-slot.is-live {
-      background: rgba(255, 255, 255, 0.09);
-      border-color: color-mix(in srgb, var(--slot-accent, var(--home-accent, #ffd100)) 55%, transparent);
+      background: var(--slot-accent, var(--home-accent, #ffd100));
+      border-radius: 999px;
+      padding: 10px 18px;
+      border: none;
+      outline: none;
+      color: #111111;
+    }
+
+    .graella-slot.is-live .graella-time-start,
+    .graella-slot.is-live .graella-title,
+    .graella-slot.is-live .graella-live-pill {
+      color: #111111;
+    }
+
+    .graella-slot.is-live .graella-time-end,
+    .graella-slot.is-live .graella-host {
+      color: rgba(17, 17, 17, 0.72);
+    }
+
+    .graella-slot.is-live.is-light-text,
+    .graella-slot.is-live.is-light-text .graella-time-start,
+    .graella-slot.is-live.is-light-text .graella-title,
+    .graella-slot.is-live.is-light-text .graella-live-pill {
+      color: #ffffff;
+    }
+
+    .graella-slot.is-live.is-light-text .graella-time-end,
+    .graella-slot.is-live.is-light-text .graella-host {
+      color: rgba(255, 255, 255, 0.84);
     }
 
     .graella-time {
@@ -4206,6 +4478,24 @@
       min-width: 0;
     }
 
+    .tall-item-row.is-current {
+      padding: 10px;
+      margin: 2px -4px;
+      width: calc(100% + 8px);
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--item-accent, #ffd100) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--item-accent, #ffd100) 32%, transparent);
+    }
+
+    .tall-item-row.is-current .tall-item {
+      padding: 2px 0;
+      margin: 0;
+      width: auto;
+      border-radius: 0;
+      background: none;
+      border: none;
+    }
+
     .dl-modal-danger {
       height: 44px;
       border-radius: 12px;
@@ -4340,9 +4630,9 @@
       left: 0;
       right: 0;
       bottom: 0;
-      height: 3px;
-      background: rgba(0, 0, 0, 0.55);
-      z-index: 3;
+      height: 3.5px;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 4;
       pointer-events: none;
     }
 
@@ -5395,6 +5685,11 @@
           <img id="programStickyLogo" alt="" style="display:none;" />
           <span id="programStickyTitle" style="display:none;"></span>
         </div>
+        <button type="button" class="program-header-fav" id="programHeaderFav" aria-label="Afegeix als favorits" aria-pressed="false" title="Favorit">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
+        </button>
         <div class="talls-logo-wrap" id="tallsLogoWrap">
           <img class="talls-logo" id="tallsLogoImg" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
         </div>
@@ -5435,7 +5730,7 @@
       </div>
     </header>
     <div class="talls-back-preview" id="tallsBackPreview" aria-hidden="true"></div>
-    <div class="talls-inner">
+    <div class="talls-inner" id="tallsInner">
       <button type="button" class="browse-back-btn" id="browseBackBtn" style="display:none;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="15 18 9 12 15 6"></polyline>
@@ -5443,7 +5738,11 @@
         <span id="browseBackLabel">Enrere</span>
       </button>
       <div class="programs-section" id="programsSection" style="display:none;">
-        <h3 class="talls-subhead" id="programsHeading">Programes suggerits</h3>
+        <div class="programs-head-row">
+          <h3 class="talls-subhead" id="programsHeading">Programes suggerits</h3>
+          <button type="button" class="programs-reorder-btn" id="programsReorderBtn" style="display:none;">Ordena</button>
+        </div>
+        <div class="programs-reorder-hint" id="programsReorderHint" style="display:none;">Arrossega els programes preferits per ordenar-los</div>
         <div class="programs-grid" id="programsGrid"></div>
       </div>
       <div class="sons-section" id="sonsSection" style="display:none;">
@@ -5971,6 +6270,12 @@
         accent: "#FFD100",
         ambient: "rgba(255, 209, 0, 0.18)",
         calibrationOffsetSec: 1.0,
+        territorialCalibrationOffsets: {
+          barcelona: 1.0,
+          girona: 1.5,
+          lleida: 2.0,
+          tarragona: 3.0
+        },
         urls: {
           barcelona: "https://directes-radio-int.3catdirectes.cat/live-content/catalunya-radio-hls/master.m3u8",
           girona: "https://directes-radio-int.3catdirectes.cat/live-content/catradio-girona-hls/master.m3u8",
@@ -6104,7 +6409,14 @@
     // Sincronització atòmica amb el PROGRAM-DATE-TIME del servidor de CatRàdio
     const LIVE_EDGE_CUSHION_SECONDS = 24; // Coixí de seguretat (4 segments HLS de 6s) per evitar micro-talls al directe
     function getAudioCalibrationOffsetSec(station = currentStation) {
-      return STREAMS[station]?.calibrationOffsetSec ?? 1.0;
+      const st = STREAMS[station];
+      if (st?.territorialCalibrationOffsets && territorialSelect) {
+        const terr = territorialSelect.value || "barcelona";
+        if (typeof st.territorialCalibrationOffsets[terr] === "number") {
+          return st.territorialCalibrationOffsets[terr];
+        }
+      }
+      return st?.calibrationOffsetSec ?? 1.0;
     }
     let liveStreamLatencySeconds = 5.5; // Latència dinàmica del servidor HLS mesurada passivament
     let lastManifestPdtMs = null;
@@ -6422,7 +6734,7 @@
       if (!songObj || !isLegitimateIcatSong(songObj, allChannelsData?.icat?.programTitle)) return;
       const sTitle = songObj.title.trim().toLowerCase();
       const sStart = songObj.startMs || (songObj.startTime ? Date.parse(songObj.startTime) : null);
-      const sEnd = songObj.endMs || (songObj.endTime ? Date.parse(songObj.endTime) : (sStart ? sStart + 180000 : null));
+      const sEnd = songObj.endMs || (songObj.endTime ? Date.parse(songObj.endTime) : null);
       const normalized = {
         ...songObj,
         startMs: isNaN(sStart) ? null : sStart,
@@ -6925,20 +7237,26 @@
       const isIcat = currentStation === "icat";
       const currentProgramName = liveChannelData.programTitle || liveChannelData.title || st.name;
 
-      // Determinació exacta de la cançó segons l'instant d'emissió (directe o timeshift)
+      // Determinació exacta de la cançó segons l'instant d'emissió (sense inventar durades)
       let songForEmission = null;
       if (isIcat) {
-        const isSongActiveAt = (s, ts, marginMs = 6000) => {
+        const isSongActiveAt = (s, ts, marginMs = 1500) => {
           if (!s || !isLegitimateIcatSong(s, currentProgramName)) return false;
           const start = s.startMs || (s.startTime ? Date.parse(s.startTime) : null);
-          const end = s.endMs || (s.endTime ? Date.parse(s.endTime) : (start ? start + 210000 : null));
-          if (!start || !end) return !isHistorical;
-          return ts >= (start - marginMs) && ts <= (end + marginMs);
+          const end = s.endMs || (s.endTime ? Date.parse(s.endTime) : null);
+          if (!start || !end || isNaN(start) || isNaN(end) || end <= start) {
+            return !isHistorical && s === liveChannelData.song;
+          }
+          return ts >= (start - marginMs) && ts < (end + marginMs);
         };
-        if (!isHistorical && liveChannelData.song && isSongActiveAt(liveChannelData.song, emissionTimestampMs, 8000)) {
+        if (!isHistorical && liveChannelData.song && isSongActiveAt(liveChannelData.song, emissionTimestampMs, 3000)) {
           songForEmission = liveChannelData.song;
-        } else if (Array.isArray(icatSongHistory) && icatSongHistory.length > 0) {
-          const match = icatSongHistory.find((s) => isSongActiveAt(s, emissionTimestampMs, 5000));
+        } else {
+          const candidates = [
+            ...(Array.isArray(liveChannelData.songs) ? liveChannelData.songs : []),
+            ...(Array.isArray(icatSongHistory) ? icatSongHistory : [])
+          ];
+          const match = candidates.find((s) => isSongActiveAt(s, emissionTimestampMs, 1500));
           if (match) songForEmission = match;
         }
       }
@@ -8823,7 +9141,10 @@
     const browseBackLabel = document.getElementById("browseBackLabel");
     const programsSection = document.getElementById("programsSection");
     const programsHeading = document.getElementById("programsHeading");
+    const programsReorderBtn = document.getElementById("programsReorderBtn");
+    const programsReorderHint = document.getElementById("programsReorderHint");
     const programsGrid = document.getElementById("programsGrid");
+    const programHeaderFav = document.getElementById("programHeaderFav");
     const homeProgramsSection = document.getElementById("homeProgramsSection");
     const homeProgramsTrack = document.getElementById("homeProgramsTrack");
     const openAllProgramsBtn = document.getElementById("openAllProgramsBtn");
@@ -8941,7 +9262,7 @@
       return `${d.getDate()} ${MESOS_CA[d.getMonth()]} ${d.getFullYear()}`.toUpperCase();
     }
 
-    function formatTallDate(iso) {
+    function formatTallDate(iso, includeTime = true, todayTimeOnly = false) {
       if (!iso) return "";
       const d = new Date(iso);
       if (isNaN(d.getTime())) return "";
@@ -8949,8 +9270,8 @@
       const dayStart = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
       const diffDays = Math.round((dayStart(now) - dayStart(d)) / 86400000);
       const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-      if (diffDays === 0) return `Avui, ${hm}`;
-      if (diffDays === 1) return `Ahir, ${hm}`;
+      if (diffDays === 0) return includeTime ? (todayTimeOnly ? hm : `Avui, ${hm}`) : "Avui";
+      if (diffDays === 1) return includeTime ? `Ahir, ${hm}` : "Ahir";
       const dm = d.toLocaleDateString("ca-ES", { day: "numeric", month: "short" });
       return d.getFullYear() !== now.getFullYear() ? `${dm} ${d.getFullYear()}` : dm;
     }
@@ -8972,7 +9293,10 @@
 
     function markCurrentTall() {
       tallsList.querySelectorAll(".tall-item").forEach((el) => {
-        el.classList.toggle("is-current", !!currentClip && String(currentClip.id) === el.dataset.id);
+        const isCurr = !!currentClip && String(currentClip.id) === el.dataset.id;
+        el.classList.toggle("is-current", isCurr);
+        const row = el.closest(".tall-item-row");
+        if (row) row.classList.toggle("is-current", isCurr);
       });
       if (sonsTrack) {
         sonsTrack.querySelectorAll(".son-card").forEach((el) => {
@@ -9003,13 +9327,17 @@
           const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
           const accent = STREAMS[st]?.accent || "#ffd100";
           const thumb = it.miniatura || it.imatge || it.quadrada || "/catradio_player.jpg";
-          const prog = it.programa ? `${it.programa}${it.durada ? " · " + formatClipTime(it.durada) : ""}` : (it.durada ? formatClipTime(it.durada) : "");
+          const dateStr = it.data ? formatTallDate(it.data, false) : "";
+          const progHtml = it.programa ? `<span class="top-audio-prog">${escapeHtml(it.programa)}</span>` : "";
+          const dateHtml = dateStr ? `${progHtml ? " · " : ""}${escapeHtml(dateStr)}` : "";
+          const subHtml = (progHtml || dateHtml) ? `<div class="top-audio-sub">${progHtml}${dateHtml}</div>` : "";
+          const durHtml = it.durada ? `<span class="top-audio-dur">${formatClipTime(it.durada)}</span>` : "";
           return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
             <span class="top-audio-rank">${idx + 1}</span>
-            <img class="top-audio-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />
+            <div class="top-audio-thumb"><img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />${durHtml}</div>
             <div class="top-audio-meta">
               <div class="top-audio-title">${escapeHtml(it.titol)}</div>
-              ${prog ? `<div class="top-audio-sub">${escapeHtml(prog)}</div>` : ""}
+              ${subHtml}
             </div>
           </button>`;
         }).join("");
@@ -9102,9 +9430,13 @@
         const st = EMISSORA_INFO[p.emissora]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
         const isSel = selectedId && selectedId === String(p.id);
+        const isFav = isProgramFavorite(p.id);
+        const favBadgeHtml = isFav
+          ? `<span class="program-card-fav-badge" aria-label="Programa favorit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></span>`
+          : "";
         const showTitleOverlay = Boolean(p.titleOverlay || (p.emissora === "PUC_ICAT" && String(p.id) !== "1997"));
-        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent};--stagger-i:${idx}" aria-label="${escapeHtml(p.titol)}" title="${escapeHtml(p.titol)}">
-          <div class="program-card-art${showTitleOverlay ? " has-title-overlay" : ""}"><img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" decoding="async" />${showTitleOverlay ? `<span class="program-card-title-overlay">${escapeHtml(p.titol)}</span>` : ""}</div>
+        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}${isFav ? " is-fav" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent};--stagger-i:${idx}" aria-label="${escapeHtml(p.titol)}" title="${escapeHtml(p.titol)}">
+          <div class="program-card-art${showTitleOverlay ? " has-title-overlay" : ""}">${favBadgeHtml}<img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" decoding="async" />${showTitleOverlay ? `<span class="program-card-title-overlay">${escapeHtml(p.titol)}</span>` : ""}</div>
         </button>`;
       }).join("");
     }
@@ -9115,18 +9447,161 @@
       PUC_CM: new Set(["1683"])
     };
 
+    const FAV_PROGRAMS_KEY = "catradio_fav_programs_v1";
+    let favProgramsList = (() => {
+      try {
+        const raw = localStorage.getItem(FAV_PROGRAMS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter((p) => p && p.id && p.imatge) : [];
+      } catch (e) {
+        return [];
+      }
+    })();
+
+    function saveFavPrograms() {
+      try { localStorage.setItem(FAV_PROGRAMS_KEY, JSON.stringify(favProgramsList)); } catch (e) {}
+    }
+
+    function isProgramFavorite(id) {
+      if (!id) return false;
+      const pid = String(id);
+      return favProgramsList.some((p) => String(p.id) === pid);
+    }
+
+    function updateProgramFavButton(prog) {
+      if (!programHeaderFav) return;
+      if (!prog?.id) {
+        programHeaderFav.classList.remove("is-fav");
+        programHeaderFav.setAttribute("aria-pressed", "false");
+        return;
+      }
+      const isFav = isProgramFavorite(prog.id);
+      const st = EMISSORA_INFO[prog.emissora]?.station || "catradio";
+      const accent = STREAMS[st]?.accent || "#ffd100";
+      programHeaderFav.style.setProperty("--fav-accent", accent);
+      programHeaderFav.classList.toggle("is-fav", isFav);
+      programHeaderFav.setAttribute("aria-pressed", isFav ? "true" : "false");
+      programHeaderFav.setAttribute("aria-label", isFav ? "Treu dels favorits" : "Afegeix als favorits");
+    }
+
+    function sortProgramsWithFavoritesFirst(list, includeMissingFavs = false) {
+      const favIds = new Set(favProgramsList.map((f) => String(f.id)));
+      if (!favIds.size) return list;
+      const baseMap = new Map(list.map((p) => [String(p.id), p]));
+      const favItems = [];
+      for (const f of favProgramsList) {
+        const pid = String(f.id);
+        if (baseMap.has(pid)) {
+          favItems.push(baseMap.get(pid));
+        } else if (includeMissingFavs) {
+          favItems.push(f);
+        }
+      }
+      const rest = list.filter((p) => !favIds.has(String(p.id)));
+      return favItems.concat(rest);
+    }
+
     function getVisibleHomePrograms() {
-      if (homeStation === "PUC_CR") return suggestedProgramsState.items;
+      if (homeStation === "PUC_CR") return sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true);
       if (homeStation === "PUC_CI") {
         const order = ["2165", "1739", "1682", "1742", "1748", "892", "997", "1117", "836", "1944"];
-        return order
+        const list = order
           .map((id) => suggestedProgramsState.items.find((p) => String(p.id) === id))
           .filter(Boolean);
+        return sortProgramsWithFavoritesFirst(list, false);
       }
       const related = STATION_RELATED_PROGRAM_IDS[homeStation];
-      return suggestedProgramsState.items.filter((p) =>
+      const list = suggestedProgramsState.items.filter((p) =>
         p.emissora === homeStation || (related && related.has(String(p.id)))
       );
+      return sortProgramsWithFavoritesFirst(list, false);
+    }
+
+    function toggleProgramFavorite(prog) {
+      if (!prog?.id) return;
+      const pid = String(prog.id);
+      const idx = favProgramsList.findIndex((p) => String(p.id) === pid);
+      if (idx >= 0) {
+        favProgramsList.splice(idx, 1);
+      } else {
+        const hero = programHeroCache.get(pid) || searchState.programHero;
+        const catalogMatch = suggestedProgramsState.items.find((p) => String(p.id) === pid);
+        const imatge = catalogMatch?.imatge || hero?.podcast || prog.imatge || "/catradio_player.jpg";
+        favProgramsList.unshift({
+          id: pid,
+          titol: prog.titol || catalogMatch?.titol || "Programa",
+          nombonic: prog.nombonic || catalogMatch?.nombonic || hero?.nombonic || null,
+          emissora: prog.emissora || catalogMatch?.emissora || "PUC_CR",
+          imatge,
+          ...(catalogMatch?.titleOverlay ? { titleOverlay: true } : {})
+        });
+      }
+      saveFavPrograms();
+      updateProgramFavButton(prog);
+      renderHomeProgramsStrip();
+      if (!hasSearchQueryOrProgram() && (searchState.browseMode === "all-programs" || searchState.open)) {
+        renderProgramsCards(
+          searchState.browseMode === "all-programs"
+            ? getVisibleHomePrograms()
+            : sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true),
+          false
+        );
+      }
+      updateProgramsReorderUi();
+    }
+
+    let favReorderMode = false;
+    let suppressNextProgramClick = false;
+
+    function canReorderFavoritesHere() {
+      return favProgramsList.length >= 2 && !hasSearchQueryOrProgram() && (searchState.browseMode === "all-programs" || searchState.open);
+    }
+
+    function updateProgramsReorderUi() {
+      const canReorder = canReorderFavoritesHere();
+      if (!canReorder && favReorderMode) favReorderMode = false;
+      if (programsReorderBtn) {
+        programsReorderBtn.style.display = canReorder ? "inline-flex" : "none";
+        programsReorderBtn.classList.toggle("is-active", favReorderMode);
+        programsReorderBtn.textContent = favReorderMode ? "Fet" : "Ordena";
+      }
+      if (programsReorderHint) {
+        programsReorderHint.style.display = (canReorder && favReorderMode) ? "block" : "none";
+      }
+      if (programsGrid) {
+        programsGrid.classList.toggle("is-reordering-favs", canReorder && favReorderMode);
+      }
+    }
+
+    function moveFavoriteProgram(fromId, toId) {
+      const fid = String(fromId);
+      const tid = String(toId);
+      if (!fid || !tid || fid === tid) return false;
+      const fromIdx = favProgramsList.findIndex((p) => String(p.id) === fid);
+      const toIdx = favProgramsList.findIndex((p) => String(p.id) === tid);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return false;
+      const [moved] = favProgramsList.splice(fromIdx, 1);
+      favProgramsList.splice(toIdx, 0, moved);
+      saveFavPrograms();
+      renderHomeProgramsStrip();
+      return true;
+    }
+
+    if (programsReorderBtn) {
+      programsReorderBtn.addEventListener("click", () => {
+        if (!canReorderFavoritesHere()) return;
+        favReorderMode = !favReorderMode;
+        updateProgramsReorderUi();
+      });
+    }
+
+    if (programHeaderFav) {
+      programHeaderFav.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (searchState.selectedProgram) {
+          toggleProgramFavorite(searchState.selectedProgram);
+        }
+      });
     }
 
     function renderHomeProgramsStrip() {
@@ -9163,16 +9638,21 @@
       else programsGrid.classList.remove("is-cascading");
     }
 
+    function renderSuggestedOrAllProgramsView() {
+      if (searchState.browseMode === "all-programs") {
+        if (programsHeading) programsHeading.textContent = "Programes";
+        renderProgramsCards(getVisibleHomePrograms(), false);
+      } else if (searchState.open && !hasSearchQueryOrProgram()) {
+        if (programsHeading) programsHeading.textContent = "Programes suggerits";
+        renderProgramsCards(sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true), false);
+      }
+      updateProgramsReorderUi();
+    }
+
     async function loadSuggestedPrograms() {
       if (suggestedProgramsState.loaded || suggestedProgramsState.loading) {
         renderHomeProgramsStrip();
-        if (searchState.browseMode === "all-programs" && !searchState.open) {
-          if (programsHeading) programsHeading.textContent = "Programes";
-          renderProgramsCards(getVisibleHomePrograms(), false);
-        } else if (searchState.open && !hasSearchQueryOrProgram()) {
-          if (programsHeading) programsHeading.textContent = "Programes suggerits";
-          renderProgramsCards(suggestedProgramsState.items, false);
-        }
+        renderSuggestedOrAllProgramsView();
         return;
       }
       suggestedProgramsState.loading = true;
@@ -9183,13 +9663,7 @@
         suggestedProgramsState.loaded = true;
         renderHomeProgramsStrip();
         prefetchTopHomePrograms();
-        if (searchState.browseMode === "all-programs" && !searchState.open) {
-          if (programsHeading) programsHeading.textContent = "Programes";
-          renderProgramsCards(getVisibleHomePrograms(), false);
-        } else if (searchState.open && !hasSearchQueryOrProgram()) {
-          if (programsHeading) programsHeading.textContent = "Programes suggerits";
-          renderProgramsCards(suggestedProgramsState.items, false);
-        }
+        renderSuggestedOrAllProgramsView();
       } catch (e) {
       } finally {
         suggestedProgramsState.loading = false;
@@ -9228,7 +9702,7 @@
 
     function getThumbProgressHtml(id) {
       const p = getClipProgress(id);
-      if (!p || p.done || !(p.t >= 5) || !(p.d > 0)) return "";
+      if (!p || p.done || !(p.t >= 30) || !(p.d > 0)) return "";
       const pct = Math.min(100, Math.max(2, Math.round((p.t / p.d) * 100)));
       return `<div class="tall-thumb-progress" data-prog-id="${escapeHtml(id)}"><span style="width:${pct}%"></span></div>`;
     }
@@ -9242,9 +9716,9 @@
       const idKey = String(currentClip.id);
       const dur = (isFinite(media.duration) && media.duration > 0) ? media.duration : (currentClip.durada || 0);
       const pos = markDone ? 0 : (media.currentTime || 0);
-      if (!markDone && pendingClipSeekTo !== null && pos < 3) return;
+      if (!markDone && pendingClipSeekTo !== null && pos < 30) return;
       const isNearEnd = markDone || (dur > 20 && (pos >= dur - 8 || (pos / dur) >= 0.97));
-      if (!isNearEnd && pos < 5) return;
+      if (!isNearEnd && pos < 30) return;
       lastClipProgressSaveTs = now;
       clipProgressMap[idKey] = {
         t: isNearEnd ? 0 : Math.floor(pos),
@@ -9254,14 +9728,21 @@
       };
       persistClipProgressMap();
       if (tallsList) {
-        const barWrap = tallsList.querySelector(`.tall-thumb-progress[data-prog-id="${CSS.escape(idKey)}"]`);
-        if (barWrap) {
-          if (isNearEnd) barWrap.remove();
-          else if (dur > 0) {
-            const pct = Math.min(100, Math.max(2, Math.round((pos / dur) * 100)));
-            const span = barWrap.querySelector("span");
-            if (span) span.style.width = `${pct}%`;
-          }
+        const escapedId = CSS.escape(idKey);
+        const pct = dur > 0 ? Math.min(100, Math.max(2, Math.round((pos / dur) * 100))) : 0;
+        const barWraps = tallsList.querySelectorAll(`.tall-thumb-progress[data-prog-id="${escapedId}"]`);
+        if (barWraps.length) {
+          barWraps.forEach((barWrap) => {
+            if (isNearEnd) barWrap.remove();
+            else if (dur > 0) {
+              const span = barWrap.querySelector("span");
+              if (span) span.style.width = `${pct}%`;
+            }
+          });
+        } else if (!isNearEnd && dur > 0) {
+          tallsList.querySelectorAll(`.tall-item[data-id="${escapedId}"] .tall-thumb`).forEach((thumb) => {
+            thumb.insertAdjacentHTML("beforeend", `<div class="tall-thumb-progress" data-prog-id="${escapeHtml(idKey)}"><span style="width:${pct}%"></span></div>`);
+          });
         }
       }
     }
@@ -9328,12 +9809,15 @@
         const videoBadge = it.isVideo
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
+        const dateStr = formatTallDate(it.data, true, true);
+        const subHtml = (!hideProgramLabel && it.programa)
+          ? `<span class="tall-prog-inline">${escapeHtml(it.programa)}</span>${dateStr ? ` · ${escapeHtml(dateStr)}` : ""}`
+          : escapeHtml(dateStr);
         const itemBtn = `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
           <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
           <div class="tall-text">
-            ${hideProgramLabel ? "" : `<div class="tall-prog">${escapeHtml(it.programa)}</div>`}
             <div class="tall-title">${escapeHtml(it.titol)}</div>
-            <div class="tall-date">${escapeHtml(formatTallDate(it.data))}</div>
+            ${subHtml ? `<div class="tall-date">${subHtml}</div>` : ""}
           </div>
         </button>`;
         if (!showInlineDownload) return itemBtn;
@@ -9342,7 +9826,7 @@
         const downloaded = isClipDownloaded(idKey);
         const lightCls = LIGHT_ICON_STATIONS.includes(st) ? " light-text" : "";
         const stateCls = active ? " is-downloading" : (downloaded ? " is-downloaded" : "");
-        return `<div class="tall-item-row">
+        return `<div class="tall-item-row" style="--item-accent:${accent}">
           ${itemBtn}
           <button type="button" class="tall-dl-btn${stateCls}${lightCls}" data-dl-idx="${idx}" data-dl-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="Descarrega">${getListDownloadBtnHtml(idKey)}</button>
         </div>`;
@@ -9353,6 +9837,21 @@
     }
 
     const programHero = document.getElementById("programHero");
+    const tallsInner = document.getElementById("tallsInner");
+    const landscapeProgramMq = window.matchMedia("(orientation: landscape) and (min-width: 600px)");
+    function syncProgramHeroContainer() {
+      if (!programHero || !tallsPage || !tallsInner) return;
+      const inLandscapeProgram = landscapeProgramMq.matches && !!searchState.selectedProgram;
+      if (inLandscapeProgram) {
+        if (programHero.parentElement !== tallsPage) {
+          tallsPage.insertBefore(programHero, tallsInner);
+        }
+      } else if (programHero.parentElement !== tallsInner) {
+        const browseBack = document.getElementById("browseBackBtn");
+        tallsInner.insertBefore(programHero, browseBack ? browseBack.nextSibling : tallsInner.firstChild);
+      }
+    }
+    landscapeProgramMq.addEventListener("change", syncProgramHeroContainer);
     const programHeroBlurTop = document.getElementById("programHeroBlurTop");
     const programHeroBg = document.getElementById("programHeroBg");
     const programHeroBrand = document.getElementById("programHeroBrand");
@@ -9393,13 +9892,16 @@
 
     function renderProgramHero() {
       if (!programHero) return;
+      syncProgramHeroContainer();
       const prog = searchState.selectedProgram;
       if (!prog) {
         programHero.style.display = "none";
         if (tallsHeader) tallsHeader.classList.remove("is-program-scrolled");
         if (programInfoPanel) programInfoPanel.style.display = "none";
+        updateProgramFavButton(null);
         return;
       }
+      updateProgramFavButton(prog);
       programHero.style.display = "flex";
       const hero = searchState.programHero;
       const bgUrl = hero?.banner || "";
@@ -9768,6 +10270,7 @@
       if (!open && mode === "all-programs") {
         if (programsHeading) programsHeading.textContent = "Programes";
         renderProgramsCards(getVisibleHomePrograms(), false);
+        updateProgramsReorderUi();
         if (tallsListHeading) tallsListHeading.style.display = "none";
         tallsList.innerHTML = "";
         tallsStatus.style.display = suggestedProgramsState.loading ? "block" : "none";
@@ -9779,12 +10282,14 @@
       if (open && !hasResults) {
         if (programsHeading) programsHeading.textContent = "Programes";
         renderProgramsCards(getVisibleHomePrograms(), false);
+        updateProgramsReorderUi();
         if (tallsListHeading) tallsListHeading.style.display = "none";
         tallsList.innerHTML = "";
         tallsStatus.style.display = suggestedProgramsState.loading ? "block" : "none";
         tallsStatus.textContent = suggestedProgramsState.loading ? "Carregant programes…" : "";
         tallsMore.style.display = "none";
       } else {
+        updateProgramsReorderUi();
         if (programsHeading) programsHeading.textContent = "Programes";
         if (tallsListHeading) {
           tallsListHeading.style.display = "block";
@@ -10678,6 +11183,7 @@
       }
       const emKey = STATION_TO_EMISSORA[station] || "PUC_CR";
       const accent = HOME_STATION_THEMES[emKey]?.itemAccent || "#FFD100";
+      const isLightText = LIGHT_ICON_STATIONS.includes(station);
       const now = Date.now();
       const fallbackArt = STREAMS[station]?.logo || "/logos/catradio.svg";
       const liveTitleNorm = (dayOffset === 0 && ch?.title) ? ch.title.trim().toLowerCase() : "";
@@ -10695,7 +11201,7 @@
         const hostText = (isSameTitleAsLive && ch?.host) ? ch.host : (slot.host || STREAMS[station]?.name || "");
         const progIdAttr = slot.programId ? ` data-program-id="${escapeHtml(slot.programId)}"` : "";
         return `<div class="graella-slot-wrap" style="--slot-accent:${escapeHtml(accent)}">
-          <button type="button" class="graella-slot${isLive ? " is-live" : ""}${isPast ? " is-past" : ""}" data-title="${escapeHtml(slotTitle)}" data-station="${escapeHtml(station)}" data-day="${dayOffset}" data-date="${escapeHtml(dayDateStr)}"${progIdAttr}>
+          <button type="button" class="graella-slot${isLive ? " is-live" : ""}${isPast ? " is-past" : ""}${isLightText ? " is-light-text" : ""}" data-title="${escapeHtml(slotTitle)}" data-station="${escapeHtml(station)}" data-day="${dayOffset}" data-date="${escapeHtml(dayDateStr)}"${progIdAttr}>
             <div class="graella-time">
               <span class="graella-time-start">${escapeHtml(formatGraellaTime(startMs))}</span>
               <span class="graella-time-end">${escapeHtml(formatGraellaTime(endMs))}</span>
@@ -11784,10 +12290,9 @@
     }
 
     function buildProgramApiUrl(program, filter, page, skipMeta = false) {
-      const slugParam = program?.nombonic ? `&slug=${encodeURIComponent(program.nombonic)}` : "";
       const emParam = program?.emissora ? `&emissora=${encodeURIComponent(program.emissora)}` : "";
       const skipParam = skipMeta ? "&skipMeta=1" : "";
-      return `/api/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(filter)}&pagina=${page}${slugParam}${emParam}${skipParam}`;
+      return `/api/talls?mode=program&id=${encodeURIComponent(program.id)}&filter=${encodeURIComponent(filter)}&pagina=${page}${emParam}${skipParam}`;
     }
 
     function prefetchProgram(program) {
@@ -11819,13 +12324,13 @@
     let topProgramsPrefetched = false;
     function prefetchTopHomePrograms() {
       if (topProgramsPrefetched) return;
-      const list = getVisibleHomePrograms().slice(0, 5);
+      const list = getVisibleHomePrograms().slice(0, 6);
       if (!list.length) return;
       topProgramsPrefetched = true;
       list.forEach((prog, idx) => {
         setTimeout(() => {
           if (!document.hidden) prefetchProgram(prog);
-        }, 300 + idx * 240);
+        }, 350 + idx * 260);
       });
     }
 
@@ -11838,15 +12343,137 @@
       }, { passive: true });
     }
     if (programsGrid) {
+      let favDragState = null;
+
+      function startFavCardDrag(card, pointerId, clientX, clientY) {
+        if (!card || !card.classList.contains("is-fav")) return;
+        favDragState = {
+          card,
+          progId: card.dataset.progId,
+          pointerId,
+          startX: clientX,
+          startY: clientY,
+          moved: false
+        };
+        card.classList.add("is-dragging-fav");
+        card.style.setProperty("--drag-x", "0px");
+        card.style.setProperty("--drag-y", "0px");
+        try { card.setPointerCapture(pointerId); } catch (err) {}
+      }
+
+      function endFavCardDrag() {
+        if (!favDragState) return;
+        const { card, pointerId, moved } = favDragState;
+        card.classList.remove("is-dragging-fav");
+        card.style.removeProperty("--drag-x");
+        card.style.removeProperty("--drag-y");
+        try {
+          if (card.hasPointerCapture(pointerId)) card.releasePointerCapture(pointerId);
+        } catch (err) {}
+        if (moved) {
+          suppressNextProgramClick = true;
+          setTimeout(() => { suppressNextProgramClick = false; }, 260);
+          Array.from(programsGrid.querySelectorAll(".program-card")).forEach((el, idx) => {
+            el.dataset.idx = String(idx);
+          });
+        }
+        favDragState = null;
+      }
+
       programsGrid.addEventListener("pointerdown", (e) => {
         const card = e.target.closest(".program-card");
         if (!card) return;
-        const list = (searchState.open && !hasSearchQueryOrProgram())
-          ? suggestedProgramsState.items
-          : ((!searchState.open && searchState.browseMode === "all-programs") ? getVisibleHomePrograms() : searchState.programs);
-        const prog = list[Number(card.dataset.idx)];
-        if (prog) prefetchProgram(prog);
-      }, { passive: true });
+        if (!favReorderMode) {
+          const list = !hasSearchQueryOrProgram()
+            ? (searchState.browseMode === "all-programs"
+              ? getVisibleHomePrograms()
+              : sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true))
+            : searchState.programs;
+          const prog = list[Number(card.dataset.idx)];
+          if (prog) prefetchProgram(prog);
+        }
+
+        if (!card.classList.contains("is-fav") || !canReorderFavoritesHere()) return;
+        if (favReorderMode) {
+          e.preventDefault();
+          startFavCardDrag(card, e.pointerId, e.clientX, e.clientY);
+          return;
+        }
+
+        const downX = e.clientX;
+        const downY = e.clientY;
+        const pointerId = e.pointerId;
+        let holdTimer = setTimeout(() => {
+          holdTimer = null;
+          favReorderMode = true;
+          suppressNextProgramClick = true;
+          updateProgramsReorderUi();
+          if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) {}
+          startFavCardDrag(card, pointerId, downX, downY);
+        }, 380);
+
+        const cancelHold = (ev) => {
+          if (ev.pointerId !== pointerId) return;
+          if (ev.type === "pointermove") {
+            if (Math.hypot(ev.clientX - downX, ev.clientY - downY) <= 8) return;
+          }
+          if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+          window.removeEventListener("pointermove", cancelHold);
+          window.removeEventListener("pointerup", cancelHold);
+          window.removeEventListener("pointercancel", cancelHold);
+        };
+        window.addEventListener("pointermove", cancelHold, { passive: true });
+        window.addEventListener("pointerup", cancelHold, { passive: true });
+        window.addEventListener("pointercancel", cancelHold, { passive: true });
+      });
+
+      programsGrid.addEventListener("pointermove", (e) => {
+        if (!favDragState || e.pointerId !== favDragState.pointerId) return;
+        const dx = e.clientX - favDragState.startX;
+        const dy = e.clientY - favDragState.startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) favDragState.moved = true;
+        favDragState.card.style.setProperty("--drag-x", `${dx}px`);
+        favDragState.card.style.setProperty("--drag-y", `${dy}px`);
+
+        const favCards = Array.from(programsGrid.querySelectorAll(".program-card.is-fav"));
+        const target = favCards.find((el) => {
+          if (el === favDragState.card) return false;
+          const r = el.getBoundingClientRect();
+          return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        });
+        if (target) {
+          const oldRect = favDragState.card.getBoundingClientRect();
+          const allCards = Array.from(programsGrid.children);
+          const dragDomIdx = allCards.indexOf(favDragState.card);
+          const targetDomIdx = allCards.indexOf(target);
+          if (dragDomIdx >= 0 && targetDomIdx >= 0 && dragDomIdx !== targetDomIdx) {
+            if (dragDomIdx < targetDomIdx) {
+              programsGrid.insertBefore(favDragState.card, target.nextSibling);
+            } else {
+              programsGrid.insertBefore(favDragState.card, target);
+            }
+            moveFavoriteProgram(favDragState.progId, target.dataset.progId);
+            const newRect = favDragState.card.getBoundingClientRect();
+            favDragState.startX += newRect.left - oldRect.left;
+            favDragState.startY += newRect.top - oldRect.top;
+            const ndx = e.clientX - favDragState.startX;
+            const ndy = e.clientY - favDragState.startY;
+            favDragState.card.style.setProperty("--drag-x", `${ndx}px`);
+            favDragState.card.style.setProperty("--drag-y", `${ndy}px`);
+            favDragState.moved = true;
+          }
+        }
+      });
+
+      programsGrid.addEventListener("pointerup", (e) => {
+        if (favDragState && e.pointerId === favDragState.pointerId) endFavCardDrag();
+      });
+      programsGrid.addEventListener("pointercancel", (e) => {
+        if (favDragState && e.pointerId === favDragState.pointerId) endFavCardDrag();
+      });
     }
 
     async function loadProgramClips(program, reset = true, filterOverride = null) {
@@ -11873,7 +12500,10 @@
         searchState.totalPagines = 1;
         searchState.items = [];
         tallsList.innerHTML = "";
-        if (switchingProgram) tallsPage.scrollTop = 0;
+        if (switchingProgram) {
+          tallsPage.scrollTop = 0;
+          if (tallsInner) tallsInner.scrollTop = 0;
+        }
       }
       const activeFilter = searchState.programFilter || "auto";
       const nextPage = searchState.pagina + 1;
@@ -11953,10 +12583,24 @@
 
       searchState.loading = true;
       if (!hasAnyCache) {
-        tallsStatus.style.display = "block";
-        tallsStatus.textContent = activeFilter === "videos"
-          ? "Carregant vídeos…"
-          : (activeFilter === "moments" ? "Carregant millors moments…" : "Carregant programa…");
+        if (reset) {
+          tallsList.innerHTML = Array.from({ length: 6 }, () => `
+            <div class="tall-skeleton" aria-hidden="true">
+              <div class="tall-skeleton-thumb"></div>
+              <div class="tall-skeleton-lines">
+                <div class="tall-skeleton-line" style="width:88%;"></div>
+                <div class="tall-skeleton-line" style="width:66%;"></div>
+                <div class="tall-skeleton-line is-short"></div>
+              </div>
+            </div>
+          `).join("");
+          tallsStatus.style.display = "none";
+        } else {
+          tallsStatus.style.display = "block";
+          tallsStatus.textContent = activeFilter === "videos"
+            ? "Carregant vídeos…"
+            : (activeFilter === "moments" ? "Carregant millors moments…" : "Carregant programa…");
+        }
         tallsMore.style.display = "none";
       }
       try {
@@ -11984,6 +12628,7 @@
       } catch (e) {
         if (token !== searchState.token || !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
         if (!hasAnyCache) {
+          if (reset) tallsList.innerHTML = "";
           tallsStatus.style.display = "block";
           tallsStatus.textContent = "No s'han pogut carregar els àudios";
         }
@@ -12305,14 +12950,19 @@
 
     if (programsGrid) {
       programsGrid.addEventListener("click", (e) => {
+        if (favReorderMode || suppressNextProgramClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         const card = e.target.closest(".program-card");
         if (!card) return;
-        const inAllPrograms = !searchState.open && searchState.browseMode === "all-programs";
-        const source = inAllPrograms
-          ? getVisibleHomePrograms()
-          : (hasSearchQueryOrProgram()
-            ? (searchState.programs.length ? searchState.programs : (searchState.selectedProgram ? [searchState.selectedProgram] : []))
-            : suggestedProgramsState.items);
+        const inAllPrograms = searchState.browseMode === "all-programs";
+        const source = !hasSearchQueryOrProgram()
+          ? (inAllPrograms
+            ? getVisibleHomePrograms()
+            : sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true))
+          : (searchState.programs.length ? searchState.programs : (searchState.selectedProgram ? [searchState.selectedProgram] : []));
         const prog = source[Number(card.dataset.idx)];
         if (!prog) return;
         if (tallsSearchInput) tallsSearchInput.blur();
@@ -12441,6 +13091,21 @@
       } else if (y > 54 && Date.now() > navManualExpandUntil) {
         document.body.classList.add("nav-collapsed");
       }
+    }
+
+    if (tallsInner) {
+      let innerScrollRaf = 0;
+      tallsInner.addEventListener("scroll", () => {
+        if (innerScrollRaf) return;
+        innerScrollRaf = requestAnimationFrame(() => {
+          innerScrollRaf = 0;
+          if (!searchState.selectedProgram || !landscapeProgramMq.matches) return;
+          if (searchState.programFilter === "upcoming" || searchState.programFilter === "info") return;
+          if (tallsInner.scrollTop + tallsInner.clientHeight > tallsInner.scrollHeight - 400) {
+            loadProgramClips(searchState.selectedProgram, false);
+          }
+        });
+      }, { passive: true });
     }
 
     let tallsScrollRaf = 0;
