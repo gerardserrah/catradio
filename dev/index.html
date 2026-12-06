@@ -3894,16 +3894,16 @@
       align-items: center;
       gap: 12px;
       padding: 10px 12px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 0;
+      background: transparent;
+      border: none;
       text-align: left;
       width: 100%;
       font-family: inherit;
       color: inherit;
       cursor: pointer;
       scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 84px);
-      transition: background 0.2s ease, transform 0.16s ease, border-color 0.2s ease;
+      transition: background 0.2s ease, transform 0.16s ease, border-radius 0.2s ease;
     }
 
     @keyframes graellaCascadeOut {
@@ -4088,14 +4088,17 @@
     }
 
     .graella-slot.is-live {
-      background: #ffd100;
-      border-color: transparent;
+      background: var(--slot-accent, var(--home-accent, #ffd100));
+      border-radius: 999px;
+      padding: 10px 18px;
+      border: none;
       outline: none;
       color: #111111;
     }
 
     .graella-slot.is-live .graella-time-start,
-    .graella-slot.is-live .graella-title {
+    .graella-slot.is-live .graella-title,
+    .graella-slot.is-live .graella-live-pill {
       color: #111111;
     }
 
@@ -4104,8 +4107,16 @@
       color: rgba(17, 17, 17, 0.72);
     }
 
-    .graella-slot.is-live .graella-live-pill {
-      color: #111111;
+    .graella-slot.is-live.is-light-text,
+    .graella-slot.is-live.is-light-text .graella-time-start,
+    .graella-slot.is-live.is-light-text .graella-title,
+    .graella-slot.is-live.is-light-text .graella-live-pill {
+      color: #ffffff;
+    }
+
+    .graella-slot.is-live.is-light-text .graella-time-end,
+    .graella-slot.is-live.is-light-text .graella-host {
+      color: rgba(255, 255, 255, 0.84);
     }
 
     .graella-time {
@@ -11024,6 +11035,7 @@
       }
       const emKey = STATION_TO_EMISSORA[station] || "PUC_CR";
       const accent = HOME_STATION_THEMES[emKey]?.itemAccent || "#FFD100";
+      const isLightText = LIGHT_ICON_STATIONS.includes(station);
       const now = Date.now();
       const fallbackArt = STREAMS[station]?.logo || "/logos/catradio.svg";
       const liveTitleNorm = (dayOffset === 0 && ch?.title) ? ch.title.trim().toLowerCase() : "";
@@ -11041,7 +11053,7 @@
         const hostText = (isSameTitleAsLive && ch?.host) ? ch.host : (slot.host || STREAMS[station]?.name || "");
         const progIdAttr = slot.programId ? ` data-program-id="${escapeHtml(slot.programId)}"` : "";
         return `<div class="graella-slot-wrap" style="--slot-accent:${escapeHtml(accent)}">
-          <button type="button" class="graella-slot${isLive ? " is-live" : ""}${isPast ? " is-past" : ""}" data-title="${escapeHtml(slotTitle)}" data-station="${escapeHtml(station)}" data-day="${dayOffset}" data-date="${escapeHtml(dayDateStr)}"${progIdAttr}>
+          <button type="button" class="graella-slot${isLive ? " is-live" : ""}${isPast ? " is-past" : ""}${isLightText ? " is-light-text" : ""}" data-title="${escapeHtml(slotTitle)}" data-station="${escapeHtml(station)}" data-day="${dayOffset}" data-date="${escapeHtml(dayDateStr)}"${progIdAttr}>
             <div class="graella-time">
               <span class="graella-time-start">${escapeHtml(formatGraellaTime(startMs))}</span>
               <span class="graella-time-end">${escapeHtml(formatGraellaTime(endMs))}</span>

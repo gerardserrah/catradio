@@ -630,6 +630,8 @@ export default async function handler(req, res) {
     "els matiners": "Xavi Canalias",
     "la renaixença": "Peyu",
     "la solució": "Elisenda Carod",
+    "catalunya migdia (cap de setmana)": "Eva Compta i Sergi Camps",
+    "catalunya migdia cap de setmana": "Eva Compta i Sergi Camps",
     "catalunya migdia": "Òscar Fernández",
     "la tarda de catalunya ràdio": "Francesc Garriga",
     "que no surti d'aquí": "Roger Carandell, Juliana Canet i Marta Montaner",
