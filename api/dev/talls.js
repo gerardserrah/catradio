@@ -1273,7 +1273,7 @@ async function handleTopAudios(res) {
           .then((j) => {
             const raw = j?.resposta?.items?.item?.[0];
             if (!raw) return null;
-            return mapItem(raw, raw?.emissora || "PUC_CR");
+            return mapAudioItem(raw, "PUC_CR");
           })
       )
     );
