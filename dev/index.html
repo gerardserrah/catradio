@@ -5376,7 +5376,7 @@
     }
 
     body.clip-video-mode .clip-fs-btn {
-      display: none !important;
+      display: inline-flex;
     }
 
     .clip-stage .program-meta-box {
@@ -5501,6 +5501,31 @@
     body.clip-video-mode.video-landscape-fs .clip-fs-hud.is-controls-visible {
       opacity: 1;
       pointer-events: auto;
+    }
+
+    @media (orientation: portrait) {
+      body.clip-video-mode.video-landscape-fs .clip-stage .artwork-wrapper {
+        top: 50% !important;
+        left: 50% !important;
+        right: auto !important;
+        bottom: auto !important;
+        width: 100lvh !important;
+        height: 100vw !important;
+        transform: translate(-50%, -50%) rotate(90deg) !important;
+        transform-origin: center center !important;
+      }
+      body.clip-video-mode.video-landscape-fs .clip-video {
+        padding-left: env(safe-area-inset-top, 0px);
+        padding-right: env(safe-area-inset-bottom, 0px);
+      }
+      body.clip-video-mode.video-landscape-fs.is-video-fill .clip-video {
+        padding-left: 0;
+        padding-right: 0;
+      }
+      body.clip-video-mode.video-landscape-fs .clip-fs-hud {
+        width: min(100lvh, calc(100vw * 16 / 9));
+        height: min(100vw, calc(100lvh * 9 / 16));
+      }
     }
 
     .clip-fs-top {
@@ -9835,6 +9860,7 @@
     const clipFsFillBtn = document.getElementById("clipFsFillBtn");
     let clipFsHudTimer = null;
     let clipFsManualExit = false;
+    let clipFsForced = false;
 
     function setClipFsHudVisible(visible) {
       if (clipFsHud) clipFsHud.classList.toggle("is-controls-visible", visible);
@@ -9859,8 +9885,15 @@
     }
 
     function syncVideoLandscapeFullscreen(fromOrientationChange = false) {
-      if (!mobileLandscapeQuery.matches) clipFsManualExit = false;
-      const shouldFs = clipMode && clipIsVideo && !sheetCollapsed && mobileLandscapeQuery.matches && !clipFsManualExit;
+      if (!clipMode || !clipIsVideo || sheetCollapsed) {
+        clipFsForced = false;
+      }
+      if (mobileLandscapeQuery.matches) {
+        clipFsForced = false;
+      } else {
+        clipFsManualExit = false;
+      }
+      const shouldFs = clipMode && clipIsVideo && !sheetCollapsed && ((mobileLandscapeQuery.matches && !clipFsManualExit) || clipFsForced);
       const wasFs = document.body.classList.contains("video-landscape-fs");
       document.body.classList.toggle("video-landscape-fs", shouldFs);
       if (!shouldFs) document.body.classList.remove("is-video-fill");
@@ -15555,7 +15588,9 @@
       };
       const toggleVideoFillMode = () => {
         if (clipVideo) {
-          const aspectFill = Math.max(1, (window.innerWidth / Math.max(1, window.innerHeight)) / (16 / 9));
+          const longSide = Math.max(window.innerWidth, window.innerHeight);
+          const shortSide = Math.max(1, Math.min(window.innerWidth, window.innerHeight));
+          const aspectFill = Math.max(1, (longSide / shortSide) / (16 / 9));
           clipVideo.style.setProperty("--video-fill-scale", aspectFill.toFixed(3));
         }
         const on = document.body.classList.toggle("is-video-fill");
@@ -15595,7 +15630,8 @@
       if (clipFsExitBtn) {
         clipFsExitBtn.addEventListener("click", (e) => {
           e.stopPropagation();
-          clipFsManualExit = true;
+          clipFsForced = false;
+          clipFsManualExit = mobileLandscapeQuery.matches;
           syncVideoLandscapeFullscreen(false);
           try { screen.orientation?.lock?.("portrait")?.catch(() => {}); } catch (err) {}
         });
@@ -15608,7 +15644,9 @@
         let suppressTapUntil = 0;
         const setVideoFillMode = (on) => {
           if (clipVideo) {
-            const aspectFill = Math.max(1, (window.innerWidth / Math.max(1, window.innerHeight)) / (16 / 9));
+            const longSide = Math.max(window.innerWidth, window.innerHeight);
+            const shortSide = Math.max(1, Math.min(window.innerWidth, window.innerHeight));
+            const aspectFill = Math.max(1, (longSide / shortSide) / (16 / 9));
             clipVideo.style.setProperty("--video-fill-scale", aspectFill.toFixed(3));
           }
           document.body.classList.toggle("is-video-fill", !!on);
@@ -15680,18 +15718,11 @@
     if (clipFsBtn && clipVideo) {
       clipFsBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (!clipIsVideo) return;
-        try {
-          if (document.fullscreenElement) {
-            document.exitFullscreen?.();
-          } else if (clipVideo.webkitEnterFullscreen) {
-            clipVideo.webkitEnterFullscreen();
-          } else if (clipVideo.requestFullscreen) {
-            clipVideo.requestFullscreen();
-          } else if (clipVideo.webkitRequestFullscreen) {
-            clipVideo.webkitRequestFullscreen();
-          }
-        } catch (err) {}
+        if (!clipMode || !clipIsVideo) return;
+        clipFsManualExit = false;
+        clipFsForced = true;
+        syncVideoLandscapeFullscreen(false);
+        try { screen.orientation?.lock?.("landscape")?.catch(() => {}); } catch (err) {}
       });
     }
 
