@@ -3750,9 +3750,8 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
-      padding: 6px 6px 6px 14px;
-      margin: -2px 0 4px 18px;
-      border-left: 2px solid color-mix(in srgb, var(--slot-accent, #ffd100) 45%, transparent);
+      padding: 6px 6px 6px 8px;
+      margin: -2px 0 4px 10px;
       animation: tallsViewEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
@@ -10988,9 +10987,10 @@
         const progIdHint = slotEl.dataset.programId || "";
         if (!title) return;
 
-        // 2. Si som en un dia passat (Ahir fins fa 7 dies) o un programa d'avui que ja s'ha emès, reproduïm o despleguem Àudio / Vídeo / Hores
+        // 2. Si som en un dia passat (Ahir fins fa 7 dies), un programa d'avui que ja s'ha emès o en directe amb hores ja penjades, despleguem Àudio / Vídeo / Hores
         const isPastToday = dayOff === 0 && slotEl.classList.contains("is-past");
-        if ((dayOff < 0 || isPastToday) && dateStr) {
+        const isLiveToday = dayOff === 0 && slotEl.classList.contains("is-live");
+        if ((dayOff < 0 || isPastToday || isLiveToday) && dateStr) {
           const wrap = slotEl.closest(".graella-slot-wrap");
           const existingDrawer = wrap?.querySelector(".graella-hours-drawer");
           if (existingDrawer) {
@@ -11047,18 +11047,18 @@
             }
           }
 
-          // Si només hi ha 1 àudio i cap vídeo -> reproducció directa!
-          if (audios.length === 1 && videos.length === 0) {
+          // Si només hi ha 1 àudio i cap vídeo (en programa ja acabat) -> reproducció directa!
+          if (!isLiveToday && audios.length === 1 && videos.length === 0) {
             playClip(audios[0], audios[0].emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR");
             return;
           }
-          // Si només hi ha 1 vídeo i cap àudio -> reproducció directa!
-          if (videos.length === 1 && audios.length === 0) {
+          // Si només hi ha 1 vídeo i cap àudio (en programa ja acabat) -> reproducció directa!
+          if (!isLiveToday && videos.length === 1 && audios.length === 0) {
             playClip(videos[0], videos[0].emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR");
             return;
           }
-          // Si hi ha Àudio + Vídeo o vàries hores -> despleguem acordió
-          if ((audios.length + videos.length) >= 2 && wrap) {
+          // Si hi ha Àudio + Vídeo, vàries hores o un programa en directe amb talls ja emesos -> despleguem acordió
+          if (((audios.length + videos.length) >= 2 || (isLiveToday && (audios.length + videos.length) >= 1)) && wrap) {
             graellaList.querySelectorAll(".graella-hours-drawer").forEach((d) => d.remove());
             const drawer = document.createElement("div");
             drawer.className = "graella-hours-drawer";
