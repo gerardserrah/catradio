@@ -6077,6 +6077,55 @@
       --accent-color: var(--clip-accent);
     }
 
+    .video-scrub-preview {
+      position: absolute;
+      bottom: calc(100% + 14px);
+      left: var(--scrub-preview-x, 50%);
+      transform: translate(-50%, 6px) scale(0.92);
+      width: 148px;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #111111;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 40;
+      transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .video-scrub-preview.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .video-scrub-preview video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #000000;
+    }
+
+    .video-scrub-time {
+      position: absolute;
+      left: 50%;
+      bottom: 5px;
+      transform: translateX(-50%);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.74);
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 11px;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
     .clip-controls .play-btn {
       background: var(--clip-accent, var(--accent-color));
     }
@@ -6975,6 +7024,10 @@
           <span class="clip-time" id="clipRemaining">-0:00</span>
         </div>
         <div class="scrubber-wrap">
+          <div class="video-scrub-preview" id="videoScrubPreview" aria-hidden="true">
+            <video id="clipThumbVideo" muted playsinline webkit-playsinline preload="metadata"></video>
+            <span class="video-scrub-time" id="videoScrubTime">0:00</span>
+          </div>
           <input type="range" class="scrubber" id="clipScrubber" min="0" max="1000" value="0" step="1" />
         </div>
       </div>
@@ -16342,6 +16395,7 @@
         clipVideo.poster = "";
         clipVideo.controls = false;
       }
+      if (typeof resetVideoScrubPreview === "function") resetVideoScrubPreview();
       setClipLoading(false);
       document.body.classList.remove("clip-mode", "clip-video-mode", "clip-square-art", "video-landscape-fs");
       if (!skipPillReset) {
@@ -16518,15 +16572,31 @@
         });
       }
       if (clipFsRange) {
+        clipFsRange.addEventListener("pointerdown", () => {
+          const dur = isFinite(clipVideo?.duration) && clipVideo.duration > 0 ? clipVideo.duration : (currentClip?.durada || 0);
+          const ratio = Number(clipFsRange.value) / 1000;
+          showVideoScrubPreview(clipFsRange.parentElement, ratio, ratio * dur);
+        });
+        clipFsRange.addEventListener("touchstart", () => {
+          const dur = isFinite(clipVideo?.duration) && clipVideo.duration > 0 ? clipVideo.duration : (currentClip?.durada || 0);
+          const ratio = Number(clipFsRange.value) / 1000;
+          showVideoScrubPreview(clipFsRange.parentElement, ratio, ratio * dur);
+        }, { passive: true });
         clipFsRange.addEventListener("input", (e) => {
           e.stopPropagation();
           clipScrubbing = true;
           const dur = isFinite(clipVideo?.duration) && clipVideo.duration > 0 ? clipVideo.duration : (currentClip?.durada || 0);
-          const target = (Number(clipFsRange.value) / 1000) * dur;
+          const ratio = Number(clipFsRange.value) / 1000;
+          const target = ratio * dur;
           if (clipFsProgressFill) clipFsProgressFill.style.width = `${(Number(clipFsRange.value) / 10).toFixed(2)}%`;
           if (clipFsTime) clipFsTime.textContent = `${formatClipTime(target)} / ${formatClipTime(dur)}`;
+          showVideoScrubPreview(clipFsRange.parentElement, ratio, target);
           showClipFsHud(false);
         });
+        const finishFsScrub = (e) => {
+          if (e) e.stopPropagation();
+          hideVideoScrubPreview();
+        };
         clipFsRange.addEventListener("change", (e) => {
           e.stopPropagation();
           if (clipVideo) {
@@ -16534,10 +16604,15 @@
             clipVideo.currentTime = (Number(clipFsRange.value) / 1000) * dur;
           }
           clipScrubbing = false;
+          hideVideoScrubPreview();
           updateClipProgressUI();
           saveClipProgress(true);
           showClipFsHud(true);
         });
+        clipFsRange.addEventListener("pointerup", finishFsScrub);
+        clipFsRange.addEventListener("touchend", finishFsScrub, { passive: true });
+        clipFsRange.addEventListener("pointercancel", finishFsScrub);
+        clipFsRange.addEventListener("touchcancel", finishFsScrub, { passive: true });
       }
       if (clipFsExitBtn) {
         clipFsExitBtn.addEventListener("click", (e) => {
@@ -16665,10 +16740,83 @@
       animateClipSkip(clipFwd15Btn, "fwd");
     });
 
-    clipScrubber.addEventListener("pointerdown", () => { clipScrubbing = true; });
-    clipScrubber.addEventListener("touchstart", () => { clipScrubbing = true; }, { passive: true });
-    clipScrubber.addEventListener("input", () => { clipScrubbing = true; updateClipProgressUI(); });
+    const videoScrubPreview = document.getElementById("videoScrubPreview");
+    const clipThumbVideo = document.getElementById("clipThumbVideo");
+    const videoScrubTime = document.getElementById("videoScrubTime");
+    let thumbVideoSrc = "";
+    let pendingThumbSeekTime = null;
+
+    function seekThumbVideoTo(sec) {
+      if (!clipThumbVideo || !Number.isFinite(sec)) return;
+      const clamped = Math.max(0, sec);
+      if (clipThumbVideo.readyState < 1 || clipThumbVideo.seeking) {
+        pendingThumbSeekTime = clamped;
+        return;
+      }
+      if (Math.abs((clipThumbVideo.currentTime || 0) - clamped) < 0.25) return;
+      try { clipThumbVideo.currentTime = clamped; } catch (e) {}
+    }
+
+    if (clipThumbVideo) {
+      const flushThumbSeek = () => {
+        if (pendingThumbSeekTime === null) return;
+        const next = pendingThumbSeekTime;
+        pendingThumbSeekTime = null;
+        seekThumbVideoTo(next);
+      };
+      clipThumbVideo.addEventListener("loadedmetadata", flushThumbSeek);
+      clipThumbVideo.addEventListener("seeked", flushThumbSeek);
+    }
+
+    function showVideoScrubPreview(anchorWrap, ratio, targetSec) {
+      if (!videoScrubPreview || !clipThumbVideo || !clipMode || !clipIsVideo || !clipVideo) return;
+      const src = clipVideo.currentSrc || clipVideo.src || "";
+      if (!src) return;
+      if (anchorWrap && videoScrubPreview.parentElement !== anchorWrap) {
+        anchorWrap.appendChild(videoScrubPreview);
+      }
+      if (thumbVideoSrc !== src) {
+        thumbVideoSrc = src;
+        pendingThumbSeekTime = targetSec;
+        clipThumbVideo.src = src;
+        try { clipThumbVideo.load(); } catch (e) {}
+      }
+      const wrapW = (anchorWrap && anchorWrap.clientWidth) || window.innerWidth || 300;
+      const halfW = 74;
+      const clampedRatio = Math.max(0, Math.min(1, Number(ratio) || 0));
+      const px = Math.max(halfW, Math.min(Math.max(halfW, wrapW - halfW), clampedRatio * wrapW));
+      videoScrubPreview.style.setProperty("--scrub-preview-x", `${px.toFixed(1)}px`);
+      if (videoScrubTime) videoScrubTime.textContent = formatClipTime(targetSec);
+      videoScrubPreview.classList.add("is-visible");
+      seekThumbVideoTo(targetSec);
+    }
+
+    function hideVideoScrubPreview() {
+      if (videoScrubPreview) videoScrubPreview.classList.remove("is-visible");
+    }
+
+    function resetVideoScrubPreview() {
+      hideVideoScrubPreview();
+      thumbVideoSrc = "";
+      pendingThumbSeekTime = null;
+      if (clipThumbVideo) {
+        clipThumbVideo.removeAttribute("src");
+        try { clipThumbVideo.load(); } catch (e) {}
+      }
+    }
+
+    const updateScrubberPreviewFromInput = () => {
+      if (!clipIsVideo || !clipVideo) return;
+      const dur = isFinite(clipVideo.duration) && clipVideo.duration > 0 ? clipVideo.duration : (currentClip?.durada || 0);
+      const ratio = Number(clipScrubber.value) / 1000;
+      showVideoScrubPreview(clipScrubber.parentElement, ratio, ratio * dur);
+    };
+
+    clipScrubber.addEventListener("pointerdown", () => { clipScrubbing = true; updateScrubberPreviewFromInput(); });
+    clipScrubber.addEventListener("touchstart", () => { clipScrubbing = true; updateScrubberPreviewFromInput(); }, { passive: true });
+    clipScrubber.addEventListener("input", () => { clipScrubbing = true; updateClipProgressUI(); updateScrubberPreviewFromInput(); });
     const commitClipScrub = () => {
+      hideVideoScrubPreview();
       if (!clipScrubbing) return;
       const media = getActiveClipMedia();
       const dur = isFinite(media.duration) && media.duration > 0 ? media.duration : (currentClip?.durada || 0);
