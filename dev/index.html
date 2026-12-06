@@ -2804,9 +2804,17 @@
         display: none !important;
       }
 
+      .talls-page.is-program-view {
+        overflow: hidden !important;
+      }
+
       .talls-page.is-program-view .talls-inner {
         max-width: 100%;
-        min-height: 100dvh;
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
         display: block;
         padding: 0 max(env(safe-area-inset-right, 0px), 24px) calc(env(safe-area-inset-bottom, 0px) + 128px) calc(clamp(300px, 46vw, 520px) + clamp(18px, 2.6vw, 32px));
       }
@@ -2819,7 +2827,7 @@
         width: clamp(300px, 46vw, 520px);
         z-index: 1;
         margin: 0 !important;
-        height: 100dvh;
+        height: 100%;
         max-height: none;
         min-height: 0;
         border-radius: 0 !important;
@@ -5723,7 +5731,7 @@
       </div>
     </header>
     <div class="talls-back-preview" id="tallsBackPreview" aria-hidden="true"></div>
-    <div class="talls-inner">
+    <div class="talls-inner" id="tallsInner">
       <button type="button" class="browse-back-btn" id="browseBackBtn" style="display:none;">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="15 18 9 12 15 6"></polyline>
@@ -9824,6 +9832,21 @@
     }
 
     const programHero = document.getElementById("programHero");
+    const tallsInner = document.getElementById("tallsInner");
+    const landscapeProgramMq = window.matchMedia("(orientation: landscape) and (min-width: 600px)");
+    function syncProgramHeroContainer() {
+      if (!programHero || !tallsPage || !tallsInner) return;
+      const inLandscapeProgram = landscapeProgramMq.matches && !!searchState.selectedProgram;
+      if (inLandscapeProgram) {
+        if (programHero.parentElement !== tallsPage) {
+          tallsPage.insertBefore(programHero, tallsInner);
+        }
+      } else if (programHero.parentElement !== tallsInner) {
+        const browseBack = document.getElementById("browseBackBtn");
+        tallsInner.insertBefore(programHero, browseBack ? browseBack.nextSibling : tallsInner.firstChild);
+      }
+    }
+    landscapeProgramMq.addEventListener("change", syncProgramHeroContainer);
     const programHeroBlurTop = document.getElementById("programHeroBlurTop");
     const programHeroBg = document.getElementById("programHeroBg");
     const programHeroBrand = document.getElementById("programHeroBrand");
@@ -9864,6 +9887,7 @@
 
     function renderProgramHero() {
       if (!programHero) return;
+      syncProgramHeroContainer();
       const prog = searchState.selectedProgram;
       if (!prog) {
         programHero.style.display = "none";
@@ -12471,7 +12495,10 @@
         searchState.totalPagines = 1;
         searchState.items = [];
         tallsList.innerHTML = "";
-        if (switchingProgram) tallsPage.scrollTop = 0;
+        if (switchingProgram) {
+          tallsPage.scrollTop = 0;
+          if (tallsInner) tallsInner.scrollTop = 0;
+        }
       }
       const activeFilter = searchState.programFilter || "auto";
       const nextPage = searchState.pagina + 1;
@@ -13059,6 +13086,21 @@
       } else if (y > 54 && Date.now() > navManualExpandUntil) {
         document.body.classList.add("nav-collapsed");
       }
+    }
+
+    if (tallsInner) {
+      let innerScrollRaf = 0;
+      tallsInner.addEventListener("scroll", () => {
+        if (innerScrollRaf) return;
+        innerScrollRaf = requestAnimationFrame(() => {
+          innerScrollRaf = 0;
+          if (!searchState.selectedProgram || !landscapeProgramMq.matches) return;
+          if (searchState.programFilter === "upcoming" || searchState.programFilter === "info") return;
+          if (tallsInner.scrollTop + tallsInner.clientHeight > tallsInner.scrollHeight - 400) {
+            loadProgramClips(searchState.selectedProgram, false);
+          }
+        });
+      }, { passive: true });
     }
 
     let tallsScrollRaf = 0;
