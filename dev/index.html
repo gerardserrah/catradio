@@ -17166,7 +17166,11 @@
         });
       }
       if (snoozeCancelOption) snoozeCancelOption.style.display = active ? "flex" : "none";
-      if (snoozeEndOption) snoozeEndOption.style.display = clipMode ? "flex" : "none";
+      if (snoozeEndOption) {
+        snoozeEndOption.style.display = clipMode ? "flex" : "none";
+        const isFullProg = String(currentClip?.tipus || "").toUpperCase() === "CRTAPROG";
+        snoozeEndOption.textContent = isFullProg ? "Final del programa" : "Final del tall";
+      }
     }
 
     function clearSleepTimer() {
@@ -17278,11 +17282,13 @@
         closeSnoozeMenu();
       });
     }
-    document.addEventListener("click", (e) => {
+    const closeSnoozeOnOutsidePointer = (e) => {
       if (snoozeMenu && snoozeMenu.classList.contains("is-open") && !e.target.closest(".snooze-wrap")) {
         closeSnoozeMenu();
       }
-    });
+    };
+    document.addEventListener("pointerdown", closeSnoozeOnOutsidePointer, true);
+    document.addEventListener("click", closeSnoozeOnOutsidePointer, true);
 
     [clipAudio, clipVideo].filter(Boolean).forEach((el) => {
       el.addEventListener("ended", () => {
