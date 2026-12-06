@@ -10244,7 +10244,6 @@
 
     function openDownloadsView() {
       searchState.token++;
-      tallsState.token++;
       searchState.open = false;
       searchState.prevBrowseMode = "home";
       searchState.browseMode = "downloads";
@@ -10500,7 +10499,6 @@
 
     function openAllProgramsView(skipAnim = false) {
       searchState.token++;
-      tallsState.token++;
       if (tallsLogoWrap) {
         tallsLogoWrap.classList.remove("logo-swap-left", "logo-swap-right");
       }
@@ -10781,7 +10779,6 @@
 
     function openGraellaView(skipAnim = false) {
       searchState.token++;
-      tallsState.token++;
       searchState.open = false;
       searchState.prevBrowseMode = "home";
       searchState.browseMode = "graella";
@@ -12335,6 +12332,7 @@
         tallsState.totalPagines = data.totalPagines || 1;
         tallsState.items = tallsState.items.concat(items);
         if (!isSearchActive()) {
+          tallsList.style.display = "";
           renderTallsItems(items, !reset, tallsState.items);
           tallsStatus.style.display = tallsState.items.length ? "none" : "block";
           tallsStatus.textContent = tallsState.items.length ? "" : "No hi ha talls disponibles";
