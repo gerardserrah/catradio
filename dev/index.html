@@ -4088,8 +4088,24 @@
     }
 
     .graella-slot.is-live {
-      background: rgba(255, 255, 255, 0.09);
-      border-color: color-mix(in srgb, var(--slot-accent, var(--home-accent, #ffd100)) 55%, transparent);
+      background: #ffd100;
+      border-color: transparent;
+      outline: none;
+      color: #111111;
+    }
+
+    .graella-slot.is-live .graella-time-start,
+    .graella-slot.is-live .graella-title {
+      color: #111111;
+    }
+
+    .graella-slot.is-live .graella-time-end,
+    .graella-slot.is-live .graella-host {
+      color: rgba(17, 17, 17, 0.72);
+    }
+
+    .graella-slot.is-live .graella-live-pill {
+      color: #111111;
     }
 
     .graella-time {
