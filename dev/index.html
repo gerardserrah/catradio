@@ -3142,12 +3142,35 @@
     }
 
     .top-audio-thumb {
+      position: relative;
       width: 78px;
       height: 44px;
       border-radius: 8px;
-      object-fit: cover;
+      overflow: hidden;
       flex-shrink: 0;
       background: #161616;
+    }
+
+    .top-audio-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .top-audio-dur {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 9px;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
     }
 
     .top-audio-meta {
@@ -9246,13 +9269,15 @@
           const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
           const accent = STREAMS[st]?.accent || "#ffd100";
           const thumb = it.miniatura || it.imatge || it.quadrada || "/catradio_player.jpg";
-          const prog = it.programa ? `${it.programa}${it.durada ? " · " + formatClipTime(it.durada) : ""}` : (it.durada ? formatClipTime(it.durada) : "");
+          const dateStr = it.data ? formatTallDate(it.data) : "";
+          const subText = [it.programa, dateStr].filter(Boolean).join(" · ");
+          const durHtml = it.durada ? `<span class="top-audio-dur">${formatClipTime(it.durada)}</span>` : "";
           return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
             <span class="top-audio-rank">${idx + 1}</span>
-            <img class="top-audio-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />
+            <div class="top-audio-thumb"><img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />${durHtml}</div>
             <div class="top-audio-meta">
               <div class="top-audio-title">${escapeHtml(it.titol)}</div>
-              ${prog ? `<div class="top-audio-sub">${escapeHtml(prog)}</div>` : ""}
+              ${subText ? `<div class="top-audio-sub">${escapeHtml(subText)}</div>` : ""}
             </div>
           </button>`;
         }).join("");
