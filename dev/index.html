@@ -3095,17 +3095,17 @@
     .top-audios-track {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 2px;
     }
 
     .top-audio-card {
       display: flex;
       align-items: center;
       gap: 11px;
-      padding: 8px 16px 8px 14px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.045);
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 8px 6px;
+      border-radius: 14px;
+      background: transparent;
+      border: 1px solid transparent;
       color: inherit;
       font-family: inherit;
       text-align: left;
@@ -3196,6 +3196,11 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+
+    .top-audio-prog {
+      color: #ffd100;
+      font-family: var(--font-bold);
     }
 
     .sons-track {
@@ -9283,14 +9288,16 @@
           const accent = STREAMS[st]?.accent || "#ffd100";
           const thumb = it.miniatura || it.imatge || it.quadrada || "/catradio_player.jpg";
           const dateStr = it.data ? formatTallDate(it.data, false) : "";
-          const subText = [it.programa, dateStr].filter(Boolean).join(" · ");
+          const progHtml = it.programa ? `<span class="top-audio-prog">${escapeHtml(it.programa)}</span>` : "";
+          const dateHtml = dateStr ? `${progHtml ? " · " : ""}${escapeHtml(dateStr)}` : "";
+          const subHtml = (progHtml || dateHtml) ? `<div class="top-audio-sub">${progHtml}${dateHtml}</div>` : "";
           const durHtml = it.durada ? `<span class="top-audio-dur">${formatClipTime(it.durada)}</span>` : "";
           return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
             <span class="top-audio-rank">${idx + 1}</span>
             <div class="top-audio-thumb"><img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />${durHtml}</div>
             <div class="top-audio-meta">
               <div class="top-audio-title">${escapeHtml(it.titol)}</div>
-              ${subText ? `<div class="top-audio-sub">${escapeHtml(subText)}</div>` : ""}
+              ${subHtml}
             </div>
           </button>`;
         }).join("");
