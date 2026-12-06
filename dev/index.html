@@ -5046,7 +5046,8 @@
     }
 
     .dl-swipe-fg,
-    .dl-active-card {
+    .dl-active-card,
+    .dl-failed-card {
       position: relative;
       z-index: 2;
       display: flex;
@@ -5060,12 +5061,44 @@
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .dl-active-card {
+    .dl-active-card,
+    .dl-failed-card {
       margin: 0 2px 10px;
     }
 
+    .dl-failed-card {
+      border-color: rgba(239, 68, 68, 0.34);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .dl-failed-msg {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: #fca5a5;
+      font-family: var(--font-bold);
+    }
+
+    .dl-retry-btn {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 209, 0, 0.45);
+      background: rgba(255, 209, 0, 0.16);
+      color: #ffd100;
+      font-family: var(--font-bold);
+      font-size: 11.5px;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.14s ease, background-color 0.16s ease;
+    }
+
+    .dl-retry-btn:active {
+      transform: scale(0.95);
+      background: rgba(255, 209, 0, 0.28);
+    }
+
     .dl-swipe-fg .tall-item,
-    .dl-active-card .tall-item {
+    .dl-active-card .tall-item,
+    .dl-failed-card .tall-item {
       flex: 1 1 auto;
       min-width: 0;
       padding: 0;
@@ -11080,6 +11113,7 @@
       const idKey = String(id);
       const active = activeDownloads.get(idKey);
       if (!active) return;
+      active.userAborted = true;
       try { active.controller.abort(); } catch (e) {}
       activeDownloads.delete(idKey);
       updateDownloadsHeaderIcon();
@@ -11158,6 +11192,7 @@
       updateDownloadsEditControls();
       const activeArr = [...activeDownloads.entries()];
       const autoRules = Object.values(autoDlProgramsMap).filter((r) => r && r.enabled && r.id);
+      const failedArr = Object.entries(failedDownloadsMap || {});
       const retentionLabels = {
         played: "En acabar d'escoltar",
         "24h": "24 hores",
@@ -11189,7 +11224,7 @@
           </div>`
         : "";
 
-      if (!downloadsList.length && !activeArr.length) {
+      if (!downloadsList.length && !activeArr.length && !failedArr.length) {
         tallsList.innerHTML = autoSectionHtml;
         tallsStatus.style.display = "block";
         tallsStatus.textContent = "No tens cap descàrrega guardada";
@@ -11218,6 +11253,33 @@
             </div>
           </div>
           <button type="button" class="tall-dl-del tall-dl-cancel" data-cancel-id="${escapeHtml(idKey)}" aria-label="Cancel·la descàrrega">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>`;
+      }).join("");
+
+      const failedHtml = failedArr.map(([idKey, entry]) => {
+        const it = entry.item || {};
+        const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
+        const accent = STREAMS[st]?.accent || "#ffd100";
+        const img = it.miniatura || it.imatge || getClipProgramArtwork(it) || it.quadrada || "";
+        const videoBadge = it.isVideo
+          ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
+          : "";
+        return `<div class="dl-failed-card" data-failed-dl-id="${escapeHtml(idKey)}" style="--item-accent:${accent}">
+          <div class="tall-item" style="--item-accent:${accent};cursor:default;">
+            <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span></div>
+            <div class="tall-text">
+              <div class="tall-prog">${escapeHtml(it.programa || "")}</div>
+              <div class="tall-title">${escapeHtml(it.titol || "")}</div>
+              <div class="dl-failed-msg">${escapeHtml(entry.reason || "Descàrrega tallada")}</div>
+            </div>
+          </div>
+          <button type="button" class="dl-retry-btn" data-retry-id="${escapeHtml(idKey)}">Reintenta</button>
+          <button type="button" class="tall-dl-del" data-dismiss-failed-id="${escapeHtml(idKey)}" aria-label="Descarta error">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -11279,7 +11341,7 @@
           ${rowsHtml}
         </div>`;
       }).join("");
-      tallsList.innerHTML = autoSectionHtml + activeHtml + completedHtml;
+      tallsList.innerHTML = autoSectionHtml + activeHtml + failedHtml + completedHtml;
       markCurrentTall();
     }
 
@@ -11321,17 +11383,71 @@
       }
     }
 
+    const FAILED_DOWNLOADS_KEY = "catradio_failed_downloads_v1";
+    let failedDownloadsMap = (() => {
+      try {
+        const raw = localStorage.getItem(FAILED_DOWNLOADS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === "object") ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    })();
+
+    function saveFailedDownloads() {
+      try { localStorage.setItem(FAILED_DOWNLOADS_KEY, JSON.stringify(failedDownloadsMap)); } catch (e) {}
+    }
+
+    function retryFailedDownload(idKey) {
+      const f = failedDownloadsMap[String(idKey)];
+      if (!f || !f.item || !f.mediaUrl) return;
+      delete failedDownloadsMap[String(idKey)];
+      saveFailedDownloads();
+      downloadClipMedia(f.item, f.mediaUrl, f.qualityLabel || null);
+    }
+
+    window.addEventListener("pagehide", () => {
+      if (!activeDownloads.size) return;
+      let changed = false;
+      activeDownloads.forEach((entry, idKey) => {
+        if (!entry || entry.userAborted || !entry.mediaUrl) return;
+        failedDownloadsMap[idKey] = {
+          item: Object.assign({}, entry.item),
+          mediaUrl: entry.mediaUrl,
+          qualityLabel: entry.quality || null,
+          reason: "Descàrrega interrompuda en segon pla",
+          ts: Date.now()
+        };
+        changed = true;
+      });
+      if (changed) saveFailedDownloads();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden || !navigator.onLine) return;
+      const now = Date.now();
+      const recentFailed = Object.entries(failedDownloadsMap)
+        .filter(([, f]) => f && f.ts && (now - f.ts) < 10 * 60 * 1000);
+      recentFailed.forEach(([idKey]) => retryFailedDownload(idKey));
+    });
+
     async function downloadClipMedia(item, mediaUrl, qualityLabel = null) {
       if (!item?.id || !mediaUrl || !("caches" in window)) return;
       const idKey = String(item.id);
       if (activeDownloads.has(idKey)) return;
+      if (failedDownloadsMap[idKey]) {
+        delete failedDownloadsMap[idKey];
+        saveFailedDownloads();
+      }
       const controller = new AbortController();
       activeDownloads.set(idKey, {
         item: Object.assign({}, item),
+        mediaUrl,
         quality: qualityLabel || (item.isVideo ? "Vídeo" : "Àudio"),
         pct: 0,
         received: 0,
         total: 0,
+        userAborted: false,
         controller
       });
       updateDownloadsHeaderIcon();
@@ -11436,7 +11552,17 @@
         saveDownloadsIndex();
         cacheDownloadThumbs(item);
       } catch (e) {
-        // Cancel·lat o error de xarxa
+        const entry = activeDownloads.get(idKey);
+        if (!entry?.userAborted) {
+          failedDownloadsMap[idKey] = {
+            item: Object.assign({}, item),
+            mediaUrl,
+            qualityLabel: entry?.quality || qualityLabel || null,
+            reason: "Descàrrega tallada",
+            ts: Date.now()
+          };
+          saveFailedDownloads();
+        }
       } finally {
         activeDownloads.delete(idKey);
         updateDownloadsHeaderIcon();
@@ -13682,6 +13808,23 @@
       if (cancelBtn) {
         e.stopPropagation();
         cancelActiveDownload(cancelBtn.dataset.cancelId);
+        return;
+      }
+      const retryBtn = e.target.closest(".dl-retry-btn");
+      if (retryBtn) {
+        e.stopPropagation();
+        retryFailedDownload(retryBtn.dataset.retryId);
+        return;
+      }
+      const dismissFailedBtn = e.target.closest("[data-dismiss-failed-id]");
+      if (dismissFailedBtn) {
+        e.stopPropagation();
+        const fid = String(dismissFailedBtn.dataset.dismissFailedId || "");
+        if (fid && failedDownloadsMap[fid]) {
+          delete failedDownloadsMap[fid];
+          saveFailedDownloads();
+          renderDownloadsList();
+        }
         return;
       }
       const delBtn = e.target.closest(".tall-dl-del, .dl-swipe-del-action");
@@ -16127,7 +16270,7 @@
               const tagged = { ...it, programaId: it.programaId || pid, _autoDownloaded: true };
               if (tagged.isVideo) {
                 try {
-                  const vr = await fetch(`/api/dev/talls?mode=video&id=${encodeURIComponent(tagged.id)}`);
+                  const vr = await fetch(`/api/dev/talls?mode=resolveVideo&id=${encodeURIComponent(tagged.id)}`);
                   const vj = await vr.json();
                   const q = Array.isArray(vj?.qualities) && vj.qualities.length ? vj.qualities[0] : null;
                   if (q?.url) {
