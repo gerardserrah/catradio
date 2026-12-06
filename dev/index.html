@@ -13148,6 +13148,7 @@
 
     async function loadProgramClips(program, reset = true, filterOverride = null) {
       if (!program?.id) return;
+      if (clipMode) saveClipProgress(true);
       if (!reset && (searchState.loading || searchState.pagina >= searchState.totalPagines)) return;
       const token = ++searchState.token;
       const switchingProgram = !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id);
