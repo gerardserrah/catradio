@@ -4492,6 +4492,31 @@
       color: rgba(255, 255, 255, 0.84);
     }
 
+    .graella-reemissio-badge {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.72);
+      font-family: var(--font-medium);
+      font-size: 10px;
+      letter-spacing: 0.02em;
+      line-height: 1.4;
+      vertical-align: middle;
+    }
+
+    .graella-slot.is-live .graella-reemissio-badge {
+      background: rgba(17, 17, 17, 0.14);
+      color: rgba(17, 17, 17, 0.85);
+    }
+
+    .graella-slot.is-live.is-light-text .graella-reemissio-badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
     .graella-time {
       width: 48px;
       flex-shrink: 0;
@@ -12458,7 +12483,7 @@
             <div class="graella-info">
               ${isLive ? `<div class="graella-live-pill"><span class="graella-live-dot"></span><span>En directe</span></div>` : ""}
               <div class="graella-title">${escapeHtml(slotTitle)}</div>
-              ${hostText ? `<div class="graella-host">${escapeHtml(hostText)}</div>` : ""}
+              ${(hostText || slot.reemissio) ? `<div class="graella-host">${hostText ? escapeHtml(hostText) : ""}${slot.reemissio ? `<span class="graella-reemissio-badge">Reemissió</span>` : ""}</div>` : ""}
             </div>
           </button>
         </div>`;

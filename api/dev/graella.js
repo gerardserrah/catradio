@@ -718,7 +718,8 @@ export default async function handler(req, res) {
         host,
         programId: progObj?.id ? String(progObj.id) : null,
         slug: progObj?.nom_bonic || null,
-        artwork: artwork || null
+        artwork: artwork || null,
+        reemissio: Boolean(node.reemissio)
       });
     }
 
@@ -924,6 +925,31 @@ export default async function handler(req, res) {
         dayChannels[chKey] = { schedule: deduped };
       })
     );
+    // Un simulcast (ex. El matí de Catalunya Ràdio a 3CatInfo en directe) no és reemissió
+    const allPrimarySlots = [];
+    for (const ch of Object.values(dayChannels)) {
+      for (const s of (ch?.schedule || [])) {
+        if (!s.reemissio) allPrimarySlots.push(s);
+      }
+    }
+    for (const ch of Object.values(dayChannels)) {
+      for (const s of (ch?.schedule || [])) {
+        if (!s.reemissio) continue;
+        const sStart = s.startMs || 0;
+        const sEnd = s.endMs || (sStart + 3600000);
+        const sTitle = String(s.title || "").trim().toLowerCase();
+        const overlapsPrimary = allPrimarySlots.some((p) => {
+          if (p === s) return false;
+          const sameProg = (s.programId && p.programId && s.programId === p.programId)
+            || (sTitle && String(p.title || "").trim().toLowerCase() === sTitle);
+          if (!sameProg) return false;
+          const pStart = p.startMs || 0;
+          const pEnd = p.endMs || (pStart + 3600000);
+          return sStart < pEnd && pStart < sEnd;
+        });
+        if (overlapsPrimary) s.reemissio = false;
+      }
+    }
     const result = { targetParts, radioStartMs, radioEndMs, dayChannels };
     const hasAny = Object.values(dayChannels).some((c) => c.schedule.length > 0);
     if (hasAny) {
