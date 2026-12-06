@@ -1157,6 +1157,20 @@ async function handleProgramInfo(req, res) {
     })
     .sort((a, b) => String(a.start).localeCompare(String(b.start)));
 
+  // Un simulcast (ex. El matí de Catalunya Ràdio a 3CatInfo mentre s'emet en directe) no és reemissió
+  const primarySlots = upcoming.filter((u) => !u.reemissio);
+  upcoming = upcoming.map((u) => {
+    if (!u.reemissio) return u;
+    const uStart = new Date(u.start).getTime();
+    const uEnd = u.end ? new Date(u.end).getTime() : uStart + 60 * 60 * 1000;
+    const overlapsPrimary = primarySlots.some((p) => {
+      const pStart = new Date(p.start).getTime();
+      const pEnd = p.end ? new Date(p.end).getTime() : pStart + 60 * 60 * 1000;
+      return uStart < pEnd && pStart < uEnd;
+    });
+    return overlapsPrimary ? { ...u, reemissio: false } : u;
+  });
+
   const data = {
     id: id || null,
     slug: slug || null,

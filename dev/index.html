@@ -4163,7 +4163,8 @@
     }
 
     .program-tab-viewport {
-      overflow: hidden;
+      overflow-x: clip;
+      overflow-y: visible;
       margin: 0 -18px;
       padding: 0 18px;
     }
@@ -13408,6 +13409,12 @@
         }
         const trackW = programTabTrack.clientWidth || (window.innerWidth - 36);
         programTabViewport.classList.add("is-swiping");
+        const maxPaneH = Math.max(
+          programTabTrack.offsetHeight || 0,
+          programTabPanePrev ? programTabPanePrev.scrollHeight : 0,
+          programTabPaneNext ? programTabPaneNext.scrollHeight : 0
+        );
+        if (maxPaneH > 0) programTabTrack.style.minHeight = `${maxPaneH}px`;
         programTabTrack.style.transition = "none";
         programTabTrack.style.transform = "translate3d(0, 0, 0)";
         void programTabTrack.offsetWidth;
@@ -13419,6 +13426,7 @@
           programTabViewport.classList.remove("is-swiping");
           programTabTrack.style.transition = "none";
           programTabTrack.style.transform = "";
+          programTabTrack.style.minHeight = "";
           if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
           if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
           commitProgramTabSwitch(nextFilter, true, offsetTop);
@@ -13544,6 +13552,12 @@
                   : "";
               }
               programTabViewport.classList.add("is-swiping");
+              const maxPaneH = Math.max(
+                programTabTrack.offsetHeight || 0,
+                programTabPanePrev ? programTabPanePrev.scrollHeight : 0,
+                programTabPaneNext ? programTabPaneNext.scrollHeight : 0
+              );
+              if (maxPaneH > 0) programTabTrack.style.minHeight = `${maxPaneH}px`;
               programTabTrack.style.transition = "none";
             } else {
               backSwipe.cancelled = true;
@@ -13602,6 +13616,7 @@
               programTabViewport.classList.remove("is-swiping");
               programTabTrack.style.transition = "none";
               programTabTrack.style.transform = "";
+              programTabTrack.style.minHeight = "";
               if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
               if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
               commitProgramTabSwitch(nextFilter, true, s.tabOffsetTop || 0);
@@ -13612,6 +13627,7 @@
               programTabViewport.classList.remove("is-swiping");
               programTabTrack.style.transition = "";
               programTabTrack.style.transform = "";
+              programTabTrack.style.minHeight = "";
               if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
               if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
             }, 240);
