@@ -119,7 +119,7 @@ function recordSong(item, programTitle) {
     icatSongHistory.push({
       ...item,
       startMs: itemStart,
-      endMs: item.endMs || (item.endTime ? Date.parse(item.endTime) : (itemStart ? itemStart + 180000 : null))
+      endMs: item.endMs || (item.endTime ? Date.parse(item.endTime) : null)
     });
     icatSongHistory.sort((a, b) => (a.startMs || 0) - (b.startMs || 0));
     if (icatSongHistory.length > 80) icatSongHistory.shift();

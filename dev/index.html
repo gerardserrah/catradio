@@ -6737,7 +6737,7 @@
       if (!songObj || !isLegitimateIcatSong(songObj, allChannelsData?.icat?.programTitle)) return;
       const sTitle = songObj.title.trim().toLowerCase();
       const sStart = songObj.startMs || (songObj.startTime ? Date.parse(songObj.startTime) : null);
-      const sEnd = songObj.endMs || (songObj.endTime ? Date.parse(songObj.endTime) : (sStart ? sStart + 180000 : null));
+      const sEnd = songObj.endMs || (songObj.endTime ? Date.parse(songObj.endTime) : null);
       const normalized = {
         ...songObj,
         startMs: isNaN(sStart) ? null : sStart,
@@ -7240,20 +7240,26 @@
       const isIcat = currentStation === "icat";
       const currentProgramName = liveChannelData.programTitle || liveChannelData.title || st.name;
 
-      // Determinació exacta de la cançó segons l'instant d'emissió (directe o timeshift)
+      // Determinació exacta de la cançó segons l'instant d'emissió (sense inventar durades)
       let songForEmission = null;
       if (isIcat) {
-        const isSongActiveAt = (s, ts, marginMs = 6000) => {
+        const isSongActiveAt = (s, ts, marginMs = 1500) => {
           if (!s || !isLegitimateIcatSong(s, currentProgramName)) return false;
           const start = s.startMs || (s.startTime ? Date.parse(s.startTime) : null);
-          const end = s.endMs || (s.endTime ? Date.parse(s.endTime) : (start ? start + 210000 : null));
-          if (!start || !end) return !isHistorical;
-          return ts >= (start - marginMs) && ts <= (end + marginMs);
+          const end = s.endMs || (s.endTime ? Date.parse(s.endTime) : null);
+          if (!start || !end || isNaN(start) || isNaN(end) || end <= start) {
+            return !isHistorical && s === liveChannelData.song;
+          }
+          return ts >= (start - marginMs) && ts < (end + marginMs);
         };
-        if (!isHistorical && liveChannelData.song && isSongActiveAt(liveChannelData.song, emissionTimestampMs, 8000)) {
+        if (!isHistorical && liveChannelData.song && isSongActiveAt(liveChannelData.song, emissionTimestampMs, 3000)) {
           songForEmission = liveChannelData.song;
-        } else if (Array.isArray(icatSongHistory) && icatSongHistory.length > 0) {
-          const match = icatSongHistory.find((s) => isSongActiveAt(s, emissionTimestampMs, 5000));
+        } else {
+          const candidates = [
+            ...(Array.isArray(liveChannelData.songs) ? liveChannelData.songs : []),
+            ...(Array.isArray(icatSongHistory) ? icatSongHistory : [])
+          ];
+          const match = candidates.find((s) => isSongActiveAt(s, emissionTimestampMs, 1500));
           if (match) songForEmission = match;
         }
       }
