@@ -9841,7 +9841,7 @@
         const favBadgeHtml = isFav
           ? `<span class="program-card-fav-badge" aria-label="Programa favorit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></span>`
           : "";
-        const showTitleOverlay = Boolean(p.titleOverlay || (p.emissora === "PUC_ICAT" && String(p.id) !== "1997"));
+        const showTitleOverlay = Boolean(p.titleOverlay);
         return `<button type="button" class="program-card${isSel ? " is-selected" : ""}${isFav ? " is-fav" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent};--stagger-i:${idx}" aria-label="${escapeHtml(p.titol)}" title="${escapeHtml(p.titol)}">
           <div class="program-card-art${showTitleOverlay ? " has-title-overlay" : ""}">${favBadgeHtml}<img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" decoding="async" />${showTitleOverlay ? `<span class="program-card-title-overlay">${escapeHtml(p.titol)}</span>` : ""}</div>
         </button>`;

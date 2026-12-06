@@ -769,6 +769,58 @@ function formatDdMmYyyyUtc(dt) {
   return `${pad2(dt.getUTCDate())}/${pad2(dt.getUTCMonth() + 1)}/${dt.getUTCFullYear()}`;
 }
 
+let ALL_PROGRAMS_CATALOG_CACHE = { ts: 0, programs: null };
+const ALL_PROGRAMS_CATALOG_TTL_MS = 60 * 60 * 1000;
+
+function normalizeSearchText(str) {
+  return String(str || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+async function getAllProgramsCatalog() {
+  if (ALL_PROGRAMS_CATALOG_CACHE.programs && (Date.now() - ALL_PROGRAMS_CATALOG_CACHE.ts) < ALL_PROGRAMS_CATALOG_TTL_MS) {
+    return ALL_PROGRAMS_CATALOG_CACHE.programs;
+  }
+  try {
+    const r = await fetch("https://api.3cat.cat/programesradio?_format=json&items_pagina=2000&pagina=1", {
+      headers: FETCH_HEADERS,
+      signal: AbortSignal.timeout(4500)
+    });
+    if (!r.ok) return ALL_PROGRAMS_CATALOG_CACHE.programs || [];
+    const j = await r.json();
+    const lletra = j?.resposta?.items?.lletra || [];
+    const raw = lletra.flatMap((l) => l.item || []);
+    const list = [];
+    const seen = new Set();
+    for (const p of raw) {
+      if (!p?.id || !p?.titol || seen.has(String(p.id))) continue;
+      const imgs = Array.isArray(p.imatges) ? p.imatges : (p?.imatges?.imatge || []);
+      const domini = String(p.domini || "").toUpperCase();
+      const emissora = DOMINI_TO_EMISSORA[domini] || "PUC_CR";
+      const imatge = pickSquareCover(imgs) || pickImage(imgs, "326x184");
+      if (!imatge) continue;
+      seen.add(String(p.id));
+      list.push({
+        id: String(p.id),
+        titol: p.titol,
+        normTitol: normalizeSearchText(p.titol),
+        nombonic: p.nombonic || null,
+        emissora,
+        imatge
+      });
+    }
+    if (list.length) {
+      ALL_PROGRAMS_CATALOG_CACHE = { ts: Date.now(), programs: list };
+    }
+    return list;
+  } catch (e) {
+    return ALL_PROGRAMS_CATALOG_CACHE.programs || [];
+  }
+}
+
 async function handleSearch(req, res) {
   const q = String(req.query.q || "").trim();
   const fromParam = String(req.query.from || "").trim();
@@ -876,15 +928,16 @@ async function handleSearch(req, res) {
   const audioSearchUrl = `https://api.3cat.cat/cercador/tot?_format=json&text=${encodeURIComponent(q)}&tipologia=WCR_AUDIO_MM&items_pagina=25&pagina=${pagina}&version=2.0`;
   const progSearchUrl = `https://api.3cat.cat/cercador/tot?_format=json&text=${encodeURIComponent(q)}&tipologia=WCR_PROGRAMA&items_pagina=12&pagina=1&version=2.0`;
 
-  const [audioRes, progRes] = await Promise.all([
+  const [audioRes, progRes, allCatalog] = await Promise.all([
     fetch(audioSearchUrl, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null),
     pagina === 1
       ? fetch(progSearchUrl, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null)
-      : Promise.resolve(null)
+      : Promise.resolve(null),
+    pagina === 1 ? getAllProgramsCatalog() : Promise.resolve([])
   ]);
 
   const rawProgs = progRes?.resposta?.items?.item || [];
-  const programs = rawProgs.map((p) => {
+  const exactProgs = rawProgs.map((p) => {
     const imgs = Array.isArray(p.imatges) ? p.imatges : (p?.imatges?.imatge || []);
     const domini = String(p.domini || "").toUpperCase();
     return {
@@ -895,6 +948,28 @@ async function handleSearch(req, res) {
       imatge: pickSquareCover(imgs) || pickImage(imgs, "326x184")
     };
   }).filter((p) => p.id && p.titol && p.imatge);
+
+  const normQ = normalizeSearchText(q);
+  const partialMatches = (pagina === 1 && normQ.length >= 2 && Array.isArray(allCatalog))
+    ? allCatalog
+        .filter((p) => p.normTitol.includes(normQ))
+        .sort((a, b) => {
+          const aStart = a.normTitol.startsWith(normQ) ? 0 : 1;
+          const bStart = b.normTitol.startsWith(normQ) ? 0 : 1;
+          if (aStart !== bStart) return aStart - bStart;
+          return a.titol.length - b.titol.length;
+        })
+        .map(({ normTitol, ...rest }) => rest)
+    : [];
+
+  const progSeen = new Set();
+  const programs = [];
+  for (const p of [...exactProgs, ...partialMatches]) {
+    if (progSeen.has(String(p.id))) continue;
+    progSeen.add(String(p.id));
+    programs.push(p);
+    if (programs.length >= 12) break;
+  }
 
   const rawAudios = audioRes?.resposta?.items?.item || [];
   let items = rawAudios.map((x) => mapAudioItem(x)).filter((i) => i.id && i.titol);
