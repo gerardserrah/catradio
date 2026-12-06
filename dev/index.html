@@ -6234,6 +6234,12 @@
         accent: "#FFD100",
         ambient: "rgba(255, 209, 0, 0.18)",
         calibrationOffsetSec: 1.0,
+        territorialCalibrationOffsets: {
+          barcelona: 1.0,
+          girona: 1.5,
+          lleida: 2.0,
+          tarragona: 3.0
+        },
         urls: {
           barcelona: "https://directes-radio-int.3catdirectes.cat/live-content/catalunya-radio-hls/master.m3u8",
           girona: "https://directes-radio-int.3catdirectes.cat/live-content/catradio-girona-hls/master.m3u8",
@@ -6367,7 +6373,14 @@
     // Sincronització atòmica amb el PROGRAM-DATE-TIME del servidor de CatRàdio
     const LIVE_EDGE_CUSHION_SECONDS = 24; // Coixí de seguretat (4 segments HLS de 6s) per evitar micro-talls al directe
     function getAudioCalibrationOffsetSec(station = currentStation) {
-      return STREAMS[station]?.calibrationOffsetSec ?? 1.0;
+      const st = STREAMS[station];
+      if (st?.territorialCalibrationOffsets && territorialSelect) {
+        const terr = territorialSelect.value || "barcelona";
+        if (typeof st.territorialCalibrationOffsets[terr] === "number") {
+          return st.territorialCalibrationOffsets[terr];
+        }
+      }
+      return st?.calibrationOffsetSec ?? 1.0;
     }
     let liveStreamLatencySeconds = 5.5; // Latència dinàmica del servidor HLS mesurada passivament
     let lastManifestPdtMs = null;
