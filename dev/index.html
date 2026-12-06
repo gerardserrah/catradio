@@ -1146,6 +1146,25 @@
       color: #d1d5db;
     }
 
+    .clip-controls .time-labels {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+    }
+
+    .clip-controls .time-labels > #clipElapsed {
+      justify-self: start;
+    }
+
+    .clip-controls .time-labels > .time-actions {
+      justify-self: center;
+    }
+
+    .clip-controls .time-labels > #clipRemaining {
+      justify-self: end;
+    }
+
     .clock-display {
       display: inline-flex;
       align-items: center;
