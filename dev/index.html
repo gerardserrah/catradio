@@ -11123,8 +11123,8 @@
         : (searchState.programVideoBeforeMoments
           ? { sencers: 0, videos: 1, moments: 2, upcoming: 3, info: 4 }
           : { sencers: 0, moments: 1, videos: 2, upcoming: 3, info: 4 });
-      const infoCacheKey = `${prog.id}:${prog.slug || ""}`;
-      const cachedInfo = programInfoCache.get(infoCacheKey);
+      const infoCacheKey = String(prog.id);
+      const cachedInfo = programInfoCache.get(infoCacheKey) || programInfoCache.get(`${prog.id}:${prog.slug || ""}`);
       const hasUpcoming = cachedInfo ? (Array.isArray(cachedInfo.upcoming) && cachedInfo.upcoming.length > 0) : true;
       programFilterChips.querySelectorAll(".talls-chip").forEach((chip) => {
         const f = chip.dataset.filter;
@@ -11139,14 +11139,15 @@
 
     async function prefetchProgramInfoForChips(program) {
       if (!program?.id) return;
-      const cacheKey = `${program.id}:${program.slug || ""}`;
+      const cacheKey = String(program.id);
       if (programInfoCache.has(cacheKey)) {
         updateProgramFilterChips();
         return;
       }
       try {
+        const slug = program.nombonic || program.slug || searchState.programHero?.nombonic || "";
         const params = new URLSearchParams({ mode: "programInfo", id: String(program.id) });
-        if (program.slug) params.set("slug", String(program.slug));
+        if (slug) params.set("slug", String(slug));
         const r = await fetch(`/api/dev/talls?${params.toString()}`);
         const info = await r.json();
         if (info && !info.error) {
@@ -11226,8 +11227,8 @@
       const accent = STREAMS[station]?.accent || "#ffd100";
       programInfoPanel.style.setProperty("--upcoming-accent", accent);
 
-      const cacheKey = `${program.id}:${program.slug || ""}`;
-      let info = programInfoCache.get(cacheKey) || programInfoCache.get(String(program.id));
+      const cacheKey = String(program.id);
+      let info = programInfoCache.get(cacheKey) || programInfoCache.get(`${program.id}:${program.slug || ""}`);
       if (!info) {
         programInfoPanel.innerHTML = `<div class="talls-status" style="display:block;">Carregant informació…</div>`;
         try {
@@ -13297,7 +13298,7 @@
       const key = `${prog.id}:${filter}`;
       if (programTabHtmlCache.has(key)) return programTabHtmlCache.get(key);
       if (filter === "upcoming" || filter === "info") {
-        const info = programInfoCache.get(`${prog.id}:${prog.slug || ""}`) || programInfoCache.get(String(prog.id));
+        const info = programInfoCache.get(String(prog.id)) || programInfoCache.get(`${prog.id}:${prog.slug || ""}`);
         if (info) {
           const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
           const accent = STREAMS[station]?.accent || "#ffd100";
@@ -13362,8 +13363,18 @@
       }, 220);
     }
 
-    function commitProgramTabSwitch(nextFilter, skipEnterAnim = false) {
+    function getProgramTabScrollOffset() {
+      if (!programTabTrack || !tallsPage) return 0;
+      const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
+      const rect = programTabTrack.getBoundingClientRect();
+      return Math.max(0, Math.round(headerH - rect.top));
+    }
+
+    function commitProgramTabSwitch(nextFilter, skipEnterAnim = false, scrollDeltaY = 0) {
       if (!nextFilter || !searchState.selectedProgram) return;
+      if (scrollDeltaY > 0 && tallsPage) {
+        tallsPage.scrollTop = Math.max(0, tallsPage.scrollTop - scrollDeltaY);
+      }
       if (nextFilter === "upcoming" || nextFilter === "info") {
         loadProgramInfoTab(searchState.selectedProgram, nextFilter, skipEnterAnim);
       } else {
@@ -13384,10 +13395,17 @@
           clearTimeout(programTabAnimTimer);
           programTabAnimTimer = null;
         }
+        const offsetTop = getProgramTabScrollOffset();
         const targetPane = slideDir > 0 ? programTabPaneNext : programTabPanePrev;
         const otherPane = slideDir > 0 ? programTabPanePrev : programTabPaneNext;
-        if (targetPane) targetPane.innerHTML = renderProgramTabPreviewHtml(searchState.selectedProgram, nextFilter);
-        if (otherPane) otherPane.innerHTML = "";
+        if (targetPane) {
+          targetPane.style.top = offsetTop > 0 ? `${offsetTop}px` : "";
+          targetPane.innerHTML = renderProgramTabPreviewHtml(searchState.selectedProgram, nextFilter);
+        }
+        if (otherPane) {
+          otherPane.style.top = "";
+          otherPane.innerHTML = "";
+        }
         const trackW = programTabTrack.clientWidth || (window.innerWidth - 36);
         programTabViewport.classList.add("is-swiping");
         programTabTrack.style.transition = "none";
@@ -13401,9 +13419,9 @@
           programTabViewport.classList.remove("is-swiping");
           programTabTrack.style.transition = "none";
           programTabTrack.style.transform = "";
-          if (programTabPanePrev) programTabPanePrev.innerHTML = "";
-          if (programTabPaneNext) programTabPaneNext.innerHTML = "";
-          commitProgramTabSwitch(nextFilter, true);
+          if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+          if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+          commitProgramTabSwitch(nextFilter, true, offsetTop);
         }, 240);
       } else {
         commitProgramTabSwitch(nextFilter);
@@ -13510,13 +13528,17 @@
               if (tallsHeader) tallsHeader.style.transition = "none";
             } else if (programTabViewport && programTabTrack && ((dx < 0 && curIdx >= 0 && curIdx < tabs.length - 1) || (dx > 0 && curIdx > 0))) {
               backSwipe.mode = "tab";
+              backSwipe.tabOffsetTop = getProgramTabScrollOffset();
+              const topCss = backSwipe.tabOffsetTop > 0 ? `${backSwipe.tabOffsetTop}px` : "";
               saveCurrentProgramTabCache();
               if (programTabPanePrev) {
+                programTabPanePrev.style.top = topCss;
                 programTabPanePrev.innerHTML = curIdx > 0
                   ? renderProgramTabPreviewHtml(searchState.selectedProgram, tabs[curIdx - 1])
                   : "";
               }
               if (programTabPaneNext) {
+                programTabPaneNext.style.top = topCss;
                 programTabPaneNext.innerHTML = (curIdx >= 0 && curIdx < tabs.length - 1)
                   ? renderProgramTabPreviewHtml(searchState.selectedProgram, tabs[curIdx + 1])
                   : "";
@@ -13580,9 +13602,9 @@
               programTabViewport.classList.remove("is-swiping");
               programTabTrack.style.transition = "none";
               programTabTrack.style.transform = "";
-              if (programTabPanePrev) programTabPanePrev.innerHTML = "";
-              if (programTabPaneNext) programTabPaneNext.innerHTML = "";
-              commitProgramTabSwitch(nextFilter, true);
+              if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+              if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+              commitProgramTabSwitch(nextFilter, true, s.tabOffsetTop || 0);
             }, 240);
           } else if (programTabTrack && programTabViewport) {
             programTabTrack.style.transform = "translate3d(0, 0, 0)";
@@ -13590,8 +13612,8 @@
               programTabViewport.classList.remove("is-swiping");
               programTabTrack.style.transition = "";
               programTabTrack.style.transform = "";
-              if (programTabPanePrev) programTabPanePrev.innerHTML = "";
-              if (programTabPaneNext) programTabPaneNext.innerHTML = "";
+              if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+              if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
             }, 240);
           }
           return;
