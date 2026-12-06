@@ -6562,16 +6562,16 @@
         <button type="button" class="talls-chip" data-filter="upcoming">Properes emissions</button>
         <button type="button" class="talls-chip" data-filter="info">Més info</button>
       </div>
+      <div class="talls-chips" id="tallsChips">
+        <button class="talls-chip" data-emissora="PUC_CR">CatRàdio</button>
+        <button class="talls-chip" data-emissora="PUC_CI">3CatInfo</button>
+        <button class="talls-chip" data-emissora="PUC_ICAT">iCat</button>
+        <button class="talls-chip" data-emissora="PUC_CM">CatMúsica</button>
+      </div>
       <div class="program-tab-viewport" id="programTabViewport">
         <div class="program-tab-track" id="programTabTrack">
           <div class="program-tab-pane-prev" id="programTabPanePrev" aria-hidden="true"></div>
           <div class="program-info-panel" id="programInfoPanel" style="display:none;"></div>
-          <div class="talls-chips" id="tallsChips">
-            <button class="talls-chip" data-emissora="PUC_CR">CatRàdio</button>
-            <button class="talls-chip" data-emissora="PUC_CI">3CatInfo</button>
-            <button class="talls-chip" data-emissora="PUC_ICAT">iCat</button>
-            <button class="talls-chip" data-emissora="PUC_CM">CatMúsica</button>
-          </div>
           <div class="talls-list" id="tallsList"></div>
           <div class="talls-status" id="tallsStatus">Carregant talls…</div>
           <button class="talls-more" id="tallsMore" style="display:none;">Carrega'n més</button>
@@ -14635,23 +14635,141 @@
       tallsSearchClear.addEventListener("click", () => resetSearchQueryOnly(true));
     }
 
+    const tallsStationCache = new Map();
+    const TALLS_CACHE_TTL_MS = 3 * 60 * 1000;
+    let tallsStationsPrefetchTimer = null;
+
+    function renderTallsStationPreviewHtml(emissora) {
+      const cached = tallsStationCache.get(emissora);
+      if (cached && Array.isArray(cached.items)) {
+        return cached.items.length
+          ? `<div class="talls-list">${buildTallsItemsHtml(cached.items, false, cached.items)}</div>`
+          : `<div class="talls-status" style="display:block;">No hi ha talls disponibles</div>`;
+      }
+      return `<div class="talls-status" style="display:block;">Carregant talls…</div>`;
+    }
+
+    function scheduleTallsStationsPrefetch(activeEm) {
+      if (tallsStationsPrefetchTimer) {
+        clearTimeout(tallsStationsPrefetchTimer);
+        tallsStationsPrefetchTimer = null;
+      }
+      const run = async () => {
+        if (searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
+        for (const em of HOME_STATIONS) {
+          if (em === activeEm) continue;
+          if (searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
+          const existing = tallsStationCache.get(em);
+          if (existing && (Date.now() - existing.ts) < TALLS_CACHE_TTL_MS) continue;
+          try {
+            const resp = await fetch(`/api/dev/talls?emissora=${encodeURIComponent(em)}&pagina=1`);
+            const data = await resp.json();
+            const items = Array.isArray(data?.items) ? data.items : [];
+            tallsStationCache.set(em, { ts: Date.now(), items, pagina: 1, totalPagines: data?.totalPagines || 1 });
+          } catch (e) {}
+          await new Promise((res) => setTimeout(res, 110));
+        }
+      };
+      tallsStationsPrefetchTimer = setTimeout(() => {
+        tallsStationsPrefetchTimer = null;
+        if (typeof requestIdleCallback === "function") {
+          requestIdleCallback(() => run(), { timeout: 700 });
+        } else {
+          run();
+        }
+      }, 260);
+    }
+
+    function switchTallsStation(nextEm, slideDir = 0) {
+      if (!nextEm || !EMISSORA_INFO[nextEm] || nextEm === tallsState.emissora) return;
+      tallsManualChoice = true;
+      if (slideDir !== 0 && programTabViewport && programTabTrack && (programTabPanePrev || programTabPaneNext)) {
+        if (programTabAnimTimer) {
+          clearTimeout(programTabAnimTimer);
+          programTabAnimTimer = null;
+        }
+        const offsetTop = getProgramTabScrollOffset();
+        const targetPane = slideDir > 0 ? programTabPaneNext : programTabPanePrev;
+        const otherPane = slideDir > 0 ? programTabPanePrev : programTabPaneNext;
+        if (targetPane) {
+          targetPane.style.top = offsetTop > 0 ? `${offsetTop}px` : "";
+          targetPane.innerHTML = renderTallsStationPreviewHtml(nextEm);
+        }
+        if (otherPane) {
+          otherPane.style.top = "";
+          otherPane.innerHTML = "";
+        }
+        const trackW = programTabTrack.clientWidth || (window.innerWidth - 36);
+        programTabViewport.classList.add("is-swiping");
+        const maxPaneH = Math.max(
+          programTabTrack.offsetHeight || 0,
+          programTabPanePrev ? programTabPanePrev.scrollHeight : 0,
+          programTabPaneNext ? programTabPaneNext.scrollHeight : 0
+        );
+        if (maxPaneH > 0) programTabTrack.style.minHeight = `${maxPaneH}px`;
+        programTabTrack.style.transition = "none";
+        programTabTrack.style.transform = "translate3d(0, 0, 0)";
+        void programTabTrack.offsetWidth;
+        programTabTrack.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+        const targetX = slideDir > 0 ? -(trackW + 22) : (trackW + 22);
+        programTabTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+        programTabAnimTimer = setTimeout(() => {
+          programTabAnimTimer = null;
+          programTabViewport.classList.remove("is-swiping");
+          programTabTrack.style.transition = "none";
+          programTabTrack.style.transform = "";
+          programTabTrack.style.minHeight = "";
+          if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+          if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+          if (offsetTop > 0 && tallsPage) tallsPage.scrollTop = Math.max(0, tallsPage.scrollTop - offsetTop);
+          loadTalls(nextEm, true, false);
+        }, 240);
+      } else {
+        loadTalls(nextEm, true, false);
+      }
+      const activeChip = tallsChips?.querySelector(`.talls-chip[data-emissora="${nextEm}"]`);
+      if (activeChip && tallsChips) {
+        try {
+          const targetLeft = activeChip.offsetLeft - (tallsChips.clientWidth - activeChip.offsetWidth) / 2;
+          tallsChips.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+        } catch (e) {}
+      }
+    }
+
     async function loadTalls(emissora, reset = true, scrollToTop = false) {
       if (!EMISSORA_INFO[emissora]) emissora = "PUC_CR";
       if (!reset && (tallsState.loading || tallsState.pagina >= tallsState.totalPagines)) return;
       const token = ++tallsState.token;
+      const cached = reset ? tallsStationCache.get(emissora) : null;
+      const hasFreshCache = !!(cached && Array.isArray(cached.items) && (Date.now() - cached.ts) < TALLS_CACHE_TTL_MS);
       if (reset) {
         tallsState.emissora = emissora;
         tallsState.pagina = 0;
         tallsState.totalPagines = 1;
         tallsState.items = [];
         if (!isSearchActive()) {
-          tallsList.innerHTML = "";
+          if (hasFreshCache) {
+            tallsState.pagina = cached.pagina || 1;
+            tallsState.totalPagines = cached.totalPagines || 1;
+            tallsState.items = cached.items.slice();
+            tallsList.style.display = "";
+            renderTallsItems(tallsState.items, false, tallsState.items);
+            tallsStatus.style.display = tallsState.items.length ? "none" : "block";
+            tallsStatus.textContent = tallsState.items.length ? "" : "No hi ha talls disponibles";
+            tallsMore.style.display = tallsState.pagina < tallsState.totalPagines ? "block" : "none";
+          } else {
+            tallsList.innerHTML = "";
+          }
           if (scrollToTop) tallsPage.scrollTop = 0;
         }
       }
       updateTallsChips();
+      if (hasFreshCache && !isSearchActive()) {
+        scheduleTallsStationsPrefetch(emissora);
+        return;
+      }
       tallsState.loading = true;
-      if (!isSearchActive()) {
+      if (!isSearchActive() && !hasFreshCache) {
         tallsStatus.style.display = "block";
         tallsStatus.textContent = "Carregant talls…";
         tallsMore.style.display = "none";
@@ -14665,6 +14783,10 @@
         tallsState.pagina = nextPage;
         tallsState.totalPagines = data.totalPagines || 1;
         tallsState.items = tallsState.items.concat(items);
+        if (nextPage === 1) {
+          tallsStationCache.set(emissora, { ts: Date.now(), items: items.slice(), pagina: 1, totalPagines: tallsState.totalPagines });
+          scheduleTallsStationsPrefetch(emissora);
+        }
         if (!isSearchActive()) {
           tallsList.style.display = "";
           renderTallsItems(items, !reset, tallsState.items);
@@ -14674,7 +14796,7 @@
         }
       } catch (e) {
         if (token !== tallsState.token) return;
-        if (!isSearchActive()) {
+        if (!isSearchActive() && !hasFreshCache) {
           tallsStatus.style.display = "block";
           tallsStatus.textContent = "No s'han pogut carregar els talls";
         }
@@ -14696,9 +14818,134 @@
     tallsChips.addEventListener("click", (e) => {
       const chip = e.target.closest(".talls-chip");
       if (!chip) return;
-      tallsManualChoice = true;
-      if (chip.dataset.emissora !== tallsState.emissora) loadTalls(chip.dataset.emissora, true);
+      const nextEm = chip.dataset.emissora;
+      if (!nextEm || nextEm === tallsState.emissora) return;
+      const prevIdx = HOME_STATIONS.indexOf(tallsState.emissora);
+      const nextIdx = HOME_STATIONS.indexOf(nextEm);
+      const slideDir = (prevIdx >= 0 && nextIdx >= 0) ? (nextIdx > prevIdx ? 1 : -1) : 0;
+      switchTallsStation(nextEm, slideDir);
     });
+
+    // Slide horitzontal a Últims talls (idèntic al de pestanyes dins d'un programa)
+    if (programTabViewport && programTabTrack) {
+      let tallsSwipe = null;
+      programTabViewport.addEventListener("touchstart", (e) => {
+        if (searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
+        if (e.touches.length !== 1) return;
+        if (e.target.closest("input, .talls-chips")) return;
+        const t = e.touches[0];
+        tallsSwipe = {
+          startX: t.clientX,
+          startY: t.clientY,
+          dx: 0,
+          active: false,
+          cancelled: false,
+          startT: performance.now(),
+          width: programTabTrack.clientWidth || (window.innerWidth - 36),
+          offsetTop: 0
+        };
+      }, { passive: true });
+
+      programTabViewport.addEventListener("touchmove", (e) => {
+        if (!tallsSwipe || tallsSwipe.cancelled || searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
+        if (e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - tallsSwipe.startX;
+        const dy = t.clientY - tallsSwipe.startY;
+        if (!tallsSwipe.active) {
+          if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+            tallsSwipe.cancelled = true;
+            return;
+          }
+          if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+            const curIdx = HOME_STATIONS.indexOf(tallsState.emissora);
+            if ((dx < 0 && curIdx >= 0 && curIdx < HOME_STATIONS.length - 1) || (dx > 0 && curIdx > 0)) {
+              tallsSwipe.active = true;
+              tallsSwipe.offsetTop = getProgramTabScrollOffset();
+              const topCss = tallsSwipe.offsetTop > 0 ? `${tallsSwipe.offsetTop}px` : "";
+              if (programTabPanePrev) {
+                programTabPanePrev.style.top = topCss;
+                programTabPanePrev.innerHTML = curIdx > 0 ? renderTallsStationPreviewHtml(HOME_STATIONS[curIdx - 1]) : "";
+              }
+              if (programTabPaneNext) {
+                programTabPaneNext.style.top = topCss;
+                programTabPaneNext.innerHTML = curIdx < HOME_STATIONS.length - 1 ? renderTallsStationPreviewHtml(HOME_STATIONS[curIdx + 1]) : "";
+              }
+              programTabViewport.classList.add("is-swiping");
+              const maxPaneH = Math.max(
+                programTabTrack.offsetHeight || 0,
+                programTabPanePrev ? programTabPanePrev.scrollHeight : 0,
+                programTabPaneNext ? programTabPaneNext.scrollHeight : 0
+              );
+              if (maxPaneH > 0) programTabTrack.style.minHeight = `${maxPaneH}px`;
+              programTabTrack.style.transition = "none";
+            } else {
+              tallsSwipe.cancelled = true;
+              return;
+            }
+          } else {
+            return;
+          }
+        }
+        const curIdx = HOME_STATIONS.indexOf(tallsState.emissora);
+        let damped = dx;
+        if ((dx > 0 && curIdx <= 0) || (dx < 0 && curIdx >= HOME_STATIONS.length - 1)) {
+          damped = dx * 0.25;
+        }
+        tallsSwipe.dx = damped;
+        programTabTrack.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+      }, { passive: true });
+
+      const finishTallsSwipe = () => {
+        if (!tallsSwipe) return;
+        const s = tallsSwipe;
+        tallsSwipe = null;
+        if (!s.active) return;
+        const curIdx = HOME_STATIONS.indexOf(tallsState.emissora);
+        const dt = Math.max(1, performance.now() - s.startT);
+        const velocity = Math.abs(s.dx) / dt;
+        let dir = 0;
+        if ((s.dx < -60 || (s.dx < -28 && velocity > 0.4)) && curIdx >= 0 && curIdx < HOME_STATIONS.length - 1) dir = 1;
+        else if ((s.dx > 60 || (s.dx > 28 && velocity > 0.4)) && curIdx > 0) dir = -1;
+
+        programTabTrack.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+        if (dir !== 0) {
+          const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
+          programTabTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+          const nextEm = HOME_STATIONS[curIdx + dir];
+          tallsManualChoice = true;
+          setTimeout(() => {
+            programTabViewport.classList.remove("is-swiping");
+            programTabTrack.style.transition = "none";
+            programTabTrack.style.transform = "";
+            programTabTrack.style.minHeight = "";
+            if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+            if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+            if (s.offsetTop > 0 && tallsPage) tallsPage.scrollTop = Math.max(0, tallsPage.scrollTop - s.offsetTop);
+            loadTalls(nextEm, true, false);
+            const activeChip = tallsChips?.querySelector(`.talls-chip[data-emissora="${nextEm}"]`);
+            if (activeChip && tallsChips) {
+              try {
+                const targetLeft = activeChip.offsetLeft - (tallsChips.clientWidth - activeChip.offsetWidth) / 2;
+                tallsChips.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+              } catch (e) {}
+            }
+          }, 240);
+        } else {
+          programTabTrack.style.transform = "translate3d(0, 0, 0)";
+          setTimeout(() => {
+            programTabViewport.classList.remove("is-swiping");
+            programTabTrack.style.transition = "";
+            programTabTrack.style.transform = "";
+            programTabTrack.style.minHeight = "";
+            if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+            if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+          }, 240);
+        }
+      };
+      programTabViewport.addEventListener("touchend", finishTallsSwipe, { passive: true });
+      programTabViewport.addEventListener("touchcancel", finishTallsSwipe, { passive: true });
+    }
 
     tallsMore.addEventListener("click", () => {
       if (searchState.selectedProgram) loadProgramClips(searchState.selectedProgram, false);
