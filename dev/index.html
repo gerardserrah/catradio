@@ -3284,7 +3284,7 @@
     .top-audios-track {
       display: flex;
       flex-direction: row;
-      gap: 14px;
+      gap: 20px;
       margin: 0 -18px;
       padding: 0 18px;
       scroll-padding-left: 18px;
@@ -10571,7 +10571,7 @@
 
     function syncTopAudiosDots() {
       if (!topAudiosDots || !topAudiosTrack) return;
-      const w = Math.max(1, (topAudiosTrack.clientWidth - 36) + 14);
+      const w = Math.max(1, (topAudiosTrack.clientWidth - 36) + 20);
       const pageIdx = Math.round(topAudiosTrack.scrollLeft / w);
       topAudiosDots.querySelectorAll(".top-audios-dot").forEach((dot) => {
         dot.classList.toggle("is-active", Number(dot.dataset.page) === pageIdx);
@@ -10625,7 +10625,7 @@
         const dot = e.target.closest(".top-audios-dot");
         if (!dot) return;
         const page = Number(dot.dataset.page) || 0;
-        const step = Math.max(1, (topAudiosTrack.clientWidth - 36) + 14);
+        const step = Math.max(1, (topAudiosTrack.clientWidth - 36) + 20);
         topAudiosTrack.scrollTo({ left: page * step, behavior: "smooth" });
       });
     }
