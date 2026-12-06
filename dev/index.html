@@ -5447,6 +5447,31 @@
       display: none !important;
     }
 
+    .clip-fs-scrim {
+      display: none;
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.62) 0%,
+        rgba(0, 0, 0, 0.12) 24%,
+        rgba(0, 0, 0, 0.16) 72%,
+        rgba(0, 0, 0, 0.82) 100%
+      );
+      opacity: 0;
+      transition: opacity 0.24s ease;
+    }
+
+    body.clip-video-mode.video-landscape-fs .clip-fs-scrim {
+      display: block;
+    }
+
+    body.clip-video-mode.video-landscape-fs .clip-fs-scrim.is-visible {
+      opacity: 1;
+    }
+
     .clip-fs-hud {
       display: none;
       position: absolute;
@@ -5460,25 +5485,10 @@
       flex-direction: column;
       justify-content: space-between;
       padding: 16px 20px 14px;
-      background: linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0.58) 0%,
-        rgba(0, 0, 0, 0.12) 24%,
-        rgba(0, 0, 0, 0.16) 72%,
-        rgba(0, 0, 0, 0.82) 100%
-      );
+      background: none;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.24s ease;
-    }
-
-    .clip-fs-hud.is-paused {
-      background: linear-gradient(
-        to right,
-        rgba(10, 10, 12, 0.92) 0%,
-        rgba(10, 10, 12, 0.72) 52%,
-        rgba(10, 10, 12, 0.34) 100%
-      );
     }
 
     body.clip-video-mode.video-landscape-fs .clip-fs-hud {
@@ -5496,74 +5506,6 @@
       justify-content: space-between;
       gap: 12px;
       pointer-events: none;
-    }
-
-    .clip-fs-hud.is-paused .clip-fs-top {
-      display: none;
-    }
-
-    .clip-fs-pause-layout {
-      display: none;
-      align-items: flex-start;
-      justify-content: flex-start;
-      padding: 0;
-    }
-
-    .clip-fs-hud.is-paused .clip-fs-pause-layout {
-      display: flex;
-    }
-
-    .clip-fs-pause-info {
-      min-width: 0;
-      max-width: 68%;
-      text-align: left;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 5px;
-    }
-
-    .clip-fs-pause-logo {
-      max-height: 44px;
-      max-width: 220px;
-      width: auto;
-      height: auto;
-      object-fit: contain;
-      object-position: left center;
-      display: none;
-    }
-
-    .clip-fs-pause-prog-fallback {
-      font-family: var(--font-bold);
-      font-size: 14px;
-      color: var(--clip-accent, #ffd100);
-    }
-
-    .clip-fs-pause-title {
-      font-family: var(--font-bold);
-      font-size: clamp(14px, 1.9vw, 17px);
-      line-height: 1.22;
-      margin-top: 8px;
-      color: #ffffff;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .clip-fs-pause-desc {
-      display: none !important;
-    }
-
-    .clip-fs-pause-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-top: 2px;
-      font-family: var(--font-bold);
-      font-size: 11.5px;
-      color: rgba(255, 255, 255, 0.82);
-      font-variant-numeric: tabular-nums;
     }
 
     .clip-fs-right-controls {
@@ -5629,12 +5571,25 @@
       transition: transform 0.14s ease, opacity 0.14s ease;
     }
 
+    .clip-fs-skip-btn svg {
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .clip-fs-skip-btn.is-rew-anim svg {
+      transform: rotate(-32deg) scale(0.92);
+    }
+
+    .clip-fs-skip-btn.is-fwd-anim svg {
+      transform: rotate(32deg) scale(0.92);
+    }
+
     .clip-fs-skip-btn:active {
       transform: scale(0.88);
       opacity: 0.75;
     }
 
     .clip-fs-play-btn {
+      position: relative;
       width: 58px;
       height: 58px;
       border-radius: 50%;
@@ -5647,7 +5602,7 @@
       padding: 0;
       cursor: pointer;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-      transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, color 0.2s ease;
     }
 
     .clip-fs-play-btn.light-icon {
@@ -5655,12 +5610,33 @@
     }
 
     .clip-fs-play-btn:active {
-      transform: scale(0.92);
+      transform: scale(0.88);
     }
 
-    .clip-fs-play-btn .icon-pause { display: none; }
-    .clip-fs-play-btn.is-playing .icon-play { display: none; }
-    .clip-fs-play-btn.is-playing .icon-pause { display: block; }
+    .clip-fs-play-btn svg {
+      position: absolute;
+      transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .clip-fs-play-btn .icon-play {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .clip-fs-play-btn .icon-pause {
+      opacity: 0;
+      transform: scale(0.65) rotate(-18deg);
+    }
+
+    .clip-fs-play-btn.is-playing .icon-play {
+      opacity: 0;
+      transform: scale(0.65) rotate(18deg);
+    }
+
+    .clip-fs-play-btn.is-playing .icon-pause {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
 
     .clip-fs-bottom {
       display: flex;
@@ -6646,6 +6622,7 @@
             <line x1="3" y1="21" x2="10" y2="14"></line>
           </svg>
         </button>
+        <div class="clip-fs-scrim is-visible" id="clipFsScrim" aria-hidden="true"></div>
         <div class="clip-fs-hud is-controls-visible" id="clipFsHud">
           <div class="clip-fs-top">
             <div class="clip-fs-meta">
@@ -6672,15 +6649,6 @@
                 <text x="19.6" y="24.2" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="11" text-anchor="middle">15</text>
               </svg>
             </button>
-          </div>
-          <div class="clip-fs-pause-layout">
-            <div class="clip-fs-pause-info">
-              <img class="clip-fs-pause-logo" id="clipFsPauseLogo" alt="" />
-              <div class="clip-fs-pause-prog-fallback" id="clipFsPauseProgFallback"></div>
-              <div class="clip-fs-pause-title" id="clipFsPauseTitle"></div>
-              <div class="clip-fs-pause-desc" id="clipFsPauseDesc"></div>
-              <div class="clip-fs-pause-meta" id="clipFsPauseMeta"></div>
-            </div>
           </div>
           <div class="clip-fs-bottom">
             <div class="clip-fs-progress-wrap">
@@ -9845,6 +9813,7 @@
         clipVideo.play().catch(() => {});
       }
     }
+    const clipFsScrim = document.getElementById("clipFsScrim");
     const clipFsHud = document.getElementById("clipFsHud");
     const clipFsProg = document.getElementById("clipFsProg");
     const clipFsTitle = document.getElementById("clipFsTitle");
@@ -9857,47 +9826,17 @@
     const clipFsTime = document.getElementById("clipFsTime");
     const clipFsExitBtn = document.getElementById("clipFsExitBtn");
     const clipFsFillBtn = document.getElementById("clipFsFillBtn");
-    const clipFsPauseLogo = document.getElementById("clipFsPauseLogo");
-    const clipFsPauseProgFallback = document.getElementById("clipFsPauseProgFallback");
-    const clipFsPauseTitle = document.getElementById("clipFsPauseTitle");
-    const clipFsPauseDesc = document.getElementById("clipFsPauseDesc");
-    const clipFsPauseMeta = document.getElementById("clipFsPauseMeta");
     let clipFsHudTimer = null;
     let clipFsManualExit = false;
 
-    function syncClipFsPauseContent() {
-      if (!currentClip) return;
-      const pid = currentClip.programaId ? String(currentClip.programaId) : null;
-      const hero = pid ? programHeroCache.get(pid) : null;
-      const logoUrl = hero?.logo || "";
-      if (clipFsPauseLogo && clipFsPauseProgFallback) {
-        if (logoUrl) {
-          clipFsPauseLogo.src = logoUrl;
-          clipFsPauseLogo.alt = currentClip.programa || "";
-          clipFsPauseLogo.style.display = "block";
-          clipFsPauseProgFallback.style.display = "none";
-        } else {
-          clipFsPauseLogo.style.display = "none";
-          clipFsPauseProgFallback.textContent = currentClip.programa || "";
-          clipFsPauseProgFallback.style.display = currentClip.programa ? "block" : "none";
-        }
-      }
-      if (clipFsPauseTitle) clipFsPauseTitle.textContent = currentClip.titol || "";
-      if (clipFsPauseDesc) {
-        const desc = String(currentClip.entradeta || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-        clipFsPauseDesc.textContent = desc;
-        clipFsPauseDesc.style.display = desc ? "" : "none";
-      }
-      if (clipFsPauseMeta) {
-        const durMin = currentClip.durada ? `${Math.max(1, Math.round(currentClip.durada / 60))} min` : "";
-        const dtStr = currentClip.data ? new Date(currentClip.data).toLocaleDateString("ca-ES") : "";
-        clipFsPauseMeta.textContent = [durMin, dtStr].filter(Boolean).join("  ·  ");
-      }
+    function setClipFsHudVisible(visible) {
+      if (clipFsHud) clipFsHud.classList.toggle("is-controls-visible", visible);
+      if (clipFsScrim) clipFsScrim.classList.toggle("is-visible", visible);
     }
 
     function showClipFsHud(autoHide = true) {
       if (!clipFsHud) return;
-      clipFsHud.classList.add("is-controls-visible");
+      setClipFsHudVisible(true);
       if (clipFsHudTimer) {
         clearTimeout(clipFsHudTimer);
         clipFsHudTimer = null;
@@ -9905,7 +9844,7 @@
       if (autoHide && clipVideo && !clipVideo.paused && !clipVideo.ended) {
         clipFsHudTimer = setTimeout(() => {
           if (clipVideo && !clipVideo.paused && !clipVideo.ended) {
-            clipFsHud.classList.remove("is-controls-visible");
+            setClipFsHudVisible(false);
           }
           clipFsHudTimer = null;
         }, 3200);
@@ -9925,7 +9864,6 @@
       if (shouldFs && !wasFs) {
         if (clipFsProg) clipFsProg.textContent = currentClip?.programa || "";
         if (clipFsTitle) clipFsTitle.textContent = currentClip?.titol || "";
-        syncClipFsPauseContent();
         showClipFsHud(true);
       } else if (!shouldFs && wasFs) {
         if (clipFsHudTimer) {
@@ -14474,13 +14412,8 @@
       clipPlayBtn.classList.toggle("is-playing", playing);
       if (clipFsPlayBtn) clipFsPlayBtn.classList.toggle("is-playing", playing);
       if (clipFsMiniPlayBtn) clipFsMiniPlayBtn.classList.toggle("is-playing", playing);
-      if (clipFsHud) {
-        const pausedInFs = clipMode && clipIsVideo && !playing;
-        clipFsHud.classList.toggle("is-paused", pausedInFs);
-        if (pausedInFs && document.body.classList.contains("video-landscape-fs")) {
-          syncClipFsPauseContent();
-          showClipFsHud(false);
-        }
+      if (clipFsHud && clipMode && clipIsVideo && !playing && document.body.classList.contains("video-landscape-fs")) {
+        showClipFsHud(false);
       }
       clipArtworkWrapper.classList.toggle("is-shrunk", !playing);
       if ("mediaSession" in navigator && clipMode) {
@@ -15591,6 +15524,12 @@
         if (!clipVideo) return;
         clipVideo.currentTime = Math.max(0, (clipVideo.currentTime || 0) - CLIP_SKIP_SECONDS);
         updateClipProgressUI();
+        if (clipFsRewBtn) {
+          clipFsRewBtn.classList.remove("is-rew-anim");
+          void clipFsRewBtn.offsetWidth;
+          clipFsRewBtn.classList.add("is-rew-anim");
+          setTimeout(() => clipFsRewBtn.classList.remove("is-rew-anim"), 260);
+        }
         showClipFsHud(true);
       };
       const forwardHud = (e) => {
@@ -15599,6 +15538,12 @@
         const dur = isFinite(clipVideo.duration) ? clipVideo.duration : Infinity;
         clipVideo.currentTime = Math.min(dur, (clipVideo.currentTime || 0) + CLIP_SKIP_SECONDS);
         updateClipProgressUI();
+        if (clipFsFwdBtn) {
+          clipFsFwdBtn.classList.remove("is-fwd-anim");
+          void clipFsFwdBtn.offsetWidth;
+          clipFsFwdBtn.classList.add("is-fwd-anim");
+          setTimeout(() => clipFsFwdBtn.classList.remove("is-fwd-anim"), 260);
+        }
         showClipFsHud(true);
       };
       if (clipFsRewBtn) clipFsRewBtn.addEventListener("click", rewindHud);
@@ -15650,7 +15595,7 @@
           if (e.target.closest("button, input")) return;
           e.stopPropagation();
           if (clipFsHud.classList.contains("is-controls-visible")) {
-            clipFsHud.classList.remove("is-controls-visible");
+            setClipFsHudVisible(false);
           } else {
             showClipFsHud(true);
           }
