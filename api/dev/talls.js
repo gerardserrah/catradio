@@ -421,8 +421,10 @@ async function fetchProgramHero(id, slugHint = null) {
     }
 
     let logo = null;
+    let bannerCt = null;
     let banner = null;
     let poster = null;
+    let podcast = null;
     if (slug) {
       try {
         const html = await fetch(`https://www.3cat.cat/3cat/${encodeURIComponent(slug)}/`, {
@@ -432,15 +434,17 @@ async function fetchProgramHero(id, slugHint = null) {
         if (html) {
           const nextMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
           const scan = nextMatch ? nextMatch[1] : html;
-          const imgRegex = /"text":"(https:\/\/img\.3cat\.cat\/[^"]+)"[^}]{0,350}"rel_name":"(img_logo|imatge_169|img_poster)"/g;
+          const imgRegex = /"text":"(https:\/\/img\.3cat\.cat\/[^"]+)"[^}]{0,350}"rel_name":"(img_logo|img_169_ct|imatge_169|img_poster|img_podcast)"/g;
           let m;
           while ((m = imgRegex.exec(scan)) !== null) {
             const url = m[1];
             const rel = m[2];
             if (rel === "img_logo" && !logo) logo = url;
+            else if (rel === "img_169_ct" && !bannerCt) bannerCt = url;
             else if (rel === "imatge_169" && !banner) banner = url;
             else if (rel === "img_poster" && !poster) poster = url;
-            if (logo && banner && poster) break;
+            else if (rel === "img_podcast" && !podcast) podcast = url;
+            if (logo && bannerCt && banner && poster && podcast) break;
           }
         }
       } catch (e) {}
@@ -450,8 +454,9 @@ async function fetchProgramHero(id, slugHint = null) {
       titol: progTitol,
       nombonic: slug,
       logo: logo || null,
-      banner: banner || fallback169 || poster || null,
-      poster: poster || null
+      banner: bannerCt || banner || fallback169 || poster || null,
+      poster: poster || null,
+      podcast: podcast || null
     };
     PROGRAM_HERO_CACHE.set(key, { ts: Date.now(), data });
     return data;
@@ -1230,9 +1235,69 @@ async function handleMatchAltMedia(req, res) {
   }
 }
 
+const TOP_AUDIOS_CACHE = { ts: 0, items: null };
+const TOP_AUDIOS_TTL_MS = 15 * 60 * 1000;
+
+async function handleTopAudios(res) {
+  if (TOP_AUDIOS_CACHE.items && (Date.now() - TOP_AUDIOS_CACHE.ts) < TOP_AUDIOS_TTL_MS) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+    return res.status(200).json({ items: TOP_AUDIOS_CACHE.items });
+  }
+  try {
+    const html = await fetch("https://www.3cat.cat/catradio/", {
+      headers: FETCH_HEADERS,
+      signal: AbortSignal.timeout(4500)
+    }).then((r) => (r.ok ? r.text() : ""));
+    const block = html.split("F-mes-escoltat-catradio")[1]?.split("mixtab-content")[0]
+      || html.split("F-mes-escoltat")[1]?.split("mixtab-content")[0]
+      || "";
+    const ids = [];
+    const seen = new Set();
+    const linkRegex = /href="[^"]*\/audio\/(\d+)\/?"/g;
+    let m;
+    while ((m = linkRegex.exec(block)) !== null) {
+      if (!seen.has(m[1])) {
+        seen.add(m[1]);
+        ids.push(m[1]);
+        if (ids.length >= 10) break;
+      }
+    }
+    const fetched = await Promise.allSettled(
+      ids.map((id) =>
+        fetch(`https://api.3cat.cat/audios?id=${encodeURIComponent(id)}`, {
+          headers: FETCH_HEADERS,
+          signal: AbortSignal.timeout(4000)
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((j) => {
+            const raw = j?.resposta?.items?.item?.[0];
+            if (!raw) return null;
+            return mapItem(raw, raw?.emissora || "PUC_CR");
+          })
+      )
+    );
+    const items = fetched
+      .filter((r) => r.status === "fulfilled" && r.value)
+      .map((r) => r.value)
+      .slice(0, 10);
+    if (items.length) {
+      TOP_AUDIOS_CACHE.items = items;
+      TOP_AUDIOS_CACHE.ts = Date.now();
+    }
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+    return res.status(200).json({ items });
+  } catch (e) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    return res.status(200).json({ items: TOP_AUDIOS_CACHE.items || [] });
+  }
+}
+
 export default async function handler(req, res) {
   try {
     if (req.query.mode === "sons") return await handleSonsDelDia(res);
+    if (req.query.mode === "topAudios") return await handleTopAudios(res);
     if (req.query.mode === "programs") return await handleProgramsRanking(res);
     if (req.query.mode === "program") return await handleProgramAudios(req, res);
     if (req.query.mode === "programHero") return await handleProgramHero(req, res);

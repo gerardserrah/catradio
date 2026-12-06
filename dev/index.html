@@ -3,7 +3,6 @@
 <head>
 <!-- DEV-ONLY:START -->
 <script>if (location.pathname === "/dev") location.replace("/dev/" + location.search + location.hash);</script>
-<style>.dev-badge{position:fixed;top:calc(env(safe-area-inset-top,0px) + 2px);right:8px;z-index:99999;padding:1px 7px;border-radius:999px;background:#ff3b30;color:#fff;font:700 9.5px/1.5 -apple-system,system-ui,sans-serif;letter-spacing:.08em;pointer-events:none;opacity:.88}</style>
 <!-- DEV-ONLY:END -->
   <meta charset="UTF-8" />
   <meta name="color-scheme" content="dark" />
@@ -20,8 +19,8 @@
     }
   </style>
   <link rel="manifest" href="/dev/manifest.json" />
-  <link rel="icon" type="image/png" href="/icona-catradio-dark.png" />
-  <link rel="apple-touch-icon" href="/icona-catradio-dark.png" />
+  <link rel="icon" type="image/png" href="/dev/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="/dev/apple-touch-icon.png" />
   <link rel="apple-touch-startup-image" href="/splash-dark.png" />
   <title>CatRàdio DEV</title>
   <link rel="preconnect" href="https://img.3cat.cat" crossorigin />
@@ -1927,6 +1926,7 @@
       top: 0;
       z-index: 12;
       width: 100%;
+      touch-action: pan-y;
       background: rgba(10, 10, 10, 0.72);
       -webkit-backdrop-filter: blur(22px) saturate(1.5);
       backdrop-filter: blur(22px) saturate(1.5);
@@ -2915,6 +2915,109 @@
       margin-bottom: 18px;
     }
 
+    .top-audios-section {
+      margin-bottom: 18px;
+    }
+
+    .top-audios-track {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(2, auto);
+      grid-auto-columns: minmax(264px, 78%);
+      gap: 8px 12px;
+      overflow-x: auto;
+      margin: 0 -18px;
+      padding: 2px 18px 6px;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+
+    .top-audios-track::-webkit-scrollbar { display: none; }
+
+    @media (min-width: 720px) {
+      .top-audios-track {
+        grid-auto-columns: minmax(290px, 46%);
+        margin: 0;
+        padding: 2px 0 6px;
+      }
+    }
+
+    .top-audio-card {
+      scroll-snap-align: start;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+      transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .top-audio-card:active {
+      transform: scale(0.98);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .top-audio-card.is-current {
+      background: color-mix(in srgb, var(--item-accent, #ffd100) 12%, transparent);
+      border-color: color-mix(in srgb, var(--item-accent, #ffd100) 32%, transparent);
+    }
+
+    .top-audio-rank {
+      width: 20px;
+      flex-shrink: 0;
+      text-align: center;
+      font-family: var(--font-bold);
+      font-size: 16px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .top-audio-card.is-current .top-audio-rank {
+      color: var(--item-accent, #ffd100);
+    }
+
+    .top-audio-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 9px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #161616;
+    }
+
+    .top-audio-meta {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .top-audio-title {
+      font-family: var(--font-bold);
+      font-size: 13.5px;
+      line-height: 1.24;
+      color: #f3f4f6;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .top-audio-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      color: #9ca3af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .sons-track {
       display: flex;
       gap: 10px;
@@ -3254,7 +3357,7 @@
       flex: 0 0 56px;
       width: 56px;
       height: 56px;
-      color: #ffd100;
+      color: var(--home-accent, #ffd100);
     }
 
     body.nav-collapsed .bottom-nav-item.is-active svg {
@@ -3314,7 +3417,7 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      color: #ffd100;
+      color: var(--home-accent, #ffd100);
     }
 
     .bottom-nav-lens-item svg {
@@ -3384,7 +3487,7 @@
       height: 15px;
       padding: 0 4px;
       border-radius: 999px;
-      background: #ffd100;
+      background: var(--home-accent, #ffd100);
       color: #0a0a0a;
       font-family: var(--font-bold);
       font-size: 9px;
@@ -5233,7 +5336,6 @@
   </style>
 </head>
 <body>
-<!-- DEV-ONLY:START --><div class="dev-badge">DEV</div><!-- DEV-ONLY:END -->
 
   <!-- Pantalla d'inici amb el llamp blanc animat sobre fons groc -->
   <div class="splash-screen" id="splashScreen" aria-hidden="true">
@@ -5353,6 +5455,10 @@
           <img class="program-hero-logo" id="programHeroLogo" alt="" style="display:none;" />
           <h2 class="program-hero-title" id="programHeroTitle" style="display:none;"></h2>
         </div>
+      </div>
+      <div class="top-audios-section" id="topAudiosSection" style="display:none;">
+        <h3 class="talls-subhead">Més escoltats</h3>
+        <div class="top-audios-track" id="topAudiosTrack"></div>
       </div>
       <div class="talls-subhead-row" id="tallsListHeadingRow">
         <h3 class="talls-subhead" id="tallsListHeading">Últims talls</h3>
@@ -6083,9 +6189,6 @@
     }
 
     function isTimeshiftSupported() {
-      if (currentStation === "catradio" && territorialSelect.value !== "barcelona") {
-        return false;
-      }
       return true;
     }
 
@@ -8668,6 +8771,9 @@
     const openAllProgramsBtn = document.getElementById("openAllProgramsBtn");
     const sonsSection = document.getElementById("sonsSection");
     const sonsTrack = document.getElementById("sonsTrack");
+    const topAudiosSection = document.getElementById("topAudiosSection");
+    const topAudiosTrack = document.getElementById("topAudiosTrack");
+    const topAudiosState = { items: [], loading: false, loaded: false };
     const tallsSearchBox = document.getElementById("tallsSearchBox");
     const tallsSearchInput = document.getElementById("tallsSearchInput");
     const tallsSearchClear = document.getElementById("tallsSearchClear");
@@ -8815,6 +8921,61 @@
           el.classList.toggle("is-current", !!currentClip && String(currentClip.id) === el.dataset.id);
         });
       }
+      if (topAudiosTrack) {
+        topAudiosTrack.querySelectorAll(".top-audio-card").forEach((el) => {
+          el.classList.toggle("is-current", !!currentClip && String(currentClip.id) === el.dataset.id);
+        });
+      }
+    }
+
+    async function loadTopAudios() {
+      if (topAudiosState.loaded || topAudiosState.loading || !topAudiosTrack || !topAudiosSection) return;
+      topAudiosState.loading = true;
+      try {
+        const resp = await fetch("/api/dev/talls?mode=topAudios");
+        const data = await resp.json();
+        const items = Array.isArray(data.items) ? data.items.slice(0, 10) : [];
+        topAudiosState.items = items;
+        topAudiosState.loaded = true;
+        if (!items.length) {
+          topAudiosSection.style.display = "none";
+          return;
+        }
+        topAudiosTrack.innerHTML = items.map((it, idx) => {
+          const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
+          const accent = STREAMS[st]?.accent || "#ffd100";
+          const thumb = it.quadrada || it.miniatura || it.imatge || "/catradio_player.jpg";
+          const prog = it.programa ? `${it.programa}${it.durada ? " · " + formatClipTime(it.durada) : ""}` : (it.durada ? formatClipTime(it.durada) : "");
+          return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
+            <span class="top-audio-rank">${idx + 1}</span>
+            <img class="top-audio-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />
+            <div class="top-audio-meta">
+              <div class="top-audio-title">${escapeHtml(it.titol)}</div>
+              ${prog ? `<div class="top-audio-sub">${escapeHtml(prog)}</div>` : ""}
+            </div>
+          </button>`;
+        }).join("");
+        updateSearchChrome();
+        markCurrentTall();
+      } catch (e) {
+        topAudiosSection.style.display = "none";
+      } finally {
+        topAudiosState.loading = false;
+      }
+    }
+
+    if (topAudiosTrack) {
+      topAudiosTrack.addEventListener("click", (e) => {
+        const el = e.target.closest(".top-audio-card");
+        if (!el) return;
+        const item = topAudiosState.items[Number(el.dataset.idx)];
+        if (!item) return;
+        if (currentClip && String(currentClip.id) === String(item.id)) {
+          openSheet();
+          return;
+        }
+        playClip(item, item.emissora || "PUC_CR");
+      });
     }
 
     async function loadSonsDelDia() {
@@ -9281,15 +9442,39 @@
         : (searchState.programVideoBeforeMoments
           ? { sencers: 0, videos: 1, moments: 2, upcoming: 3, info: 4 }
           : { sencers: 0, moments: 1, videos: 2, upcoming: 3, info: 4 });
+      const infoCacheKey = `${prog.id}:${prog.slug || ""}`;
+      const cachedInfo = programInfoCache.get(infoCacheKey);
+      const hasUpcoming = cachedInfo ? (Array.isArray(cachedInfo.upcoming) && cachedInfo.upcoming.length > 0) : true;
       programFilterChips.querySelectorAll(".talls-chip").forEach((chip) => {
         const f = chip.dataset.filter;
-        const isStaticInfoTab = (f === "upcoming" || f === "info");
-        chip.style.display = (isStaticInfoTab || cats[f]) ? "" : "none";
+        const isVisible = f === "upcoming" ? hasUpcoming : (f === "info" || !!cats[f]);
+        chip.style.display = isVisible ? "" : "none";
         chip.style.order = String(orderMap[f] ?? 5);
         chip.classList.toggle("is-active", f === searchState.programFilter);
         chip.classList.toggle("light-text", lightText);
         chip.style.setProperty("--chip-accent", accent);
       });
+    }
+
+    async function prefetchProgramInfoForChips(program) {
+      if (!program?.id) return;
+      const cacheKey = `${program.id}:${program.slug || ""}`;
+      if (programInfoCache.has(cacheKey)) {
+        updateProgramFilterChips();
+        return;
+      }
+      try {
+        const params = new URLSearchParams({ mode: "programInfo", id: String(program.id) });
+        if (program.slug) params.set("slug", String(program.slug));
+        const r = await fetch(`/api/dev/talls?${params.toString()}`);
+        const info = await r.json();
+        if (info && !info.error) {
+          programInfoCache.set(cacheKey, info);
+          if (searchState.selectedProgram && String(searchState.selectedProgram.id) === String(program.id)) {
+            updateProgramFilterChips();
+          }
+        }
+      } catch (e) {}
     }
 
     const CHANNEL_META_MAP = {
@@ -9430,6 +9615,9 @@
       if (homeProgramsSection) {
         homeProgramsSection.style.display = (isHome && getVisibleHomePrograms().length) ? "block" : "none";
       }
+      if (topAudiosSection) {
+        topAudiosSection.style.display = (isHome && topAudiosState.items.length) ? "block" : "none";
+      }
       if (tallsChips) {
         tallsChips.style.display = (isHome && isDefaultHome) ? "flex" : "none";
       }
@@ -9471,6 +9659,7 @@
       if (!open && mode === "live") {
         if (programsSection) programsSection.style.display = "none";
         if (tallsListHeading) tallsListHeading.style.display = "none";
+        tallsList.style.display = "none";
         tallsList.innerHTML = "";
         tallsStatus.style.display = "none";
         tallsMore.style.display = "none";
@@ -9481,12 +9670,15 @@
       if (!open && mode === "graella") {
         if (programsSection) programsSection.style.display = "none";
         if (tallsListHeading) tallsListHeading.style.display = "none";
+        tallsList.style.display = "none";
         tallsList.innerHTML = "";
         tallsStatus.style.display = "none";
         tallsMore.style.display = "none";
         renderGraella();
         return;
       }
+
+      if (tallsList) tallsList.style.display = "";
 
       if (!open && mode === "downloads") {
         if (programsSection) programsSection.style.display = "none";
@@ -10011,6 +10203,8 @@
     }
 
     function openDownloadsView() {
+      searchState.token++;
+      tallsState.token++;
       searchState.open = false;
       searchState.prevBrowseMode = "home";
       searchState.browseMode = "downloads";
@@ -10265,6 +10459,8 @@
     updateDownloadsHeaderIcon();
 
     function openAllProgramsView(skipAnim = false) {
+      searchState.token++;
+      tallsState.token++;
       if (tallsLogoWrap) {
         tallsLogoWrap.classList.remove("logo-swap-left", "logo-swap-right");
       }
@@ -10544,6 +10740,8 @@
     }
 
     function openGraellaView(skipAnim = false) {
+      searchState.token++;
+      tallsState.token++;
       searchState.open = false;
       searchState.prevBrowseMode = "home";
       searchState.browseMode = "graella";
@@ -11328,6 +11526,9 @@
         tallsPage.style.setProperty("--home-accent", cfg.accent);
         tallsPage.style.setProperty("--home-ambient", cfg.ambient);
       }
+      if (bottomNav) {
+        bottomNav.style.setProperty("--home-accent", cfg.accent);
+      }
       if (tallsLogoImg) {
         tallsLogoImg.src = cfg.logo;
         tallsLogoImg.alt = cfg.alt;
@@ -11358,42 +11559,43 @@
       animateViewEnter(sonsSection, homeProgramsSection, tallsListHeading, tallsChips, tallsList);
     }
 
-    if (tallsLogoWrap) {
-      let logoSwipe = null;
-      tallsLogoWrap.addEventListener("pointerdown", (e) => {
-        if (searchState.open) return;
-        logoSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false };
-        try { tallsLogoWrap.setPointerCapture(e.pointerId); } catch (err) {}
+    if (tallsHeader) {
+      let headerSwipe = null;
+      tallsHeader.addEventListener("pointerdown", (e) => {
+        if (searchState.open || searchState.selectedProgram || searchState.browseMode === "graella") return;
+        if (e.target.closest("button, input, a")) return;
+        headerSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false, onLogo: !!e.target.closest("#tallsLogoWrap") };
+        try { tallsHeader.setPointerCapture(e.pointerId); } catch (err) {}
       });
-      tallsLogoWrap.addEventListener("pointermove", (e) => {
-        if (!logoSwipe || e.pointerId !== logoSwipe.id || logoSwipe.done) return;
-        const dx = e.clientX - logoSwipe.x;
-        const dy = e.clientY - logoSwipe.y;
+      tallsHeader.addEventListener("pointermove", (e) => {
+        if (!headerSwipe || e.pointerId !== headerSwipe.id || headerSwipe.done) return;
+        const dx = e.clientX - headerSwipe.x;
+        const dy = e.clientY - headerSwipe.y;
         if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-          logoSwipe.done = true;
+          headerSwipe.done = true;
           switchHomeStation(dx < 0 ? 1 : -1);
         }
       });
-      const endLogoSwipe = (e) => {
-        if (!logoSwipe || (e.pointerId !== undefined && e.pointerId !== logoSwipe.id)) return;
-        const wasTap = e.type === "pointerup" && !logoSwipe.done && Math.hypot(e.clientX - logoSwipe.x, e.clientY - logoSwipe.y) < 10;
-        logoSwipe = null;
-        if (wasTap && !searchState.open && tallsPage) {
+      const endHeaderSwipe = (e) => {
+        if (!headerSwipe || (e.pointerId !== undefined && e.pointerId !== headerSwipe.id)) return;
+        const wasTapOnLogo = headerSwipe.onLogo && e.type === "pointerup" && !headerSwipe.done && Math.hypot(e.clientX - headerSwipe.x, e.clientY - headerSwipe.y) < 10;
+        headerSwipe = null;
+        if (wasTapOnLogo && !searchState.open && tallsPage) {
           tallsPage.scrollTo({ top: 0, behavior: "smooth" });
         }
       };
-      tallsLogoWrap.addEventListener("pointerup", endLogoSwipe);
-      tallsLogoWrap.addEventListener("pointercancel", endLogoSwipe);
+      tallsHeader.addEventListener("pointerup", endHeaderSwipe);
+      tallsHeader.addEventListener("pointercancel", endHeaderSwipe);
 
-      // També funciona amb lliscament horitzontal de dos dits al trackpad del Mac sobre el logo
-      let logoWheelLockUntil = 0;
-      tallsLogoWrap.addEventListener("wheel", (e) => {
-        if (searchState.open) return;
+      // També funciona amb lliscament horitzontal de dos dits al trackpad del Mac sobre qualsevol punt del header
+      let headerWheelLockUntil = 0;
+      tallsHeader.addEventListener("wheel", (e) => {
+        if (searchState.open || searchState.selectedProgram || searchState.browseMode === "graella") return;
         if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
         e.preventDefault();
         const now = performance.now();
-        if (now < logoWheelLockUntil) return;
-        logoWheelLockUntil = now + 450;
+        if (now < headerWheelLockUntil) return;
+        headerWheelLockUntil = now + 450;
         switchHomeStation(e.deltaX > 0 ? 1 : -1);
       }, { passive: false });
     }
@@ -11591,6 +11793,7 @@
       }
 
       const applyProgramData = (data, replaceAll = false) => {
+        if (searchState.open || searchState.browseMode !== "program" || !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
         const items = Array.isArray(data?.items) ? data.items : [];
         if (data?.emissora && searchState.selectedProgram) {
           searchState.selectedProgram.emissora = data.emissora;
@@ -11638,9 +11841,10 @@
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
       };
 
-      // Carreguem l'hero en paral·lel sense bloquejar mai la llista d'episodis
+      // Carreguem l'hero i la disponibilitat de properes emissions en paral·lel
       if (reset && nextPage === 1) {
         fetchProgramHeroAsync(program);
+        prefetchProgramInfoForChips(program);
       }
 
       // Stale-while-revalidate: si tenim dades guardades, pintem al 0ms!
@@ -12107,6 +12311,7 @@
 
     function ensureTallsForCurrentStation() {
       loadSonsDelDia();
+      loadTopAudios();
       loadSuggestedPrograms();
       const wanted = STATION_TO_EMISSORA[currentStation] || "PUC_CR";
       if (!tallsState.emissora || (!tallsManualChoice && tallsState.emissora !== wanted)) {
@@ -12829,7 +13034,11 @@
       if (!clip) return null;
       const pid = clip.programaId ? String(clip.programaId) : null;
       const pname = normalizeProgramMatchName(clip.programa || "");
-      // 1. Prioritzem la portada 1:1 neta (sense logo CatRàdio) dels Directes i la Graella
+      // 0. Si ja tenim la caràtula oficial neta (img_podcast) a la memòria cau de programHeroCache
+      if (pid && programHeroCache.get(pid)?.podcast) {
+        return programHeroCache.get(pid).podcast;
+      }
+      // 1. Prioritzem la portada 1:1 neta (sense logo CatRàdio) dels Directes i la Graella (avui i dies carregats)
       if (allChannelsData) {
         for (const ch of Object.values(allChannelsData)) {
           if (ch?.artwork && pname && normalizeProgramMatchName(ch.title || "") === pname) {
@@ -12843,6 +13052,22 @@
               )
             );
             if (s?.artwork) return s.artwork;
+          }
+        }
+      }
+      if (graellaState?.dayCache?.size) {
+        for (const dayChannels of graellaState.dayCache.values()) {
+          if (!dayChannels) continue;
+          for (const ch of Object.values(dayChannels)) {
+            if (Array.isArray(ch?.schedule)) {
+              const s = ch.schedule.find((x) =>
+                x?.artwork && (
+                  (pid && x.programId && String(x.programId) === pid) ||
+                  (pname && normalizeProgramMatchName(x.title || "") === pname)
+                )
+              );
+              if (s?.artwork) return s.artwork;
+            }
           }
         }
       }
@@ -13717,18 +13942,25 @@
           normalizeProgramMatchName(searchState.selectedProgram.titol) === normalizeProgramMatchName(progName)) {
         cachedHero = searchState.programHero || programHeroCache.get(String(searchState.selectedProgram.id)) || null;
       }
-      if (cachedHero?.logo) {
-        applyClipPanelBrand(cachedHero.logo, progName);
-        return;
+      if (cachedHero?.logo || cachedHero?.podcast) {
+        applyClipPanelBrand(cachedHero.logo || "", progName);
+        if (cachedHero.podcast && isFullProgramAudioClip(item) && !item.isVideo) {
+          currentClip.quadrada = cachedHero.podcast;
+          clipArtwork.src = cachedHero.podcast;
+          syncClipMediaSession();
+          updateMiniPlayer();
+        }
+        if (cachedHero.logo && cachedHero.podcast) return;
+      } else {
+        applyClipPanelBrand("", progName);
       }
-      applyClipPanelBrand("", progName);
       try {
         const prog = await resolvePlayingProgram();
         if (token !== clipPanelBrandToken || !clipMode || !currentClip || String(currentClip.id) !== String(item?.id)) return;
         if (!prog?.id) return;
         const resolvedId = String(prog.id);
         let hero = programHeroCache.get(resolvedId);
-        if (!hero) {
+        if (!hero || (hero && hero.podcast === undefined)) {
           const slugParam = prog.slug ? `&slug=${encodeURIComponent(prog.slug)}` : "";
           const resp = await fetch(`/api/dev/talls?mode=programHero&id=${encodeURIComponent(resolvedId)}${slugParam}`);
           if (resp.ok) {
@@ -13741,6 +13973,12 @@
         }
         if (token !== clipPanelBrandToken || !clipMode || !currentClip || String(currentClip.id) !== String(item?.id)) return;
         if (hero?.logo) applyClipPanelBrand(hero.logo, prog.titol || progName);
+        if (hero?.podcast && isFullProgramAudioClip(currentClip) && !currentClip.isVideo) {
+          currentClip.quadrada = hero.podcast;
+          clipArtwork.src = hero.podcast;
+          syncClipMediaSession();
+          updateMiniPlayer();
+        }
       } catch (e) {}
     }
 
@@ -14147,6 +14385,32 @@
           }
         }
         dayOff = 0;
+        const curDateStr = graellaState.dayDates.get(0) || formatDmyLocal(getRadioDayDate(0));
+        preloadDayPrograms(curDateStr);
+        if (curIdx >= 0 && sched[curIdx]?.title) {
+          const curSlot = sched[curIdx];
+          const curSlotBase = {
+            title: sanitizeProgramTitle(curSlot.title || ""),
+            programId: curSlot.programId || null,
+            station: st,
+            dayOffset: 0,
+            slotIndex: curIdx,
+            dateStr: curDateStr
+          };
+          const curEps = getCachedSlotAudios(curSlotBase);
+          if (curEps.length > 0) {
+            const lastEp = curEps[curEps.length - 1];
+            const epStartMs = extractEpisodeStartMs(lastEp, curSlot.startMs, curDateStr);
+            return {
+              ...curSlotBase,
+              startMs: epStartMs || curSlot.startMs || null,
+              dayTag: formatTimeTravelDayTag(0, epStartMs || curSlot.startMs, "Últim tall emès"),
+              episodes: curEps,
+              epIndex: curEps.length - 1,
+              entryEdge: "last"
+            };
+          }
+        }
         idx = curIdx - 1;
       } else {
         return null;
@@ -14365,6 +14629,8 @@
         if (e.target.closest("#stationsGrid, #scrubberWrap, #clipScrubber, button, a, select, input")) return;
         if (!clipMode) timeTravelCursor = null;
         if (!graellaState.dayCache.has(-1)) fetchGraellaDayData(-1);
+        const todayDateStr = graellaState.dayDates.get(0) || formatDmyLocal(getRadioDayDate(0));
+        preloadDayPrograms(todayDateStr);
         const backSlot = getNextBackwardsProgramSlot();
         const fwdSlot = clipMode && timeTravelCursor ? getNextForwardsProgramSlot() : null;
         if (!backSlot && !fwdSlot) return;

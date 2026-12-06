@@ -52,23 +52,18 @@ function toDevHtml(prodHtml) {
   const headDevBlock = [
     "<!-- DEV-ONLY:START -->",
     '<script>if (location.pathname === "/dev") location.replace("/dev/" + location.search + location.hash);</script>',
-    "<style>.dev-badge{position:fixed;top:calc(env(safe-area-inset-top,0px) + 2px);right:8px;z-index:99999;padding:1px 7px;border-radius:999px;background:#ff3b30;color:#fff;font:700 9.5px/1.5 -apple-system,system-ui,sans-serif;letter-spacing:.08em;pointer-events:none;opacity:.88}</style>",
     "<!-- DEV-ONLY:END -->"
   ].join(eol);
 
   out = replaceRegexOnce(out, /<head(?:\s+[^>]*)?>/g, (m) => m + eol + headDevBlock, "<head>");
-  out = replaceRegexOnce(
-    out,
-    /<body(?:\s+[^>]*)?>/g,
-    (m) => m + eol + '<!-- DEV-ONLY:START --><div class="dev-badge">DEV</div><!-- DEV-ONLY:END -->',
-    "<body>"
-  );
+  out = out.replace(/href="\/icona-catradio-dark\.png"/g, 'href="/dev/apple-touch-icon.png"');
   return out;
 }
 
 function toProdHtml(devHtml) {
-  let out = devHtml.replace(/<!-- DEV-ONLY:START -->[\s\S]*?<!-- DEV-ONLY:END -->(\r?\n)?/g, "");
+  out = out.replace(/<!-- DEV-ONLY:START -->[\s\S]*?<!-- DEV-ONLY:END -->(\r?\n)?/g, "");
   out = out.replace(/(["'`])\/api\/dev\//g, "$1/api/");
+  out = out.replace(/href="\/dev\/apple-touch-icon\.png"/g, 'href="/icona-catradio-dark.png"');
   out = replaceExactOnce(out, 'href="/dev/manifest.json"', 'href="/manifest.json"', 'href="/dev/manifest.json"');
   out = replaceExactOnce(out, 'register("/dev/sw.js", { scope: "/dev/" })', 'register("/sw.js")', 'register("/dev/sw.js", { scope: "/dev/" })');
   out = replaceExactOnce(out, "<title>CatRàdio DEV</title>", "<title>CatRàdio Directe</title>", "<title>CatRàdio DEV</title>");
