@@ -9407,9 +9407,12 @@
     }
     function syncClipPipButtonSupport() {
       if (!clipPipBtn || !clipVideo) return;
-      const supported = (typeof clipVideo.webkitSupportsPresentationMode === "function" &&
-        clipVideo.webkitSupportsPresentationMode("picture-in-picture")) ||
-        Boolean(document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture);
+      const isIosStandalone = isIOSDevice && (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches);
+      const supported = !isIosStandalone && (
+        (typeof clipVideo.webkitSupportsPresentationMode === "function" &&
+          clipVideo.webkitSupportsPresentationMode("picture-in-picture")) ||
+        Boolean(document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture)
+      );
       clipPipBtn.classList.toggle("is-supported", !!supported);
     }
     syncClipPipButtonSupport();
@@ -15103,15 +15106,6 @@
           try { clipVideo.play().catch(() => {}); } catch (err) {}
         }
         enterVideoPiP();
-        setTimeout(() => {
-          const inWebkitPip = clipVideo.webkitPresentationMode === "picture-in-picture";
-          const inStdPip = document.pictureInPictureElement === clipVideo;
-          if (!inWebkitPip && !inStdPip && clipMode && clipIsVideo) {
-            try {
-              if (clipVideo.webkitEnterFullscreen) clipVideo.webkitEnterFullscreen();
-            } catch (err) {}
-          }
-        }, 180);
       });
     }
 
