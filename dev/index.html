@@ -2627,6 +2627,84 @@
       fill: currentColor;
     }
 
+    .programs-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .programs-head-row .talls-subhead {
+      margin-bottom: 0;
+    }
+
+    .programs-reorder-btn {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(255, 255, 255, 0.86);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+    }
+
+    .programs-reorder-btn:active {
+      transform: scale(0.95);
+    }
+
+    .programs-reorder-btn.is-active {
+      background: #ffd100;
+      border-color: #ffd100;
+      color: #111;
+    }
+
+    .programs-reorder-hint {
+      margin: -4px 0 10px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.62);
+    }
+
+    @keyframes favCardWiggle {
+      from { transform: rotate(-1.1deg) scale(0.985); }
+      to { transform: rotate(1.1deg) scale(0.985); }
+    }
+
+    .programs-grid.is-reordering-favs .program-card:not(.is-fav) {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    .programs-grid.is-reordering-favs .program-card.is-fav {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      animation: favCardWiggle 0.34s ease-in-out infinite alternate;
+    }
+
+    .programs-grid.is-reordering-favs .program-card.is-fav:nth-child(even) {
+      animation-delay: -0.17s;
+    }
+
+    .programs-grid.is-reordering-favs .program-card.is-fav.is-dragging-fav {
+      animation: none;
+      cursor: grabbing;
+      z-index: 20;
+      position: relative;
+      transform: translate3d(var(--drag-x, 0px), var(--drag-y, 0px), 0) scale(1.06);
+      transition: none;
+      opacity: 1;
+    }
+
+    .programs-grid.is-reordering-favs .program-card.is-fav.is-dragging-fav .program-card-art {
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.68);
+    }
+
     .program-card-art.has-title-overlay::before {
       content: "";
       position: absolute;
@@ -5524,7 +5602,11 @@
         <span id="browseBackLabel">Enrere</span>
       </button>
       <div class="programs-section" id="programsSection" style="display:none;">
-        <h3 class="talls-subhead" id="programsHeading">Programes suggerits</h3>
+        <div class="programs-head-row">
+          <h3 class="talls-subhead" id="programsHeading">Programes suggerits</h3>
+          <button type="button" class="programs-reorder-btn" id="programsReorderBtn" style="display:none;">Ordena</button>
+        </div>
+        <div class="programs-reorder-hint" id="programsReorderHint" style="display:none;">Arrossega els programes preferits per ordenar-los</div>
         <div class="programs-grid" id="programsGrid"></div>
       </div>
       <div class="sons-section" id="sonsSection" style="display:none;">
@@ -8904,6 +8986,8 @@
     const browseBackLabel = document.getElementById("browseBackLabel");
     const programsSection = document.getElementById("programsSection");
     const programsHeading = document.getElementById("programsHeading");
+    const programsReorderBtn = document.getElementById("programsReorderBtn");
+    const programsReorderHint = document.getElementById("programsReorderHint");
     const programsGrid = document.getElementById("programsGrid");
     const programHeaderFav = document.getElementById("programHeaderFav");
     const homeProgramsSection = document.getElementById("homeProgramsSection");
@@ -9189,7 +9273,7 @@
           ? `<span class="program-card-fav-badge" aria-label="Programa favorit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg></span>`
           : "";
         const showTitleOverlay = Boolean(p.titleOverlay || (p.emissora === "PUC_ICAT" && String(p.id) !== "1997"));
-        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent};--stagger-i:${idx}" aria-label="${escapeHtml(p.titol)}" title="${escapeHtml(p.titol)}">
+        return `<button type="button" class="program-card${isSel ? " is-selected" : ""}${isFav ? " is-fav" : ""}" data-idx="${idx}" data-prog-id="${escapeHtml(p.id)}" style="--item-accent:${accent};--stagger-i:${idx}" aria-label="${escapeHtml(p.titol)}" title="${escapeHtml(p.titol)}">
           <div class="program-card-art${showTitleOverlay ? " has-title-overlay" : ""}">${favBadgeHtml}<img src="${escapeHtml(p.imatge)}" alt="${escapeHtml(p.titol)}" loading="lazy" decoding="async" />${showTitleOverlay ? `<span class="program-card-title-overlay">${escapeHtml(p.titol)}</span>` : ""}</div>
         </button>`;
       }).join("");
@@ -9293,9 +9377,60 @@
       saveFavPrograms();
       updateProgramFavButton(prog);
       renderHomeProgramsStrip();
-      if (!searchState.open && searchState.browseMode === "all-programs") {
-        renderProgramsCards(getVisibleHomePrograms(), false);
+      if (!hasSearchQueryOrProgram() && (searchState.browseMode === "all-programs" || searchState.open)) {
+        renderProgramsCards(
+          searchState.browseMode === "all-programs"
+            ? getVisibleHomePrograms()
+            : sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true),
+          false
+        );
       }
+      updateProgramsReorderUi();
+    }
+
+    let favReorderMode = false;
+    let suppressNextProgramClick = false;
+
+    function canReorderFavoritesHere() {
+      return favProgramsList.length >= 2 && !hasSearchQueryOrProgram() && (searchState.browseMode === "all-programs" || searchState.open);
+    }
+
+    function updateProgramsReorderUi() {
+      const canReorder = canReorderFavoritesHere();
+      if (!canReorder && favReorderMode) favReorderMode = false;
+      if (programsReorderBtn) {
+        programsReorderBtn.style.display = canReorder ? "inline-flex" : "none";
+        programsReorderBtn.classList.toggle("is-active", favReorderMode);
+        programsReorderBtn.textContent = favReorderMode ? "Fet" : "Ordena";
+      }
+      if (programsReorderHint) {
+        programsReorderHint.style.display = (canReorder && favReorderMode) ? "block" : "none";
+      }
+      if (programsGrid) {
+        programsGrid.classList.toggle("is-reordering-favs", canReorder && favReorderMode);
+      }
+    }
+
+    function moveFavoriteProgram(fromId, toId) {
+      const fid = String(fromId);
+      const tid = String(toId);
+      if (!fid || !tid || fid === tid) return false;
+      const fromIdx = favProgramsList.findIndex((p) => String(p.id) === fid);
+      const toIdx = favProgramsList.findIndex((p) => String(p.id) === tid);
+      if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return false;
+      const [moved] = favProgramsList.splice(fromIdx, 1);
+      favProgramsList.splice(toIdx, 0, moved);
+      saveFavPrograms();
+      renderHomeProgramsStrip();
+      return true;
+    }
+
+    if (programsReorderBtn) {
+      programsReorderBtn.addEventListener("click", () => {
+        if (!canReorderFavoritesHere()) return;
+        favReorderMode = !favReorderMode;
+        updateProgramsReorderUi();
+      });
     }
 
     if (programHeaderFav) {
@@ -9341,16 +9476,21 @@
       else programsGrid.classList.remove("is-cascading");
     }
 
+    function renderSuggestedOrAllProgramsView() {
+      if (searchState.browseMode === "all-programs") {
+        if (programsHeading) programsHeading.textContent = "Programes";
+        renderProgramsCards(getVisibleHomePrograms(), false);
+      } else if (searchState.open && !hasSearchQueryOrProgram()) {
+        if (programsHeading) programsHeading.textContent = "Programes suggerits";
+        renderProgramsCards(sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true), false);
+      }
+      updateProgramsReorderUi();
+    }
+
     async function loadSuggestedPrograms() {
       if (suggestedProgramsState.loaded || suggestedProgramsState.loading) {
         renderHomeProgramsStrip();
-        if (searchState.browseMode === "all-programs" && !searchState.open) {
-          if (programsHeading) programsHeading.textContent = "Programes";
-          renderProgramsCards(getVisibleHomePrograms(), false);
-        } else if (searchState.open && !hasSearchQueryOrProgram()) {
-          if (programsHeading) programsHeading.textContent = "Programes suggerits";
-          renderProgramsCards(suggestedProgramsState.items, false);
-        }
+        renderSuggestedOrAllProgramsView();
         return;
       }
       suggestedProgramsState.loading = true;
@@ -9361,13 +9501,7 @@
         suggestedProgramsState.loaded = true;
         renderHomeProgramsStrip();
         prefetchTopHomePrograms();
-        if (searchState.browseMode === "all-programs" && !searchState.open) {
-          if (programsHeading) programsHeading.textContent = "Programes";
-          renderProgramsCards(getVisibleHomePrograms(), false);
-        } else if (searchState.open && !hasSearchQueryOrProgram()) {
-          if (programsHeading) programsHeading.textContent = "Programes suggerits";
-          renderProgramsCards(suggestedProgramsState.items, false);
-        }
+        renderSuggestedOrAllProgramsView();
       } catch (e) {
       } finally {
         suggestedProgramsState.loading = false;
@@ -9955,6 +10089,7 @@
       if (!open && mode === "all-programs") {
         if (programsHeading) programsHeading.textContent = "Programes";
         renderProgramsCards(getVisibleHomePrograms(), false);
+        updateProgramsReorderUi();
         if (tallsListHeading) tallsListHeading.style.display = "none";
         tallsList.innerHTML = "";
         tallsStatus.style.display = suggestedProgramsState.loading ? "block" : "none";
@@ -9966,12 +10101,14 @@
       if (open && !hasResults) {
         if (programsHeading) programsHeading.textContent = "Programes";
         renderProgramsCards(getVisibleHomePrograms(), false);
+        updateProgramsReorderUi();
         if (tallsListHeading) tallsListHeading.style.display = "none";
         tallsList.innerHTML = "";
         tallsStatus.style.display = suggestedProgramsState.loading ? "block" : "none";
         tallsStatus.textContent = suggestedProgramsState.loading ? "Carregant programes…" : "";
         tallsMore.style.display = "none";
       } else {
+        updateProgramsReorderUi();
         if (programsHeading) programsHeading.textContent = "Programes";
         if (tallsListHeading) {
           tallsListHeading.style.display = "block";
@@ -12025,15 +12162,137 @@
       }, { passive: true });
     }
     if (programsGrid) {
+      let favDragState = null;
+
+      function startFavCardDrag(card, pointerId, clientX, clientY) {
+        if (!card || !card.classList.contains("is-fav")) return;
+        favDragState = {
+          card,
+          progId: card.dataset.progId,
+          pointerId,
+          startX: clientX,
+          startY: clientY,
+          moved: false
+        };
+        card.classList.add("is-dragging-fav");
+        card.style.setProperty("--drag-x", "0px");
+        card.style.setProperty("--drag-y", "0px");
+        try { card.setPointerCapture(pointerId); } catch (err) {}
+      }
+
+      function endFavCardDrag() {
+        if (!favDragState) return;
+        const { card, pointerId, moved } = favDragState;
+        card.classList.remove("is-dragging-fav");
+        card.style.removeProperty("--drag-x");
+        card.style.removeProperty("--drag-y");
+        try {
+          if (card.hasPointerCapture(pointerId)) card.releasePointerCapture(pointerId);
+        } catch (err) {}
+        if (moved) {
+          suppressNextProgramClick = true;
+          setTimeout(() => { suppressNextProgramClick = false; }, 260);
+          Array.from(programsGrid.querySelectorAll(".program-card")).forEach((el, idx) => {
+            el.dataset.idx = String(idx);
+          });
+        }
+        favDragState = null;
+      }
+
       programsGrid.addEventListener("pointerdown", (e) => {
         const card = e.target.closest(".program-card");
         if (!card) return;
-        const list = (searchState.open && !hasSearchQueryOrProgram())
-          ? suggestedProgramsState.items
-          : ((!searchState.open && searchState.browseMode === "all-programs") ? getVisibleHomePrograms() : searchState.programs);
-        const prog = list[Number(card.dataset.idx)];
-        if (prog) prefetchProgram(prog);
-      }, { passive: true });
+        if (!favReorderMode) {
+          const list = !hasSearchQueryOrProgram()
+            ? (searchState.browseMode === "all-programs"
+              ? getVisibleHomePrograms()
+              : sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true))
+            : searchState.programs;
+          const prog = list[Number(card.dataset.idx)];
+          if (prog) prefetchProgram(prog);
+        }
+
+        if (!card.classList.contains("is-fav") || !canReorderFavoritesHere()) return;
+        if (favReorderMode) {
+          e.preventDefault();
+          startFavCardDrag(card, e.pointerId, e.clientX, e.clientY);
+          return;
+        }
+
+        const downX = e.clientX;
+        const downY = e.clientY;
+        const pointerId = e.pointerId;
+        let holdTimer = setTimeout(() => {
+          holdTimer = null;
+          favReorderMode = true;
+          suppressNextProgramClick = true;
+          updateProgramsReorderUi();
+          if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) {}
+          startFavCardDrag(card, pointerId, downX, downY);
+        }, 380);
+
+        const cancelHold = (ev) => {
+          if (ev.pointerId !== pointerId) return;
+          if (ev.type === "pointermove") {
+            if (Math.hypot(ev.clientX - downX, ev.clientY - downY) <= 8) return;
+          }
+          if (holdTimer) {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+          }
+          window.removeEventListener("pointermove", cancelHold);
+          window.removeEventListener("pointerup", cancelHold);
+          window.removeEventListener("pointercancel", cancelHold);
+        };
+        window.addEventListener("pointermove", cancelHold, { passive: true });
+        window.addEventListener("pointerup", cancelHold, { passive: true });
+        window.addEventListener("pointercancel", cancelHold, { passive: true });
+      });
+
+      programsGrid.addEventListener("pointermove", (e) => {
+        if (!favDragState || e.pointerId !== favDragState.pointerId) return;
+        const dx = e.clientX - favDragState.startX;
+        const dy = e.clientY - favDragState.startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) favDragState.moved = true;
+        favDragState.card.style.setProperty("--drag-x", `${dx}px`);
+        favDragState.card.style.setProperty("--drag-y", `${dy}px`);
+
+        const favCards = Array.from(programsGrid.querySelectorAll(".program-card.is-fav"));
+        const target = favCards.find((el) => {
+          if (el === favDragState.card) return false;
+          const r = el.getBoundingClientRect();
+          return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+        });
+        if (target) {
+          const oldRect = favDragState.card.getBoundingClientRect();
+          const allCards = Array.from(programsGrid.children);
+          const dragDomIdx = allCards.indexOf(favDragState.card);
+          const targetDomIdx = allCards.indexOf(target);
+          if (dragDomIdx >= 0 && targetDomIdx >= 0 && dragDomIdx !== targetDomIdx) {
+            if (dragDomIdx < targetDomIdx) {
+              programsGrid.insertBefore(favDragState.card, target.nextSibling);
+            } else {
+              programsGrid.insertBefore(favDragState.card, target);
+            }
+            moveFavoriteProgram(favDragState.progId, target.dataset.progId);
+            const newRect = favDragState.card.getBoundingClientRect();
+            favDragState.startX += newRect.left - oldRect.left;
+            favDragState.startY += newRect.top - oldRect.top;
+            const ndx = e.clientX - favDragState.startX;
+            const ndy = e.clientY - favDragState.startY;
+            favDragState.card.style.setProperty("--drag-x", `${ndx}px`);
+            favDragState.card.style.setProperty("--drag-y", `${ndy}px`);
+            favDragState.moved = true;
+          }
+        }
+      });
+
+      programsGrid.addEventListener("pointerup", (e) => {
+        if (favDragState && e.pointerId === favDragState.pointerId) endFavCardDrag();
+      });
+      programsGrid.addEventListener("pointercancel", (e) => {
+        if (favDragState && e.pointerId === favDragState.pointerId) endFavCardDrag();
+      });
     }
 
     async function loadProgramClips(program, reset = true, filterOverride = null) {
@@ -12492,14 +12751,19 @@
 
     if (programsGrid) {
       programsGrid.addEventListener("click", (e) => {
+        if (favReorderMode || suppressNextProgramClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         const card = e.target.closest(".program-card");
         if (!card) return;
-        const inAllPrograms = !searchState.open && searchState.browseMode === "all-programs";
-        const source = inAllPrograms
-          ? getVisibleHomePrograms()
-          : (hasSearchQueryOrProgram()
-            ? (searchState.programs.length ? searchState.programs : (searchState.selectedProgram ? [searchState.selectedProgram] : []))
-            : suggestedProgramsState.items);
+        const inAllPrograms = searchState.browseMode === "all-programs";
+        const source = !hasSearchQueryOrProgram()
+          ? (inAllPrograms
+            ? getVisibleHomePrograms()
+            : sortProgramsWithFavoritesFirst(suggestedProgramsState.items, true))
+          : (searchState.programs.length ? searchState.programs : (searchState.selectedProgram ? [searchState.selectedProgram] : []));
         const prog = source[Number(card.dataset.idx)];
         if (!prog) return;
         if (tallsSearchInput) tallsSearchInput.blur();
