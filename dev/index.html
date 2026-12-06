@@ -9079,7 +9079,7 @@
     }
 
     const STATION_RELATED_PROGRAM_IDS = {
-      PUC_CI: new Set(["2165", "1682", "1748", "997"]),
+      PUC_CI: new Set(["2165", "1739", "1682", "1742", "1748", "892", "997", "1117", "836", "1944"]),
       PUC_ICAT: new Set(["861", "543", "1797", "1677", "1818"]),
       PUC_CM: new Set(["1683"])
     };
@@ -9087,7 +9087,7 @@
     function getVisibleHomePrograms() {
       if (homeStation === "PUC_CR") return suggestedProgramsState.items;
       if (homeStation === "PUC_CI") {
-        const order = ["2165", "1682", "1748", "997"];
+        const order = ["2165", "1739", "1682", "1742", "1748", "892", "997", "1117", "836", "1944"];
         return order
           .map((id) => suggestedProgramsState.items.find((p) => String(p.id) === id))
           .filter(Boolean);

@@ -267,14 +267,16 @@ async function handleProgramsRanking(res) {
     }
   }
 
-  if (!seen.has("2165")) {
-    seen.set("2165", {
-      id: "2165",
-      titol: "El radar",
-      nombonic: "el-radar",
-      emissora: "PUC_CI",
-      imatge: "https://img.3cat.cat/multimedia/jpg/1/6/1758060240661.jpg"
-    });
+  const EXTRA_CATINFO_PROGRAMS = [
+    { id: "2165", titol: "El radar", nombonic: "el-radar", emissora: "PUC_CI", imatge: "https://img.3cat.cat/multimedia/jpg/1/6/1758060240661.jpg" },
+    { id: "1742", titol: "Catalunya migdia (cap de setmana)", nombonic: "catalunya-migdia-cap-de-setmana", emissora: "PUC_CR", imatge: "https://img.3cat.cat/multimedia/png/7/7/1788363493377.png" },
+    { id: "892", titol: "Eth maitin d'Aran", nombonic: "eth-maitin-daran", emissora: "PUC_CI", imatge: "https://img.3cat.cat/multimedia/jpg/1/6/1698397741361.jpg" },
+    { id: "1117", titol: "Solidaris", nombonic: "solidaris", emissora: "PUC_CI", imatge: "https://img.3cat.cat/multimedia/jpg/1/5/1721938408951.jpg" },
+    { id: "836", titol: "Mapamundi", nombonic: "mapamundi", emissora: "PUC_CI", imatge: "https://img.3cat.cat/multimedia/jpg/4/2/1685373417624.jpg" },
+    { id: "1944", titol: "Ràdio Volta", nombonic: "radio-volta", emissora: "PUC_CI", imatge: "https://img.3cat.cat/multimedia/jpg/3/5/1687869401353.jpg" }
+  ];
+  for (const cp of EXTRA_CATINFO_PROGRAMS) {
+    if (!seen.has(cp.id)) seen.set(cp.id, cp);
   }
 
   // Ordre editorial per pes a la graella, freqüència diària i pes mediàtic; després la resta
