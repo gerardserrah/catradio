@@ -2147,6 +2147,50 @@
       display: inline-flex;
     }
 
+    .program-header-fav {
+      display: none;
+      width: 36px;
+      height: 36px;
+      margin-left: auto;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 12, 12, 0.52);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      color: #ffffff;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      cursor: pointer;
+      flex-shrink: 0;
+      z-index: 3;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .program-header-fav:active {
+      transform: scale(0.88);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .talls-header.is-program-header .program-header-fav {
+      display: inline-flex;
+    }
+
+    .program-header-fav.is-fav {
+      border-color: color-mix(in srgb, var(--fav-accent, #ffd100) 48%, rgba(255, 255, 255, 0.18));
+      background: color-mix(in srgb, var(--fav-accent, #ffd100) 18%, rgba(12, 12, 12, 0.62));
+      color: var(--fav-accent, #ffd100);
+      transform: scale(1.06);
+    }
+
+    .program-header-fav.is-fav svg {
+      fill: currentColor;
+    }
+
+    .fav-programs-section {
+      margin-bottom: 18px;
+    }
+
     .program-sticky-brand {
       position: absolute;
       left: 50%;
@@ -2643,7 +2687,8 @@
         padding: max(calc(env(safe-area-inset-top, 0px) + 12px), 14px) max(env(safe-area-inset-right, 0px), 22px) 0 max(calc(env(safe-area-inset-left, 0px) + 14px), 18px) !important;
       }
 
-      .talls-page.is-program-view .talls-header.is-program-header .program-header-back {
+      .talls-page.is-program-view .talls-header.is-program-header .program-header-back,
+      .talls-page.is-program-view .talls-header.is-program-header .program-header-fav {
         pointer-events: auto;
       }
 
@@ -5402,6 +5447,11 @@
           <img id="programStickyLogo" alt="" style="display:none;" />
           <span id="programStickyTitle" style="display:none;"></span>
         </div>
+        <button type="button" class="program-header-fav" id="programHeaderFav" aria-label="Afegeix als favorits" aria-pressed="false" title="Favorit">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+          </svg>
+        </button>
         <div class="talls-logo-wrap" id="tallsLogoWrap">
           <img class="talls-logo" id="tallsLogoImg" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
         </div>
@@ -5456,6 +5506,10 @@
       <div class="sons-section" id="sonsSection" style="display:none;">
         <h3 class="talls-subhead">Sons del dia</h3>
         <div class="sons-track" id="sonsTrack"></div>
+      </div>
+      <div class="fav-programs-section" id="favProgramsSection" style="display:none;">
+        <h3 class="talls-subhead">Favorits</h3>
+        <div class="programs-grid is-strip" id="favProgramsTrack"></div>
       </div>
       <div class="home-programs-section" id="homeProgramsSection" style="display:none;">
         <button type="button" class="talls-subhead-btn" id="openAllProgramsBtn">
@@ -8831,6 +8885,9 @@
     const programsSection = document.getElementById("programsSection");
     const programsHeading = document.getElementById("programsHeading");
     const programsGrid = document.getElementById("programsGrid");
+    const favProgramsSection = document.getElementById("favProgramsSection");
+    const favProgramsTrack = document.getElementById("favProgramsTrack");
+    const programHeaderFav = document.getElementById("programHeaderFav");
     const homeProgramsSection = document.getElementById("homeProgramsSection");
     const homeProgramsTrack = document.getElementById("homeProgramsTrack");
     const openAllProgramsBtn = document.getElementById("openAllProgramsBtn");
@@ -9136,6 +9193,108 @@
       );
     }
 
+    const FAV_PROGRAMS_KEY = "catradio_fav_programs_v1";
+    let favProgramsList = (() => {
+      try {
+        const raw = localStorage.getItem(FAV_PROGRAMS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter((p) => p && p.id && p.imatge) : [];
+      } catch (e) {
+        return [];
+      }
+    })();
+
+    function saveFavPrograms() {
+      try { localStorage.setItem(FAV_PROGRAMS_KEY, JSON.stringify(favProgramsList)); } catch (e) {}
+    }
+
+    function isProgramFavorite(id) {
+      if (!id) return false;
+      const pid = String(id);
+      return favProgramsList.some((p) => String(p.id) === pid);
+    }
+
+    function updateProgramFavButton(prog) {
+      if (!programHeaderFav) return;
+      if (!prog?.id) {
+        programHeaderFav.classList.remove("is-fav");
+        programHeaderFav.setAttribute("aria-pressed", "false");
+        return;
+      }
+      const isFav = isProgramFavorite(prog.id);
+      const st = EMISSORA_INFO[prog.emissora]?.station || "catradio";
+      const accent = STREAMS[st]?.accent || "#ffd100";
+      programHeaderFav.style.setProperty("--fav-accent", accent);
+      programHeaderFav.classList.toggle("is-fav", isFav);
+      programHeaderFav.setAttribute("aria-pressed", isFav ? "true" : "false");
+      programHeaderFav.setAttribute("aria-label", isFav ? "Treu dels favorits" : "Afegeix als favorits");
+    }
+
+    function renderFavProgramsStrip() {
+      if (!favProgramsSection || !favProgramsTrack) return;
+      if (!favProgramsList.length) {
+        favProgramsTrack.innerHTML = "";
+        favProgramsSection.style.display = "none";
+        return;
+      }
+      favProgramsTrack.innerHTML = buildProgramCardsHtml(favProgramsList);
+      favProgramsSection.style.display = (!searchState.open && searchState.browseMode === "home") ? "block" : "none";
+    }
+
+    function toggleProgramFavorite(prog) {
+      if (!prog?.id) return;
+      const pid = String(prog.id);
+      const idx = favProgramsList.findIndex((p) => String(p.id) === pid);
+      if (idx >= 0) {
+        favProgramsList.splice(idx, 1);
+      } else {
+        const hero = programHeroCache.get(pid) || searchState.programHero;
+        const catalogMatch = suggestedProgramsState.items.find((p) => String(p.id) === pid);
+        const imatge = catalogMatch?.imatge || hero?.podcast || prog.imatge || "/catradio_player.jpg";
+        favProgramsList.unshift({
+          id: pid,
+          titol: prog.titol || catalogMatch?.titol || "Programa",
+          nombonic: prog.nombonic || catalogMatch?.nombonic || hero?.nombonic || null,
+          emissora: prog.emissora || catalogMatch?.emissora || "PUC_CR",
+          imatge,
+          ...(catalogMatch?.titleOverlay ? { titleOverlay: true } : {})
+        });
+      }
+      saveFavPrograms();
+      updateProgramFavButton(prog);
+      renderFavProgramsStrip();
+    }
+
+    if (programHeaderFav) {
+      programHeaderFav.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (searchState.selectedProgram) {
+          toggleProgramFavorite(searchState.selectedProgram);
+        }
+      });
+    }
+
+    if (favProgramsTrack) {
+      favProgramsTrack.addEventListener("pointerdown", (e) => {
+        const card = e.target.closest(".program-card");
+        if (!card) return;
+        const prog = favProgramsList[Number(card.dataset.idx)];
+        if (prog) prefetchProgram(prog);
+      }, { passive: true });
+      favProgramsTrack.addEventListener("click", (e) => {
+        const card = e.target.closest(".program-card");
+        if (!card) return;
+        const prog = favProgramsList[Number(card.dataset.idx)];
+        if (!prog) return;
+        searchState.prevBrowseMode = "home";
+        searchState.browseMode = "program";
+        searchState.programs = [prog];
+        loadProgramClips(prog, true, null, card);
+      });
+    }
+
+    renderFavProgramsStrip();
+
     function renderHomeProgramsStrip() {
       if (!homeProgramsSection || !homeProgramsTrack) return;
       const list = getVisibleHomePrograms().slice(0, 16);
@@ -9412,8 +9571,10 @@
         programHero.style.display = "none";
         if (tallsHeader) tallsHeader.classList.remove("is-program-scrolled");
         if (programInfoPanel) programInfoPanel.style.display = "none";
+        updateProgramFavButton(null);
         return;
       }
+      updateProgramFavButton(prog);
       programHero.style.display = "flex";
       const hero = searchState.programHero;
       const bgUrl = hero?.banner || "";
@@ -9697,6 +9858,9 @@
       const isDefaultHome = homeStation === "PUC_CR";
       if (sonsSection) {
         sonsSection.style.display = (isHome && isDefaultHome && sonsState.items.length) ? "block" : "none";
+      }
+      if (favProgramsSection) {
+        favProgramsSection.style.display = (isHome && favProgramsList.length > 0) ? "block" : "none";
       }
       if (homeProgramsSection) {
         homeProgramsSection.style.display = (isHome && getVisibleHomePrograms().length) ? "block" : "none";
