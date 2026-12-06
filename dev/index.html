@@ -14001,14 +14001,23 @@
         const resolvedId = String(prog.id);
         let hero = programHeroCache.get(resolvedId);
         if (!hero || (hero && hero.podcast === undefined)) {
-          const slugParam = prog.slug ? `&slug=${encodeURIComponent(prog.slug)}` : "";
-          const resp = await fetch(`/api/dev/talls?mode=programHero&id=${encodeURIComponent(resolvedId)}${slugParam}`);
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data?.hero) {
-              hero = data.hero;
-              programHeroCache.set(resolvedId, hero);
-            }
+          if (programHeroInFlight.has(resolvedId)) {
+            hero = await programHeroInFlight.get(resolvedId);
+          } else {
+            const slugParam = prog.slug ? `&slug=${encodeURIComponent(prog.slug)}` : "";
+            const reqPromise = fetch(`/api/dev/talls?mode=programHero&id=${encodeURIComponent(resolvedId)}${slugParam}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((data) => {
+                if (data?.hero) {
+                  programHeroCache.set(resolvedId, data.hero);
+                  return data.hero;
+                }
+                return null;
+              })
+              .catch(() => null)
+              .finally(() => programHeroInFlight.delete(resolvedId));
+            programHeroInFlight.set(resolvedId, reqPromise);
+            hero = await reqPromise;
           }
         }
         if (token !== clipPanelBrandToken || !clipMode || !currentClip || String(currentClip.id) !== String(item?.id)) return;

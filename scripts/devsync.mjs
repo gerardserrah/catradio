@@ -61,7 +61,7 @@ function toDevHtml(prodHtml) {
 }
 
 function toProdHtml(devHtml) {
-  out = out.replace(/<!-- DEV-ONLY:START -->[\s\S]*?<!-- DEV-ONLY:END -->(\r?\n)?/g, "");
+  let out = devHtml.replace(/<!-- DEV-ONLY:START -->[\s\S]*?<!-- DEV-ONLY:END -->(\r?\n)?/g, "");
   out = out.replace(/(["'`])\/api\/dev\//g, "$1/api/");
   out = out.replace(/href="\/dev\/apple-touch-icon\.png"/g, 'href="/icona-catradio-dark.png"');
   out = replaceExactOnce(out, 'href="/dev/manifest.json"', 'href="/manifest.json"', 'href="/dev/manifest.json"');

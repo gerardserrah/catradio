@@ -752,21 +752,41 @@
       pointer-events: none;
     }
 
-    .territorial-select {
-      -webkit-appearance: none;
-      appearance: none;
-      background-color: transparent;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%23ffffff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5L5 2L8 5'/%3E%3Cpath d='M2 9L5 12L8 9'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 2px center;
-      background-size: 10px 14px;
+    .territorial-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 2px;
+      cursor: pointer;
+    }
+
+    .territorial-select-label {
       color: #ffffff;
-      border: none;
       font-size: 13px;
       font-weight: 600;
       font-family: inherit;
-      padding: 4px 16px 4px 2px;
-      outline: none;
+      line-height: 1;
+    }
+
+    .territorial-select-arrows {
+      width: 10px;
+      height: 14px;
+      color: #ffffff;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+
+    .territorial-select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      margin: 0;
       cursor: pointer;
     }
 
@@ -1923,6 +1943,7 @@
       top: 0;
       z-index: 12;
       width: 100%;
+      touch-action: pan-y;
       background: rgba(10, 10, 10, 0.72);
       -webkit-backdrop-filter: blur(22px) saturate(1.5);
       backdrop-filter: blur(22px) saturate(1.5);
@@ -2911,6 +2932,93 @@
       margin-bottom: 18px;
     }
 
+    .top-audios-section {
+      margin-bottom: 18px;
+    }
+
+    .top-audios-track {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .top-audio-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 11px 8px 9px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+      transition: transform 0.14s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .top-audio-card:active {
+      transform: scale(0.985);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .top-audio-card.is-current {
+      background: color-mix(in srgb, var(--item-accent, #ffd100) 12%, transparent);
+      border-color: color-mix(in srgb, var(--item-accent, #ffd100) 32%, transparent);
+    }
+
+    .top-audio-rank {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffd100;
+      color: #0a0a0a;
+      font-family: var(--font-black, var(--font-bold));
+      font-size: 13.5px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 2px 8px rgba(255, 209, 0, 0.25);
+    }
+
+    .top-audio-thumb {
+      width: 78px;
+      height: 44px;
+      border-radius: 8px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #161616;
+    }
+
+    .top-audio-meta {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .top-audio-title {
+      font-family: var(--font-bold);
+      font-size: 13.5px;
+      line-height: 1.24;
+      color: #f3f4f6;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .top-audio-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      color: #9ca3af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .sons-track {
       display: flex;
       gap: 10px;
@@ -3250,7 +3358,7 @@
       flex: 0 0 56px;
       width: 56px;
       height: 56px;
-      color: #ffd100;
+      color: var(--home-accent, #ffd100);
     }
 
     body.nav-collapsed .bottom-nav-item.is-active svg {
@@ -3310,7 +3418,7 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      color: #ffd100;
+      color: var(--home-accent, #ffd100);
     }
 
     .bottom-nav-lens-item svg {
@@ -3380,7 +3488,7 @@
       height: 15px;
       padding: 0 4px;
       border-radius: 999px;
-      background: #ffd100;
+      background: var(--home-accent, #ffd100);
       color: #0a0a0a;
       font-family: var(--font-bold);
       font-size: 9px;
@@ -3639,9 +3747,8 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
-      padding: 6px 6px 6px 14px;
-      margin: -2px 0 4px 18px;
-      border-left: 2px solid color-mix(in srgb, var(--slot-accent, #ffd100) 45%, transparent);
+      padding: 6px 6px 6px 8px;
+      margin: -2px 0 4px 10px;
       animation: tallsViewEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
@@ -5349,6 +5456,10 @@
           <h2 class="program-hero-title" id="programHeroTitle" style="display:none;"></h2>
         </div>
       </div>
+      <div class="top-audios-section" id="topAudiosSection" style="display:none;">
+        <h3 class="talls-subhead">Més escoltats</h3>
+        <div class="top-audios-track" id="topAudiosTrack"></div>
+      </div>
       <div class="talls-subhead-row" id="tallsListHeadingRow">
         <h3 class="talls-subhead" id="tallsListHeading">Últims talls</h3>
         <button type="button" class="dl-edit-btn" id="downloadsEditBtn" style="display:none;">Editar</button>
@@ -5408,12 +5519,19 @@
       <!-- Connexió territorial -->
       <div class="territorial-row" id="territorialRow">
         <span>Connexió territorial:</span>
-        <select class="territorial-select" id="territorialSelect">
-          <option value="barcelona" selected>Barcelona</option>
-          <option value="girona">Girona</option>
-          <option value="lleida">Lleida</option>
-          <option value="tarragona">Tarragona</option>
-        </select>
+        <span class="territorial-select-wrap">
+          <span class="territorial-select-label" id="territorialSelectLabel">Barcelona</span>
+          <svg class="territorial-select-arrows" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 5L5 2L8 5"/>
+            <path d="M2 9L5 12L8 9"/>
+          </svg>
+          <select class="territorial-select" id="territorialSelect" aria-label="Connexió territorial">
+            <option value="barcelona" selected>Barcelona</option>
+            <option value="girona">Girona</option>
+            <option value="lleida">Lleida</option>
+            <option value="tarragona">Tarragona</option>
+          </select>
+        </span>
       </div>
     </div>
 
@@ -5909,6 +6027,20 @@
     let lastCommittedStation = "catradio";
     const territorialRow = document.getElementById("territorialRow");
     const territorialSelect = document.getElementById("territorialSelect");
+    const territorialSelectLabel = document.getElementById("territorialSelectLabel");
+    const TERRITORIAL_STORAGE_KEY = "catradio_territorial_v1";
+    function syncTerritorialLabel() {
+      if (!territorialSelect || !territorialSelectLabel) return;
+      const opt = territorialSelect.options[territorialSelect.selectedIndex];
+      territorialSelectLabel.textContent = opt ? opt.text : "Barcelona";
+    }
+    try {
+      const savedTerr = localStorage.getItem(TERRITORIAL_STORAGE_KEY);
+      if (savedTerr && territorialSelect && Array.from(territorialSelect.options).some((o) => o.value === savedTerr)) {
+        territorialSelect.value = savedTerr;
+      }
+    } catch (e) {}
+    syncTerritorialLabel();
     const timeshiftBox = document.getElementById("timeshiftBox");
     const back10Btn = document.getElementById("back10Btn");
     const fwd10Btn = document.getElementById("fwd10Btn");
@@ -6078,9 +6210,6 @@
     }
 
     function isTimeshiftSupported() {
-      if (currentStation === "catradio" && territorialSelect.value !== "barcelona") {
-        return false;
-      }
       return true;
     }
 
@@ -8529,6 +8658,8 @@
 
     // Selector de connexió territorial (Barcelona, Girona, Lleida, Tarragona)
     territorialSelect.addEventListener("change", () => {
+      syncTerritorialLabel();
+      try { localStorage.setItem(TERRITORIAL_STORAGE_KEY, territorialSelect.value); } catch (e) {}
       lastStationSwitchTimestamp = Date.now();
       pendingHourJumpTargetDateMs = null;
       pendingResumeTargetDateMs = null;
@@ -8663,6 +8794,9 @@
     const openAllProgramsBtn = document.getElementById("openAllProgramsBtn");
     const sonsSection = document.getElementById("sonsSection");
     const sonsTrack = document.getElementById("sonsTrack");
+    const topAudiosSection = document.getElementById("topAudiosSection");
+    const topAudiosTrack = document.getElementById("topAudiosTrack");
+    const topAudiosState = { items: [], loading: false, loaded: false };
     const tallsSearchBox = document.getElementById("tallsSearchBox");
     const tallsSearchInput = document.getElementById("tallsSearchInput");
     const tallsSearchClear = document.getElementById("tallsSearchClear");
@@ -8810,6 +8944,61 @@
           el.classList.toggle("is-current", !!currentClip && String(currentClip.id) === el.dataset.id);
         });
       }
+      if (topAudiosTrack) {
+        topAudiosTrack.querySelectorAll(".top-audio-card").forEach((el) => {
+          el.classList.toggle("is-current", !!currentClip && String(currentClip.id) === el.dataset.id);
+        });
+      }
+    }
+
+    async function loadTopAudios() {
+      if (topAudiosState.loaded || topAudiosState.loading || !topAudiosTrack || !topAudiosSection) return;
+      topAudiosState.loading = true;
+      try {
+        const resp = await fetch("/api/talls?mode=topAudios");
+        const data = await resp.json();
+        const items = Array.isArray(data.items) ? data.items.slice(0, 5) : [];
+        topAudiosState.items = items;
+        topAudiosState.loaded = true;
+        if (!items.length) {
+          topAudiosSection.style.display = "none";
+          return;
+        }
+        topAudiosTrack.innerHTML = items.map((it, idx) => {
+          const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
+          const accent = STREAMS[st]?.accent || "#ffd100";
+          const thumb = it.miniatura || it.imatge || it.quadrada || "/catradio_player.jpg";
+          const prog = it.programa ? `${it.programa}${it.durada ? " · " + formatClipTime(it.durada) : ""}` : (it.durada ? formatClipTime(it.durada) : "");
+          return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
+            <span class="top-audio-rank">${idx + 1}</span>
+            <img class="top-audio-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />
+            <div class="top-audio-meta">
+              <div class="top-audio-title">${escapeHtml(it.titol)}</div>
+              ${prog ? `<div class="top-audio-sub">${escapeHtml(prog)}</div>` : ""}
+            </div>
+          </button>`;
+        }).join("");
+        updateSearchChrome();
+        markCurrentTall();
+      } catch (e) {
+        topAudiosSection.style.display = "none";
+      } finally {
+        topAudiosState.loading = false;
+      }
+    }
+
+    if (topAudiosTrack) {
+      topAudiosTrack.addEventListener("click", (e) => {
+        const el = e.target.closest(".top-audio-card");
+        if (!el) return;
+        const item = topAudiosState.items[Number(el.dataset.idx)];
+        if (!item) return;
+        if (currentClip && String(currentClip.id) === String(item.id)) {
+          openSheet();
+          return;
+        }
+        playClip(item, item.emissora || "PUC_CR");
+      });
     }
 
     async function loadSonsDelDia() {
@@ -8885,10 +9074,24 @@
       }).join("");
     }
 
+    const STATION_RELATED_PROGRAM_IDS = {
+      PUC_CI: new Set(["2165", "1739", "1682", "1742", "1748", "892", "997", "1117", "836", "1944"]),
+      PUC_ICAT: new Set(["861", "543", "1797", "1677", "1818"]),
+      PUC_CM: new Set(["1683"])
+    };
+
     function getVisibleHomePrograms() {
       if (homeStation === "PUC_CR") return suggestedProgramsState.items;
-      if (homeStation === "PUC_CI") return [];
-      return suggestedProgramsState.items.filter((p) => p.emissora === homeStation);
+      if (homeStation === "PUC_CI") {
+        const order = ["2165", "1739", "1682", "1742", "1748", "892", "997", "1117", "836", "1944"];
+        return order
+          .map((id) => suggestedProgramsState.items.find((p) => String(p.id) === id))
+          .filter(Boolean);
+      }
+      const related = STATION_RELATED_PROGRAM_IDS[homeStation];
+      return suggestedProgramsState.items.filter((p) =>
+        p.emissora === homeStation || (related && related.has(String(p.id)))
+      );
     }
 
     function renderHomeProgramsStrip() {
@@ -9276,15 +9479,39 @@
         : (searchState.programVideoBeforeMoments
           ? { sencers: 0, videos: 1, moments: 2, upcoming: 3, info: 4 }
           : { sencers: 0, moments: 1, videos: 2, upcoming: 3, info: 4 });
+      const infoCacheKey = `${prog.id}:${prog.slug || ""}`;
+      const cachedInfo = programInfoCache.get(infoCacheKey);
+      const hasUpcoming = cachedInfo ? (Array.isArray(cachedInfo.upcoming) && cachedInfo.upcoming.length > 0) : true;
       programFilterChips.querySelectorAll(".talls-chip").forEach((chip) => {
         const f = chip.dataset.filter;
-        const isStaticInfoTab = (f === "upcoming" || f === "info");
-        chip.style.display = (isStaticInfoTab || cats[f]) ? "" : "none";
+        const isVisible = f === "upcoming" ? hasUpcoming : (f === "info" || !!cats[f]);
+        chip.style.display = isVisible ? "" : "none";
         chip.style.order = String(orderMap[f] ?? 5);
         chip.classList.toggle("is-active", f === searchState.programFilter);
         chip.classList.toggle("light-text", lightText);
         chip.style.setProperty("--chip-accent", accent);
       });
+    }
+
+    async function prefetchProgramInfoForChips(program) {
+      if (!program?.id) return;
+      const cacheKey = `${program.id}:${program.slug || ""}`;
+      if (programInfoCache.has(cacheKey)) {
+        updateProgramFilterChips();
+        return;
+      }
+      try {
+        const params = new URLSearchParams({ mode: "programInfo", id: String(program.id) });
+        if (program.slug) params.set("slug", String(program.slug));
+        const r = await fetch(`/api/talls?${params.toString()}`);
+        const info = await r.json();
+        if (info && !info.error) {
+          programInfoCache.set(cacheKey, info);
+          if (searchState.selectedProgram && String(searchState.selectedProgram.id) === String(program.id)) {
+            updateProgramFilterChips();
+          }
+        }
+      } catch (e) {}
     }
 
     const CHANNEL_META_MAP = {
@@ -9425,6 +9652,9 @@
       if (homeProgramsSection) {
         homeProgramsSection.style.display = (isHome && getVisibleHomePrograms().length) ? "block" : "none";
       }
+      if (topAudiosSection) {
+        topAudiosSection.style.display = (isHome && isDefaultHome && topAudiosState.items.length) ? "block" : "none";
+      }
       if (tallsChips) {
         tallsChips.style.display = (isHome && isDefaultHome) ? "flex" : "none";
       }
@@ -9466,6 +9696,7 @@
       if (!open && mode === "live") {
         if (programsSection) programsSection.style.display = "none";
         if (tallsListHeading) tallsListHeading.style.display = "none";
+        tallsList.style.display = "none";
         tallsList.innerHTML = "";
         tallsStatus.style.display = "none";
         tallsMore.style.display = "none";
@@ -9476,12 +9707,15 @@
       if (!open && mode === "graella") {
         if (programsSection) programsSection.style.display = "none";
         if (tallsListHeading) tallsListHeading.style.display = "none";
+        tallsList.style.display = "none";
         tallsList.innerHTML = "";
         tallsStatus.style.display = "none";
         tallsMore.style.display = "none";
         renderGraella();
         return;
       }
+
+      if (tallsList) tallsList.style.display = "";
 
       if (!open && mode === "downloads") {
         if (programsSection) programsSection.style.display = "none";
@@ -10006,6 +10240,7 @@
     }
 
     function openDownloadsView() {
+      searchState.token++;
       searchState.open = false;
       searchState.prevBrowseMode = "home";
       searchState.browseMode = "downloads";
@@ -10260,6 +10495,7 @@
     updateDownloadsHeaderIcon();
 
     function openAllProgramsView(skipAnim = false) {
+      searchState.token++;
       if (tallsLogoWrap) {
         tallsLogoWrap.classList.remove("logo-swap-left", "logo-swap-right");
       }
@@ -10539,6 +10775,7 @@
     }
 
     function openGraellaView(skipAnim = false) {
+      searchState.token++;
       searchState.open = false;
       searchState.prevBrowseMode = "home";
       searchState.browseMode = "graella";
@@ -10744,9 +10981,10 @@
         const progIdHint = slotEl.dataset.programId || "";
         if (!title) return;
 
-        // 2. Si som en un dia passat (Ahir fins fa 7 dies) o un programa d'avui que ja s'ha emès, reproduïm o despleguem Àudio / Vídeo / Hores
+        // 2. Si som en un dia passat (Ahir fins fa 7 dies), un programa d'avui que ja s'ha emès o en directe amb hores ja penjades, despleguem Àudio / Vídeo / Hores
         const isPastToday = dayOff === 0 && slotEl.classList.contains("is-past");
-        if ((dayOff < 0 || isPastToday) && dateStr) {
+        const isLiveToday = dayOff === 0 && slotEl.classList.contains("is-live");
+        if ((dayOff < 0 || isPastToday || isLiveToday) && dateStr) {
           const wrap = slotEl.closest(".graella-slot-wrap");
           const existingDrawer = wrap?.querySelector(".graella-hours-drawer");
           if (existingDrawer) {
@@ -10803,18 +11041,18 @@
             }
           }
 
-          // Si només hi ha 1 àudio i cap vídeo -> reproducció directa!
-          if (audios.length === 1 && videos.length === 0) {
+          // Si només hi ha 1 àudio i cap vídeo (en programa ja acabat) -> reproducció directa!
+          if (!isLiveToday && audios.length === 1 && videos.length === 0) {
             playClip(audios[0], audios[0].emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR");
             return;
           }
-          // Si només hi ha 1 vídeo i cap àudio -> reproducció directa!
-          if (videos.length === 1 && audios.length === 0) {
+          // Si només hi ha 1 vídeo i cap àudio (en programa ja acabat) -> reproducció directa!
+          if (!isLiveToday && videos.length === 1 && audios.length === 0) {
             playClip(videos[0], videos[0].emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR");
             return;
           }
-          // Si hi ha Àudio + Vídeo o vàries hores -> despleguem acordió
-          if ((audios.length + videos.length) >= 2 && wrap) {
+          // Si hi ha Àudio + Vídeo, vàries hores o un programa en directe amb talls ja emesos -> despleguem acordió
+          if (((audios.length + videos.length) >= 2 || (isLiveToday && (audios.length + videos.length) >= 1)) && wrap) {
             graellaList.querySelectorAll(".graella-hours-drawer").forEach((d) => d.remove());
             const drawer = document.createElement("div");
             drawer.className = "graella-hours-drawer";
@@ -11323,6 +11561,9 @@
         tallsPage.style.setProperty("--home-accent", cfg.accent);
         tallsPage.style.setProperty("--home-ambient", cfg.ambient);
       }
+      if (bottomNav) {
+        bottomNav.style.setProperty("--home-accent", cfg.accent);
+      }
       if (tallsLogoImg) {
         tallsLogoImg.src = cfg.logo;
         tallsLogoImg.alt = cfg.alt;
@@ -11353,42 +11594,43 @@
       animateViewEnter(sonsSection, homeProgramsSection, tallsListHeading, tallsChips, tallsList);
     }
 
-    if (tallsLogoWrap) {
-      let logoSwipe = null;
-      tallsLogoWrap.addEventListener("pointerdown", (e) => {
-        if (searchState.open) return;
-        logoSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false };
-        try { tallsLogoWrap.setPointerCapture(e.pointerId); } catch (err) {}
+    if (tallsHeader) {
+      let headerSwipe = null;
+      tallsHeader.addEventListener("pointerdown", (e) => {
+        if (searchState.open || searchState.selectedProgram || searchState.browseMode === "graella") return;
+        if (e.target.closest("button, input, a")) return;
+        headerSwipe = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false, onLogo: !!e.target.closest("#tallsLogoWrap") };
+        try { tallsHeader.setPointerCapture(e.pointerId); } catch (err) {}
       });
-      tallsLogoWrap.addEventListener("pointermove", (e) => {
-        if (!logoSwipe || e.pointerId !== logoSwipe.id || logoSwipe.done) return;
-        const dx = e.clientX - logoSwipe.x;
-        const dy = e.clientY - logoSwipe.y;
+      tallsHeader.addEventListener("pointermove", (e) => {
+        if (!headerSwipe || e.pointerId !== headerSwipe.id || headerSwipe.done) return;
+        const dx = e.clientX - headerSwipe.x;
+        const dy = e.clientY - headerSwipe.y;
         if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-          logoSwipe.done = true;
+          headerSwipe.done = true;
           switchHomeStation(dx < 0 ? 1 : -1);
         }
       });
-      const endLogoSwipe = (e) => {
-        if (!logoSwipe || (e.pointerId !== undefined && e.pointerId !== logoSwipe.id)) return;
-        const wasTap = e.type === "pointerup" && !logoSwipe.done && Math.hypot(e.clientX - logoSwipe.x, e.clientY - logoSwipe.y) < 10;
-        logoSwipe = null;
-        if (wasTap && !searchState.open && tallsPage) {
+      const endHeaderSwipe = (e) => {
+        if (!headerSwipe || (e.pointerId !== undefined && e.pointerId !== headerSwipe.id)) return;
+        const wasTapOnLogo = headerSwipe.onLogo && e.type === "pointerup" && !headerSwipe.done && Math.hypot(e.clientX - headerSwipe.x, e.clientY - headerSwipe.y) < 10;
+        headerSwipe = null;
+        if (wasTapOnLogo && !searchState.open && tallsPage) {
           tallsPage.scrollTo({ top: 0, behavior: "smooth" });
         }
       };
-      tallsLogoWrap.addEventListener("pointerup", endLogoSwipe);
-      tallsLogoWrap.addEventListener("pointercancel", endLogoSwipe);
+      tallsHeader.addEventListener("pointerup", endHeaderSwipe);
+      tallsHeader.addEventListener("pointercancel", endHeaderSwipe);
 
-      // També funciona amb lliscament horitzontal de dos dits al trackpad del Mac sobre el logo
-      let logoWheelLockUntil = 0;
-      tallsLogoWrap.addEventListener("wheel", (e) => {
-        if (searchState.open) return;
+      // També funciona amb lliscament horitzontal de dos dits al trackpad del Mac sobre qualsevol punt del header
+      let headerWheelLockUntil = 0;
+      tallsHeader.addEventListener("wheel", (e) => {
+        if (searchState.open || searchState.selectedProgram || searchState.browseMode === "graella") return;
         if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 18) return;
         e.preventDefault();
         const now = performance.now();
-        if (now < logoWheelLockUntil) return;
-        logoWheelLockUntil = now + 450;
+        if (now < headerWheelLockUntil) return;
+        headerWheelLockUntil = now + 450;
         switchHomeStation(e.deltaX > 0 ? 1 : -1);
       }, { passive: false });
     }
@@ -11586,6 +11828,8 @@
       }
 
       const applyProgramData = (data, replaceAll = false) => {
+        if (!searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
+        if (searchState.browseMode === "graella" || searchState.browseMode === "live" || searchState.browseMode === "downloads") return;
         const items = Array.isArray(data?.items) ? data.items : [];
         if (data?.emissora && searchState.selectedProgram) {
           searchState.selectedProgram.emissora = data.emissora;
@@ -11633,9 +11877,10 @@
         tallsMore.style.display = searchState.pagina < searchState.totalPagines ? "block" : "none";
       };
 
-      // Carreguem l'hero en paral·lel sense bloquejar mai la llista d'episodis
+      // Carreguem l'hero i la disponibilitat de properes emissions en paral·lel
       if (reset && nextPage === 1) {
         fetchProgramHeroAsync(program);
+        prefetchProgramInfoForChips(program);
       }
 
       // Stale-while-revalidate: si tenim dades guardades, pintem al 0ms!
@@ -12084,6 +12329,7 @@
         tallsState.totalPagines = data.totalPagines || 1;
         tallsState.items = tallsState.items.concat(items);
         if (!isSearchActive()) {
+          tallsList.style.display = "";
           renderTallsItems(items, !reset, tallsState.items);
           tallsStatus.style.display = tallsState.items.length ? "none" : "block";
           tallsStatus.textContent = tallsState.items.length ? "" : "No hi ha talls disponibles";
@@ -12102,6 +12348,7 @@
 
     function ensureTallsForCurrentStation() {
       loadSonsDelDia();
+      loadTopAudios();
       loadSuggestedPrograms();
       const wanted = STATION_TO_EMISSORA[currentStation] || "PUC_CR";
       if (!tallsState.emissora || (!tallsManualChoice && tallsState.emissora !== wanted)) {
@@ -12824,7 +13071,11 @@
       if (!clip) return null;
       const pid = clip.programaId ? String(clip.programaId) : null;
       const pname = normalizeProgramMatchName(clip.programa || "");
-      // 1. Prioritzem la portada 1:1 neta (sense logo CatRàdio) dels Directes i la Graella
+      // 0. Si ja tenim la caràtula oficial neta (img_podcast) a la memòria cau de programHeroCache
+      if (pid && programHeroCache.get(pid)?.podcast) {
+        return programHeroCache.get(pid).podcast;
+      }
+      // 1. Prioritzem la portada 1:1 neta (sense logo CatRàdio) dels Directes i la Graella (avui i dies carregats)
       if (allChannelsData) {
         for (const ch of Object.values(allChannelsData)) {
           if (ch?.artwork && pname && normalizeProgramMatchName(ch.title || "") === pname) {
@@ -12838,6 +13089,22 @@
               )
             );
             if (s?.artwork) return s.artwork;
+          }
+        }
+      }
+      if (graellaState?.dayCache?.size) {
+        for (const dayChannels of graellaState.dayCache.values()) {
+          if (!dayChannels) continue;
+          for (const ch of Object.values(dayChannels)) {
+            if (Array.isArray(ch?.schedule)) {
+              const s = ch.schedule.find((x) =>
+                x?.artwork && (
+                  (pid && x.programId && String(x.programId) === pid) ||
+                  (pname && normalizeProgramMatchName(x.title || "") === pname)
+                )
+              );
+              if (s?.artwork) return s.artwork;
+            }
           }
         }
       }
@@ -13712,30 +13979,52 @@
           normalizeProgramMatchName(searchState.selectedProgram.titol) === normalizeProgramMatchName(progName)) {
         cachedHero = searchState.programHero || programHeroCache.get(String(searchState.selectedProgram.id)) || null;
       }
-      if (cachedHero?.logo) {
-        applyClipPanelBrand(cachedHero.logo, progName);
-        return;
+      if (cachedHero?.logo || cachedHero?.podcast) {
+        applyClipPanelBrand(cachedHero.logo || "", progName);
+        if (cachedHero.podcast && isFullProgramAudioClip(item) && !item.isVideo) {
+          currentClip.quadrada = cachedHero.podcast;
+          clipArtwork.src = cachedHero.podcast;
+          syncClipMediaSession();
+          updateMiniPlayer();
+        }
+        if (cachedHero.logo && cachedHero.podcast) return;
+      } else {
+        applyClipPanelBrand("", progName);
       }
-      applyClipPanelBrand("", progName);
       try {
         const prog = await resolvePlayingProgram();
         if (token !== clipPanelBrandToken || !clipMode || !currentClip || String(currentClip.id) !== String(item?.id)) return;
         if (!prog?.id) return;
         const resolvedId = String(prog.id);
         let hero = programHeroCache.get(resolvedId);
-        if (!hero) {
-          const slugParam = prog.slug ? `&slug=${encodeURIComponent(prog.slug)}` : "";
-          const resp = await fetch(`/api/talls?mode=programHero&id=${encodeURIComponent(resolvedId)}${slugParam}`);
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data?.hero) {
-              hero = data.hero;
-              programHeroCache.set(resolvedId, hero);
-            }
+        if (!hero || (hero && hero.podcast === undefined)) {
+          if (programHeroInFlight.has(resolvedId)) {
+            hero = await programHeroInFlight.get(resolvedId);
+          } else {
+            const slugParam = prog.slug ? `&slug=${encodeURIComponent(prog.slug)}` : "";
+            const reqPromise = fetch(`/api/talls?mode=programHero&id=${encodeURIComponent(resolvedId)}${slugParam}`)
+              .then((r) => (r.ok ? r.json() : null))
+              .then((data) => {
+                if (data?.hero) {
+                  programHeroCache.set(resolvedId, data.hero);
+                  return data.hero;
+                }
+                return null;
+              })
+              .catch(() => null)
+              .finally(() => programHeroInFlight.delete(resolvedId));
+            programHeroInFlight.set(resolvedId, reqPromise);
+            hero = await reqPromise;
           }
         }
         if (token !== clipPanelBrandToken || !clipMode || !currentClip || String(currentClip.id) !== String(item?.id)) return;
         if (hero?.logo) applyClipPanelBrand(hero.logo, prog.titol || progName);
+        if (hero?.podcast && isFullProgramAudioClip(currentClip) && !currentClip.isVideo) {
+          currentClip.quadrada = hero.podcast;
+          clipArtwork.src = hero.podcast;
+          syncClipMediaSession();
+          updateMiniPlayer();
+        }
       } catch (e) {}
     }
 
@@ -14142,6 +14431,32 @@
           }
         }
         dayOff = 0;
+        const curDateStr = graellaState.dayDates.get(0) || formatDmyLocal(getRadioDayDate(0));
+        preloadDayPrograms(curDateStr);
+        if (curIdx >= 0 && sched[curIdx]?.title) {
+          const curSlot = sched[curIdx];
+          const curSlotBase = {
+            title: sanitizeProgramTitle(curSlot.title || ""),
+            programId: curSlot.programId || null,
+            station: st,
+            dayOffset: 0,
+            slotIndex: curIdx,
+            dateStr: curDateStr
+          };
+          const curEps = getCachedSlotAudios(curSlotBase);
+          if (curEps.length > 0) {
+            const lastEp = curEps[curEps.length - 1];
+            const epStartMs = extractEpisodeStartMs(lastEp, curSlot.startMs, curDateStr);
+            return {
+              ...curSlotBase,
+              startMs: epStartMs || curSlot.startMs || null,
+              dayTag: formatTimeTravelDayTag(0, epStartMs || curSlot.startMs, "Últim tall emès"),
+              episodes: curEps,
+              epIndex: curEps.length - 1,
+              entryEdge: "last"
+            };
+          }
+        }
         idx = curIdx - 1;
       } else {
         return null;
@@ -14360,6 +14675,8 @@
         if (e.target.closest("#stationsGrid, #scrubberWrap, #clipScrubber, button, a, select, input")) return;
         if (!clipMode) timeTravelCursor = null;
         if (!graellaState.dayCache.has(-1)) fetchGraellaDayData(-1);
+        const todayDateStr = graellaState.dayDates.get(0) || formatDmyLocal(getRadioDayDate(0));
+        preloadDayPrograms(todayDateStr);
         const backSlot = getNextBackwardsProgramSlot();
         const fwdSlot = clipMode && timeTravelCursor ? getNextForwardsProgramSlot() : null;
         if (!backSlot && !fwdSlot) return;
