@@ -755,21 +755,41 @@
       pointer-events: none;
     }
 
-    .territorial-select {
-      -webkit-appearance: none;
-      appearance: none;
-      background-color: transparent;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%23ffffff' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5L5 2L8 5'/%3E%3Cpath d='M2 9L5 12L8 9'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 2px center;
-      background-size: 10px 14px;
+    .territorial-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 2px;
+      cursor: pointer;
+    }
+
+    .territorial-select-label {
       color: #ffffff;
-      border: none;
       font-size: 13px;
       font-weight: 600;
       font-family: inherit;
-      padding: 4px 16px 4px 2px;
-      outline: none;
+      line-height: 1;
+    }
+
+    .territorial-select-arrows {
+      width: 10px;
+      height: 14px;
+      color: #ffffff;
+      flex-shrink: 0;
+      pointer-events: none;
+    }
+
+    .territorial-select {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      margin: 0;
       cursor: pointer;
     }
 
@@ -5519,12 +5539,19 @@
       <!-- Connexió territorial -->
       <div class="territorial-row" id="territorialRow">
         <span>Connexió territorial:</span>
-        <select class="territorial-select" id="territorialSelect">
-          <option value="barcelona" selected>Barcelona</option>
-          <option value="girona">Girona</option>
-          <option value="lleida">Lleida</option>
-          <option value="tarragona">Tarragona</option>
-        </select>
+        <span class="territorial-select-wrap">
+          <span class="territorial-select-label" id="territorialSelectLabel">Barcelona</span>
+          <svg class="territorial-select-arrows" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 5L5 2L8 5"/>
+            <path d="M2 9L5 12L8 9"/>
+          </svg>
+          <select class="territorial-select" id="territorialSelect" aria-label="Connexió territorial">
+            <option value="barcelona" selected>Barcelona</option>
+            <option value="girona">Girona</option>
+            <option value="lleida">Lleida</option>
+            <option value="tarragona">Tarragona</option>
+          </select>
+        </span>
       </div>
     </div>
 
@@ -6020,6 +6047,20 @@
     let lastCommittedStation = "catradio";
     const territorialRow = document.getElementById("territorialRow");
     const territorialSelect = document.getElementById("territorialSelect");
+    const territorialSelectLabel = document.getElementById("territorialSelectLabel");
+    const TERRITORIAL_STORAGE_KEY = "catradio_territorial_v1";
+    function syncTerritorialLabel() {
+      if (!territorialSelect || !territorialSelectLabel) return;
+      const opt = territorialSelect.options[territorialSelect.selectedIndex];
+      territorialSelectLabel.textContent = opt ? opt.text : "Barcelona";
+    }
+    try {
+      const savedTerr = localStorage.getItem(TERRITORIAL_STORAGE_KEY);
+      if (savedTerr && territorialSelect && Array.from(territorialSelect.options).some((o) => o.value === savedTerr)) {
+        territorialSelect.value = savedTerr;
+      }
+    } catch (e) {}
+    syncTerritorialLabel();
     const timeshiftBox = document.getElementById("timeshiftBox");
     const back10Btn = document.getElementById("back10Btn");
     const fwd10Btn = document.getElementById("fwd10Btn");
@@ -8637,6 +8678,8 @@
 
     // Selector de connexió territorial (Barcelona, Girona, Lleida, Tarragona)
     territorialSelect.addEventListener("change", () => {
+      syncTerritorialLabel();
+      try { localStorage.setItem(TERRITORIAL_STORAGE_KEY, territorialSelect.value); } catch (e) {}
       lastStationSwitchTimestamp = Date.now();
       pendingHourJumpTargetDateMs = null;
       pendingResumeTargetDateMs = null;
@@ -11793,7 +11836,8 @@
       }
 
       const applyProgramData = (data, replaceAll = false) => {
-        if (searchState.open || searchState.browseMode !== "program" || !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
+        if (!searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
+        if (searchState.browseMode === "graella" || searchState.browseMode === "live" || searchState.browseMode === "downloads") return;
         const items = Array.isArray(data?.items) ? data.items : [];
         if (data?.emissora && searchState.selectedProgram) {
           searchState.selectedProgram.emissora = data.emissora;
