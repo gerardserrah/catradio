@@ -8278,14 +8278,13 @@
         ? `Connexió territorial: ${terrName}`
         : "Emissió en directe";
 
-      if (currentStation === "icat") {
-        fetchIcatNowPlaying();
-      }
+      const icatPromise = (currentStation === "icat") ? fetchIcatNowPlaying() : null;
 
       try {
         const res = await fetch("/api/dev/graella");
         if (res.ok) {
           const data = await res.json();
+          const prevIcatSong = allChannelsData?.icat?.song || null;
           if (data?.channels && typeof data.channels === "object") {
             allChannelsData = data.channels;
             for (const ch of Object.values(allChannelsData)) {
@@ -8301,6 +8300,9 @@
             if (Array.isArray(allChannelsData.icat?.songs)) {
               allChannelsData.icat.songs.forEach(recordIcatSong);
             }
+            if (prevIcatSong && allChannelsData.icat && !allChannelsData.icat.song) {
+              allChannelsData.icat.song = prevIcatSong;
+            }
             // Pre-carreguem en segon pla a la memòria cau les caràtules de la resta d'emissores (sense tocar la caràtula activa)
             for (const stKey of STATION_KEYS) {
               if (stKey === currentStation) continue;
@@ -8310,6 +8312,9 @@
                 preloadImg.src = chInfo.artwork;
               }
             }
+          }
+          if (icatPromise) {
+            await Promise.race([icatPromise, new Promise((r) => setTimeout(r, 450))]);
           }
           const info = allChannelsData?.[currentStation];
           if (info && info.title) {
@@ -9985,16 +9990,33 @@
         liveChannelData = allChannelsData?.[currentStation] || null;
         lastRenderedProgramKey = "";
         updateTimeshiftVisibility();
-        updateDvrClockUI();
 
         if (currentStation === "icat") {
-          fetchIcatNowPlaying();
+          const hasFreshIcatSong = Boolean(
+            liveChannelData?.song?.artwork &&
+            (!liveChannelData.song.endMs || Date.now() < liveChannelData.song.endMs)
+          );
+          if (hasFreshIcatSong) {
+            updateDvrClockUI();
+            fetchIcatNowPlaying();
+          } else {
+            let renderedByIcat = false;
+            const icatP = fetchIcatNowPlaying().then(() => { renderedByIcat = true; });
+            setTimeout(() => {
+              if (!renderedByIcat && currentStation === "icat") {
+                updateDvrClockUI();
+              }
+            }, 320);
+          }
           if (!icatPollTimer) {
             icatPollTimer = setInterval(fetchIcatNowPlaying, 20000);
           }
-        } else if (icatPollTimer) {
-          clearInterval(icatPollTimer);
-          icatPollTimer = null;
+        } else {
+          updateDvrClockUI();
+          if (icatPollTimer) {
+            clearInterval(icatPollTimer);
+            icatPollTimer = null;
+          }
         }
       }
 
