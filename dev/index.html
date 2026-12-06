@@ -7969,8 +7969,30 @@
       return candidates[0].url;
     }
 
+    let icatArtworkPending = false;
+    let icatArtworkPendingTimer = null;
+    function beginIcatArtworkHold() {
+      icatArtworkPending = true;
+      if (icatArtworkPendingTimer) clearTimeout(icatArtworkPendingTimer);
+      icatArtworkPendingTimer = setTimeout(() => {
+        icatArtworkPendingTimer = null;
+        if (icatArtworkPending) {
+          icatArtworkPending = false;
+          if (currentStation === "icat") updateDvrClockUI();
+        }
+      }, 900);
+    }
+    function releaseIcatArtworkHold() {
+      icatArtworkPending = false;
+      if (icatArtworkPendingTimer) {
+        clearTimeout(icatArtworkPendingTimer);
+        icatArtworkPendingTimer = null;
+      }
+    }
+
     async function fetchIcatNowPlaying() {
       if (currentStation !== "icat") return;
+      let updated = false;
       try {
         const res = await fetch(`https://dinamics.3cat.cat/wsarafem/arafem/radio/ic/geo/cat?_=${Date.now()}`);
         if (!res.ok) return;
@@ -8049,12 +8071,22 @@
         }
 
         if (currentStation === "icat") {
+          releaseIcatArtworkHold();
           liveChannelData = allChannelsData.icat;
           lastRenderedProgramKey = "";
+          updated = true;
           updateDvrClockUI();
         }
       } catch (e) {
         // Fallback silenciat (es cobreix amb /api/graella)
+      } finally {
+        if (icatArtworkPending) {
+          releaseIcatArtworkHold();
+          if (!updated && currentStation === "icat") {
+            lastRenderedProgramKey = "";
+            updateDvrClockUI();
+          }
+        }
       }
     }
 
@@ -8278,7 +8310,7 @@
         ? `Connexió territorial: ${terrName}`
         : "Emissió en directe";
 
-      const icatPromise = (currentStation === "icat") ? fetchIcatNowPlaying() : null;
+      const icatPromise = (currentStation === "icat") ? (beginIcatArtworkHold(), fetchIcatNowPlaying()) : null;
 
       try {
         const res = await fetch("/api/dev/graella");
@@ -8564,7 +8596,9 @@
       } else {
         setNextPillVisible(false);
       }
-      setArtworkSafe(chosen.artwork, st.logo, transitionDurationSec);
+      if (!(currentStation === "icat" && icatArtworkPending)) {
+        setArtworkSafe(chosen.artwork, st.logo, transitionDurationSec);
+      }
       if (!isAppReady) isAppReady = true;
       syncMediaSession(chosen.title, chosen.host || st.name, chosen.artwork);
     }
@@ -9997,21 +10031,19 @@
             (!liveChannelData.song.endMs || Date.now() < liveChannelData.song.endMs)
           );
           if (hasFreshIcatSong) {
+            releaseIcatArtworkHold();
             updateDvrClockUI();
             fetchIcatNowPlaying();
           } else {
-            let renderedByIcat = false;
-            const icatP = fetchIcatNowPlaying().then(() => { renderedByIcat = true; });
-            setTimeout(() => {
-              if (!renderedByIcat && currentStation === "icat") {
-                updateDvrClockUI();
-              }
-            }, 320);
+            beginIcatArtworkHold();
+            updateDvrClockUI();
+            fetchIcatNowPlaying();
           }
           if (!icatPollTimer) {
             icatPollTimer = setInterval(fetchIcatNowPlaying, 20000);
           }
         } else {
+          releaseIcatArtworkHold();
           updateDvrClockUI();
           if (icatPollTimer) {
             clearInterval(icatPollTimer);
