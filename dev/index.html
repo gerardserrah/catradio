@@ -3616,18 +3616,81 @@
 
     .dl-group-title {
       font-family: var(--font-bold);
-      font-size: 12.5px;
+      font-size: 16px;
       color: #ffd100;
-      letter-spacing: 0.01em;
+      letter-spacing: -0.01em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .dl-group-count {
-      font-size: 11px;
-      color: #8b929c;
-      font-variant-numeric: tabular-nums;
+    .dl-auto-section {
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .dl-auto-section-title {
+      font-family: var(--font-bold);
+      font-size: 12px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .dl-auto-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dl-auto-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.04);
+      color: #ffffff;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.16s ease, transform 0.14s ease;
+    }
+
+    .dl-auto-row:active {
+      transform: scale(0.985);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .dl-auto-row-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .dl-auto-row-name {
+      font-family: var(--font-bold);
+      font-size: 13.5px;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dl-auto-row-meta {
+      font-size: 11.5px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .dl-auto-row-chevron {
+      color: #9ca3af;
       flex-shrink: 0;
     }
 
@@ -4829,6 +4892,33 @@
 
     .dl-modal-backdrop.is-open {
       display: flex;
+    }
+
+    #autoDlModal {
+      display: flex;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.24s ease, visibility 0.24s ease;
+    }
+
+    #autoDlModal.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    #autoDlModal .dl-modal-card {
+      opacity: 0;
+      filter: blur(8px);
+      transform: translateY(10px) scale(0.97);
+      transition: opacity 0.24s ease, filter 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #autoDlModal.is-open .dl-modal-card {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0) scale(1);
     }
 
     .dl-modal-backdrop.is-centered {
@@ -9561,31 +9651,52 @@
       });
     }
 
+    const SONS_STORAGE_KEY = "catradio_sons_cache_v1";
+    function renderSonsDelDiaItems(items) {
+      if (!sonsTrack || !sonsSection) return;
+      if (!items.length) {
+        sonsSection.style.display = "none";
+        return;
+      }
+      sonsTrack.innerHTML = items.map((it, idx) => {
+        const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
+        const accent = STREAMS[st]?.accent || "#ffd100";
+        return `<button class="son-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
+          <img src="${escapeHtml(it.vertical)}" alt="${escapeHtml(it.titol)}" loading="lazy" decoding="async" />
+          <span class="son-dur">${formatClipTime(it.durada)}</span>
+        </button>`;
+      }).join("");
+      sonsSection.style.display = "block";
+      markCurrentTall();
+    }
+
     async function loadSonsDelDia() {
       if (sonsState.loaded || sonsState.loading || !sonsTrack || !sonsSection) return;
       sonsState.loading = true;
+      let hadCached = false;
+      try {
+        const raw = localStorage.getItem(SONS_STORAGE_KEY);
+        if (raw) {
+          const cached = JSON.parse(raw);
+          if (Array.isArray(cached?.items) && cached.items.length) {
+            hadCached = true;
+            sonsState.items = cached.items;
+            renderSonsDelDiaItems(cached.items);
+          }
+        }
+      } catch (e) {}
       try {
         const resp = await fetch("/api/dev/talls?mode=sons");
         const data = await resp.json();
         const items = Array.isArray(data.items) ? data.items : [];
         sonsState.items = items;
         sonsState.loaded = true;
-        if (!items.length) {
-          sonsSection.style.display = "none";
-          return;
+        if (items.length) {
+          try { localStorage.setItem(SONS_STORAGE_KEY, JSON.stringify({ ts: Date.now(), items })); } catch (e) {}
         }
-        sonsTrack.innerHTML = items.map((it, idx) => {
-          const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
-          const accent = STREAMS[st]?.accent || "#ffd100";
-          return `<button class="son-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
-            <img src="${escapeHtml(it.vertical)}" alt="${escapeHtml(it.titol)}" loading="lazy" decoding="async" />
-            <span class="son-dur">${formatClipTime(it.durada)}</span>
-          </button>`;
-        }).join("");
-        sonsSection.style.display = "block";
-        markCurrentTall();
+        renderSonsDelDiaItems(items);
       } catch (e) {
-        sonsSection.style.display = "none";
+        if (!hadCached) sonsSection.style.display = "none";
       } finally {
         sonsState.loading = false;
       }
@@ -9749,15 +9860,19 @@
     function openAutoDlModal(prog) {
       if (!prog?.id || !autoDlModal) return;
       const pid = String(prog.id);
-      const cats = searchState.programCategories || { sencers: true, moments: false, videos: false };
-      const hasBothMedia = !!(cats.sencers && cats.videos);
+      const isCurrentProg = !!(searchState.selectedProgram && String(searchState.selectedProgram.id) === pid);
+      const cats = isCurrentProg ? (searchState.programCategories || {}) : {};
       const existing = autoDlProgramsMap[pid];
+      const hasBothMedia = isCurrentProg
+        ? !!(cats.sencers && cats.videos)
+        : !!(existing?.hasBothMedia || existing?.media === "both" || existing?.media === "video");
       const defaultMedia = hasBothMedia ? "audio" : (cats.videos && !cats.sencers ? "video" : "audio");
       autoDlDraft = {
         prog,
         enabled: existing ? !!existing.enabled : false,
         media: existing?.media || defaultMedia,
-        retention: existing?.retention || "played"
+        retention: existing?.retention || "played",
+        hasBothMedia
       };
       if (!hasBothMedia && autoDlDraft.media === "both") autoDlDraft.media = defaultMedia;
       if (autoDlModalSub) autoDlModalSub.textContent = prog.titol || "Programa";
@@ -9823,10 +9938,12 @@
           enabled: !!autoDlDraft.enabled,
           media: autoDlDraft.media || "audio",
           retention: autoDlDraft.retention || "played",
+          hasBothMedia: !!autoDlDraft.hasBothMedia,
           lastSeenIds: seedIds
         };
         saveAutoDlPrograms();
         updateProgramAutoDlButton(prog);
+        if (searchState.browseMode === "downloads") renderDownloadsList();
         closeAutoDlModal();
       });
     }
@@ -11040,8 +11157,40 @@
       if (!tallsList) return;
       updateDownloadsEditControls();
       const activeArr = [...activeDownloads.entries()];
+      const autoRules = Object.values(autoDlProgramsMap).filter((r) => r && r.enabled && r.id);
+      const retentionLabels = {
+        played: "En acabar d'escoltar",
+        "24h": "24 hores",
+        "48h": "48 hores",
+        "7d": "1 setmana"
+      };
+      const mediaLabels = {
+        audio: "Àudio",
+        video: "Vídeo",
+        both: "Àudio i vídeo"
+      };
+      const autoSectionHtml = autoRules.length
+        ? `<div class="dl-auto-section">
+            <div class="dl-auto-section-title">Descàrrega automàtica</div>
+            <div class="dl-auto-list">
+              ${autoRules.map((r) => {
+                const summary = `${mediaLabels[r.media] || "Àudio"} · ${retentionLabels[r.retention] || "En acabar d'escoltar"}`;
+                return `<button type="button" class="dl-auto-row" data-auto-prog-id="${escapeHtml(r.id)}">
+                  <div class="dl-auto-row-info">
+                    <div class="dl-auto-row-name">${escapeHtml(r.titol || "Programa")}</div>
+                    <div class="dl-auto-row-meta">${escapeHtml(summary)}</div>
+                  </div>
+                  <svg class="dl-auto-row-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>`;
+              }).join("")}
+            </div>
+          </div>`
+        : "";
+
       if (!downloadsList.length && !activeArr.length) {
-        tallsList.innerHTML = "";
+        tallsList.innerHTML = autoSectionHtml;
         tallsStatus.style.display = "block";
         tallsStatus.textContent = "No tens cap descàrrega guardada";
         tallsMore.style.display = "none";
@@ -11123,16 +11272,14 @@
             </div>
           </div>`;
         }).join("");
-        const countHtml = entries.length > 1 ? `<span class="dl-group-count">${entries.length}</span>` : "";
         return `<div class="dl-group">
           <div class="dl-group-header">
             <span class="dl-group-title">${escapeHtml(groupName)}</span>
-            ${countHtml}
           </div>
           ${rowsHtml}
         </div>`;
       }).join("");
-      tallsList.innerHTML = activeHtml + completedHtml;
+      tallsList.innerHTML = autoSectionHtml + activeHtml + completedHtml;
       markCurrentTall();
     }
 
@@ -13488,6 +13635,20 @@
     }, { passive: true });
 
     tallsList.addEventListener("click", (e) => {
+      const autoRow = e.target.closest(".dl-auto-row");
+      if (autoRow) {
+        e.stopPropagation();
+        const pid = String(autoRow.dataset.autoProgId || "");
+        const rule = autoDlProgramsMap[pid];
+        if (rule) {
+          openAutoDlModal({
+            id: pid,
+            titol: rule.titol || "Programa",
+            emissora: rule.emissora || "PUC_CR"
+          });
+        }
+        return;
+      }
       const dlBtn = e.target.closest(".tall-dl-btn");
       if (dlBtn) {
         e.stopPropagation();

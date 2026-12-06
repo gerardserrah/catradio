@@ -139,8 +139,19 @@ async function resolveAudioById(id) {
   };
 }
 
+let SONS_CACHE = { ts: 0, items: null };
+const SONS_TTL_MS = 5 * 60 * 1000;
+
 async function handleSonsDelDia(res) {
-  const htmlResp = await fetch("https://www.3cat.cat/catradio/", { headers: FETCH_HEADERS });
+  if (SONS_CACHE.items && (Date.now() - SONS_CACHE.ts) < SONS_TTL_MS) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=86400");
+    return res.status(200).json({ items: SONS_CACHE.items });
+  }
+  const htmlResp = await fetch("https://www.3cat.cat/catradio/", {
+    headers: FETCH_HEADERS,
+    signal: AbortSignal.timeout(4000)
+  });
   const html = await htmlResp.text();
   const idx = html.toLowerCase().indexOf("sons del dia");
   if (idx === -1) {
@@ -189,8 +200,12 @@ async function handleSonsDelDia(res) {
     .filter((r) => r.status === "fulfilled" && r.value)
     .map((r) => r.value);
 
+  if (items.length) {
+    SONS_CACHE = { ts: Date.now(), items };
+  }
+
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=86400");
   return res.status(200).json({ items });
 }
 
