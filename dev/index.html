@@ -3749,18 +3749,41 @@
       transition: background 0.2s ease, transform 0.16s ease, border-color 0.2s ease;
     }
 
+    @keyframes graellaCascadeOut {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+      }
+    }
+
     .graella-hours-drawer {
       display: flex;
       flex-direction: column;
       gap: 5px;
       padding: 6px 0 4px;
       margin: -2px 0 4px;
+      overflow: hidden;
     }
 
     .graella-hours-drawer .graella-hour-btn,
     .graella-hours-drawer .graella-av-row {
       animation: programCascadeIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
       animation-delay: calc(min(var(--stagger-i, 0), 15) * 42ms);
+    }
+
+    .graella-hours-drawer.is-closing {
+      pointer-events: none;
+      transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, padding 0.28s ease, margin 0.28s ease;
+    }
+
+    .graella-hours-drawer.is-closing .graella-hour-btn,
+    .graella-hours-drawer.is-closing .graella-av-row {
+      animation: graellaCascadeOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+      animation-delay: calc(min(var(--stagger-out, 0), 12) * 26ms);
     }
 
     .graella-hour-btn {
@@ -10993,14 +11016,33 @@
         const progIdHint = slotEl.dataset.programId || "";
         if (!title) return;
 
+        const closeGraellaDrawer = (drawer) => {
+          if (!drawer || drawer.classList.contains("is-closing")) return;
+          const items = Array.from(drawer.querySelectorAll(".graella-hour-btn, .graella-av-row"));
+          const total = items.length;
+          items.forEach((el, i) => {
+            el.style.setProperty("--stagger-out", String(Math.max(0, total - 1 - i)));
+          });
+          drawer.style.maxHeight = `${drawer.scrollHeight}px`;
+          void drawer.offsetHeight;
+          drawer.classList.add("is-closing");
+          drawer.style.maxHeight = "0px";
+          drawer.style.paddingTop = "0px";
+          drawer.style.paddingBottom = "0px";
+          drawer.style.marginTop = "0px";
+          drawer.style.marginBottom = "0px";
+          const totalMs = Math.min(total, 12) * 26 + 260;
+          setTimeout(() => drawer.remove(), totalMs);
+        };
+
         // 2. Si som en un dia passat (Ahir fins fa 7 dies), un programa d'avui que ja s'ha emès o en directe amb hores ja penjades, despleguem Àudio / Vídeo / Hores
         const isPastToday = dayOff === 0 && slotEl.classList.contains("is-past");
         const isLiveToday = dayOff === 0 && slotEl.classList.contains("is-live");
         if ((dayOff < 0 || isPastToday || isLiveToday) && dateStr) {
           const wrap = slotEl.closest(".graella-slot-wrap");
-          const existingDrawer = wrap?.querySelector(".graella-hours-drawer");
+          const existingDrawer = wrap?.querySelector(".graella-hours-drawer:not(.is-closing)");
           if (existingDrawer) {
-            existingDrawer.remove();
+            closeGraellaDrawer(existingDrawer);
             return;
           }
 
@@ -11065,7 +11107,7 @@
           }
           // Si hi ha Àudio + Vídeo, vàries hores o un programa en directe amb talls ja emesos -> despleguem acordió
           if (((audios.length + videos.length) >= 2 || (isLiveToday && (audios.length + videos.length) >= 1)) && wrap) {
-            graellaList.querySelectorAll(".graella-hours-drawer").forEach((d) => d.remove());
+            graellaList.querySelectorAll(".graella-hours-drawer:not(.is-closing)").forEach((d) => closeGraellaDrawer(d));
             const drawer = document.createElement("div");
             drawer.className = "graella-hours-drawer";
             const parts = [];
