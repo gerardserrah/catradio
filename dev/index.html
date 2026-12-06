@@ -1414,6 +1414,7 @@
 
     /* Botons de control de reproducció (estil 3Cat amb els nostres colors) */
     .controls-row {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -4432,7 +4433,7 @@
 
     .clip-speed-btn {
       position: absolute;
-      right: 2px;
+      left: 2px;
       top: 50%;
       transform: translateY(-50%);
       background: transparent;
@@ -4462,6 +4463,129 @@
       background: transparent;
       border: none;
       color: var(--clip-accent, var(--accent-color));
+    }
+
+    .snooze-wrap {
+      position: absolute;
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .snooze-btn {
+      background: transparent;
+      border: none;
+      color: #c4c4c4;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      letter-spacing: -0.01em;
+      min-width: 42px;
+      height: 36px;
+      padding: 4px 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.16s ease, transform 0.16s ease;
+    }
+
+    .snooze-btn:active {
+      transform: scale(1.06);
+      color: #ffffff;
+    }
+
+    .snooze-btn.is-active {
+      color: var(--clip-accent, var(--accent-color));
+    }
+
+    .snooze-label {
+      display: none;
+      font-size: 12.5px;
+    }
+
+    .snooze-btn.is-active .snooze-label {
+      display: inline;
+    }
+
+    .snooze-menu {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      right: 0;
+      min-width: 168px;
+      padding: 6px;
+      border-radius: 16px;
+      background: rgba(28, 28, 28, 0.94);
+      -webkit-backdrop-filter: blur(22px) saturate(1.6);
+      backdrop-filter: blur(22px) saturate(1.6);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      opacity: 0;
+      filter: blur(8px);
+      transform: translateY(6px) scale(0.96);
+      transform-origin: bottom right;
+      pointer-events: none;
+      transition: opacity 0.2s ease, filter 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .snooze-menu.is-open {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .snooze-menu-title {
+      padding: 5px 10px 4px;
+      font-size: 11px;
+      font-family: var(--font-bold);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .snooze-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #f3f4f6;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .snooze-option:hover,
+    .snooze-option:active {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .snooze-option.is-selected {
+      color: var(--clip-accent, var(--accent-color));
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .snooze-option.is-cancel {
+      color: #fca5a5;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      margin-top: 2px;
+      padding-top: 9px;
+      border-radius: 0 0 10px 10px;
     }
 
     .icat-music-wrap {
@@ -6863,6 +6987,15 @@
             <text x="26" y="28" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="12.5" text-anchor="middle">10</text>
           </svg>
         </button>
+
+        <div class="snooze-wrap" id="liveSnoozeWrap">
+          <button type="button" class="snooze-btn" id="liveSnoozeBtn" title="Temporitzador d'apagat" aria-label="Temporitzador d'apagat" aria-expanded="false">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="snooze-label" id="liveSnoozeLabel"></span>
+          </button>
+        </div>
       </div>
 
       <div class="status-msg" id="statusMsg"></div>
@@ -7060,6 +7193,24 @@
           </svg>
         </button>
         <button type="button" class="clip-speed-btn" id="clipSpeedBtn" title="Velocitat de reproducció" aria-label="Velocitat de reproducció">1×</button>
+        <div class="snooze-wrap" id="clipSnoozeWrap">
+          <button type="button" class="snooze-btn" id="clipSnoozeBtn" title="Temporitzador d'apagat" aria-label="Temporitzador d'apagat" aria-expanded="false">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="snooze-label" id="clipSnoozeLabel"></span>
+          </button>
+          <div class="snooze-menu" id="snoozeMenu" aria-hidden="true">
+            <div class="snooze-menu-title">Apagar en</div>
+            <button type="button" class="snooze-option" data-snooze="5">5 minuts</button>
+            <button type="button" class="snooze-option" data-snooze="15">15 minuts</button>
+            <button type="button" class="snooze-option" data-snooze="30">30 minuts</button>
+            <button type="button" class="snooze-option" data-snooze="45">45 minuts</button>
+            <button type="button" class="snooze-option" data-snooze="60">1 hora</button>
+            <button type="button" class="snooze-option" data-snooze="end" id="snoozeEndOption">Final del tall</button>
+            <button type="button" class="snooze-option is-cancel" data-snooze="0" id="snoozeCancelOption" style="display:none;">Desactiva</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -16974,6 +17125,171 @@
         applyClipPlaybackRate();
       });
     }
+
+    // Temporitzador d'apagat (Snooze) per a directe i talls
+    const liveSnoozeWrap = document.getElementById("liveSnoozeWrap");
+    const liveSnoozeBtn = document.getElementById("liveSnoozeBtn");
+    const liveSnoozeLabel = document.getElementById("liveSnoozeLabel");
+    const clipSnoozeWrap = document.getElementById("clipSnoozeWrap");
+    const clipSnoozeBtn = document.getElementById("clipSnoozeBtn");
+    const clipSnoozeLabel = document.getElementById("clipSnoozeLabel");
+    const snoozeMenu = document.getElementById("snoozeMenu");
+    const snoozeEndOption = document.getElementById("snoozeEndOption");
+    const snoozeCancelOption = document.getElementById("snoozeCancelOption");
+    let sleepTimerMode = null; // null | "duration" | "end"
+    let sleepTimerSelected = null; // 5 | 15 | 30 | 45 | 60 | "end"
+    let sleepTimerEndMs = 0;
+    let sleepTimerInterval = null;
+
+    function formatSnoozeRemaining(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      if (totalSec <= 60) return `${totalSec}s`;
+      return `${Math.ceil(totalSec / 60)}m`;
+    }
+
+    function updateSnoozeUI() {
+      const active = !!sleepTimerMode;
+      let text = "";
+      if (sleepTimerMode === "end") {
+        text = "Final";
+      } else if (sleepTimerMode === "duration") {
+        text = formatSnoozeRemaining(sleepTimerEndMs - Date.now());
+      }
+      [[liveSnoozeBtn, liveSnoozeLabel], [clipSnoozeBtn, clipSnoozeLabel]].forEach(([btn, lbl]) => {
+        if (btn) btn.classList.toggle("is-active", active);
+        if (lbl) lbl.textContent = text;
+      });
+      if (snoozeMenu) {
+        snoozeMenu.querySelectorAll(".snooze-option").forEach((opt) => {
+          const val = opt.dataset.snooze;
+          opt.classList.toggle("is-selected", active && String(sleepTimerSelected) === val);
+        });
+      }
+      if (snoozeCancelOption) snoozeCancelOption.style.display = active ? "flex" : "none";
+      if (snoozeEndOption) snoozeEndOption.style.display = clipMode ? "flex" : "none";
+    }
+
+    function clearSleepTimer() {
+      if (sleepTimerInterval) {
+        clearInterval(sleepTimerInterval);
+        sleepTimerInterval = null;
+      }
+      sleepTimerMode = null;
+      sleepTimerSelected = null;
+      sleepTimerEndMs = 0;
+      updateSnoozeUI();
+    }
+
+    function triggerSleepTimerStop() {
+      clearSleepTimer();
+      userWantedPlaying = false;
+      autoplayPending = false;
+      if (clipMode) {
+        const media = getActiveClipMedia();
+        if (media && !media.paused) {
+          try { media.pause(); } catch (e) {}
+        }
+        saveClipProgress(true);
+        updateClipPlayingUI();
+      } else {
+        pausePlayback();
+      }
+      updateMiniPlayer();
+    }
+
+    function setSleepTimer(val) {
+      if (sleepTimerInterval) {
+        clearInterval(sleepTimerInterval);
+        sleepTimerInterval = null;
+      }
+      if (!val || val === "0") {
+        clearSleepTimer();
+        return;
+      }
+      if (val === "end") {
+        sleepTimerMode = "end";
+        sleepTimerSelected = "end";
+        sleepTimerEndMs = 0;
+        updateSnoozeUI();
+        return;
+      }
+      const mins = Number(val);
+      if (!Number.isFinite(mins) || mins <= 0) {
+        clearSleepTimer();
+        return;
+      }
+      sleepTimerMode = "duration";
+      sleepTimerSelected = mins;
+      sleepTimerEndMs = Date.now() + mins * 60 * 1000;
+      updateSnoozeUI();
+      sleepTimerInterval = setInterval(() => {
+        if (sleepTimerMode !== "duration") return;
+        if (Date.now() >= sleepTimerEndMs) {
+          triggerSleepTimerStop();
+        } else {
+          updateSnoozeUI();
+        }
+      }, 1000);
+    }
+
+    function closeSnoozeMenu() {
+      if (snoozeMenu) {
+        snoozeMenu.classList.remove("is-open");
+        snoozeMenu.setAttribute("aria-hidden", "true");
+      }
+      if (liveSnoozeBtn) liveSnoozeBtn.setAttribute("aria-expanded", "false");
+      if (clipSnoozeBtn) clipSnoozeBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleSnoozeMenu(wrap, btn) {
+      if (!snoozeMenu || !wrap) return;
+      const wasOpenHere = snoozeMenu.classList.contains("is-open") && snoozeMenu.parentElement === wrap;
+      if (wasOpenHere) {
+        closeSnoozeMenu();
+        return;
+      }
+      if (snoozeMenu.parentElement !== wrap) {
+        wrap.appendChild(snoozeMenu);
+      }
+      updateSnoozeUI();
+      snoozeMenu.classList.add("is-open");
+      snoozeMenu.setAttribute("aria-hidden", "false");
+      if (btn) btn.setAttribute("aria-expanded", "true");
+    }
+
+    if (liveSnoozeBtn && liveSnoozeWrap) {
+      liveSnoozeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleSnoozeMenu(liveSnoozeWrap, liveSnoozeBtn);
+      });
+    }
+    if (clipSnoozeBtn && clipSnoozeWrap) {
+      clipSnoozeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleSnoozeMenu(clipSnoozeWrap, clipSnoozeBtn);
+      });
+    }
+    if (snoozeMenu) {
+      snoozeMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const opt = e.target.closest(".snooze-option");
+        if (!opt) return;
+        setSleepTimer(opt.dataset.snooze);
+        closeSnoozeMenu();
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (snoozeMenu && snoozeMenu.classList.contains("is-open") && !e.target.closest(".snooze-wrap")) {
+        closeSnoozeMenu();
+      }
+    });
+
+    [clipAudio, clipVideo].filter(Boolean).forEach((el) => {
+      el.addEventListener("ended", () => {
+        if (getActiveClipMedia() !== el) return;
+        if (sleepTimerMode === "end") clearSleepTimer();
+      });
+    });
 
     // Enllaços a YouTube Music, Apple Music i Spotify per a cançons d'iCat
     const icatMusicWrap = document.getElementById("icatMusicWrap");
