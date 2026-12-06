@@ -9407,12 +9407,9 @@
     }
     function syncClipPipButtonSupport() {
       if (!clipPipBtn || !clipVideo) return;
-      const isIosStandalone = isIOSDevice && (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches);
-      const supported = !isIosStandalone && (
-        (typeof clipVideo.webkitSupportsPresentationMode === "function" &&
-          clipVideo.webkitSupportsPresentationMode("picture-in-picture")) ||
-        Boolean(document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture)
-      );
+      const supported = (typeof clipVideo.webkitSupportsPresentationMode === "function" &&
+        clipVideo.webkitSupportsPresentationMode("picture-in-picture")) ||
+        Boolean(document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture);
       clipPipBtn.classList.toggle("is-supported", !!supported);
     }
     syncClipPipButtonSupport();
@@ -15101,11 +15098,23 @@
     if (clipPipBtn && clipVideo) {
       clipPipBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (!clipIsVideo) return;
-        if (clipVideo.paused && !clipVideo.ended) {
-          try { clipVideo.play().catch(() => {}); } catch (err) {}
-        }
-        enterVideoPiP();
+        if (!clipIsVideo || clipVideo.ended) return;
+        try {
+          if (typeof clipVideo.webkitSupportsPresentationMode === "function" &&
+              typeof clipVideo.webkitSetPresentationMode === "function" &&
+              clipVideo.webkitSupportsPresentationMode("picture-in-picture")) {
+            const cur = clipVideo.webkitPresentationMode;
+            if (clipVideo.paused) clipVideo.play().catch(() => {});
+            clipVideo.webkitSetPresentationMode(cur === "picture-in-picture" ? "inline" : "picture-in-picture");
+            return;
+          }
+          if (document.pictureInPictureElement === clipVideo) {
+            document.exitPictureInPicture().catch(() => {});
+          } else if (document.pictureInPictureEnabled && !clipVideo.disablePictureInPicture) {
+            if (clipVideo.paused) clipVideo.play().catch(() => {});
+            clipVideo.requestPictureInPicture().catch(() => {});
+          }
+        } catch (err) {}
       });
     }
 
