@@ -11593,7 +11593,7 @@
       tallsPage.scrollTop = 0;
       renderHomeProgramsStrip();
       updateSearchChrome();
-      loadTalls(nextEm, true);
+      loadTalls(nextEm, true, true);
       animateViewEnter(sonsSection, homeProgramsSection, tallsListHeading, tallsChips, tallsList);
     }
 
@@ -12301,7 +12301,7 @@
       tallsSearchClear.addEventListener("click", () => resetSearchQueryOnly(true));
     }
 
-    async function loadTalls(emissora, reset = true) {
+    async function loadTalls(emissora, reset = true, scrollToTop = false) {
       if (!EMISSORA_INFO[emissora]) emissora = "PUC_CR";
       if (!reset && (tallsState.loading || tallsState.pagina >= tallsState.totalPagines)) return;
       const token = ++tallsState.token;
@@ -12312,7 +12312,7 @@
         tallsState.items = [];
         if (!isSearchActive()) {
           tallsList.innerHTML = "";
-          tallsPage.scrollTop = 0;
+          if (scrollToTop) tallsPage.scrollTop = 0;
         }
       }
       updateTallsChips();
