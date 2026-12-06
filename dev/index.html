@@ -4171,7 +4171,12 @@
 
     .program-tab-track {
       position: relative;
+      display: flow-root;
       will-change: transform;
+    }
+
+    .talls-page.is-program-view .program-info-panel {
+      margin-top: 0;
     }
 
     .program-tab-pane-prev,
@@ -13383,8 +13388,11 @@
         loadProgramClips(searchState.selectedProgram, true, nextFilter, skipEnterAnim);
       }
       const activeChip = programFilterChips?.querySelector(`.talls-chip[data-filter="${nextFilter}"]`);
-      if (activeChip) {
-        try { activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+      if (activeChip && programFilterChips) {
+        try {
+          const targetLeft = activeChip.offsetLeft - (programFilterChips.clientWidth - activeChip.offsetWidth) / 2;
+          programFilterChips.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+        } catch (e) {}
       }
     }
 
