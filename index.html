@@ -882,6 +882,7 @@
       gap: 4px;
       min-width: 0;
       max-width: 100%;
+      filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.85));
     }
 
     .time-travel-kicker {
@@ -889,16 +890,15 @@
       font-size: 13px;
       color: rgba(255, 255, 255, 0.76);
       letter-spacing: 0.01em;
-      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
     }
 
     .time-travel-name {
       font-family: var(--font-black, var(--font-bold));
       font-size: 25px;
-      line-height: 1.12;
+      line-height: 1.15;
       letter-spacing: -0.02em;
       color: #ffffff;
-      text-shadow: 0 4px 22px rgba(0, 0, 0, 0.85);
+      padding-bottom: 2px;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
@@ -1411,6 +1411,7 @@
 
     /* Botons de control de reproducció (estil 3Cat amb els nostres colors) */
     .controls-row {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -3280,7 +3281,11 @@
     .top-audios-track {
       display: flex;
       flex-direction: row;
-      gap: 12px;
+      gap: 20px;
+      margin: 0 -18px;
+      padding: 0 18px;
+      scroll-padding-left: 18px;
+      scroll-padding-right: 18px;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
       scrollbar-width: none;
@@ -4429,7 +4434,7 @@
 
     .clip-speed-btn {
       position: absolute;
-      right: 2px;
+      left: 2px;
       top: 50%;
       transform: translateY(-50%);
       background: transparent;
@@ -4459,6 +4464,129 @@
       background: transparent;
       border: none;
       color: var(--clip-accent, var(--accent-color));
+    }
+
+    .snooze-wrap {
+      position: absolute;
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .snooze-btn {
+      background: transparent;
+      border: none;
+      color: #c4c4c4;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      letter-spacing: -0.01em;
+      min-width: 42px;
+      height: 36px;
+      padding: 4px 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.16s ease, transform 0.16s ease;
+    }
+
+    .snooze-btn:active {
+      transform: scale(1.06);
+      color: #ffffff;
+    }
+
+    .snooze-btn.is-active {
+      color: var(--clip-accent, var(--accent-color));
+    }
+
+    .snooze-label {
+      display: none;
+      font-size: 12.5px;
+    }
+
+    .snooze-btn.is-active .snooze-label {
+      display: inline;
+    }
+
+    .snooze-menu {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      right: 0;
+      min-width: 168px;
+      padding: 6px;
+      border-radius: 16px;
+      background: rgba(28, 28, 28, 0.94);
+      -webkit-backdrop-filter: blur(22px) saturate(1.6);
+      backdrop-filter: blur(22px) saturate(1.6);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      opacity: 0;
+      filter: blur(8px);
+      transform: translateY(6px) scale(0.96);
+      transform-origin: bottom right;
+      pointer-events: none;
+      transition: opacity 0.2s ease, filter 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .snooze-menu.is-open {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .snooze-menu-title {
+      padding: 5px 10px 4px;
+      font-size: 11px;
+      font-family: var(--font-bold);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .snooze-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #f3f4f6;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .snooze-option:hover,
+    .snooze-option:active {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .snooze-option.is-selected {
+      color: var(--clip-accent, var(--accent-color));
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .snooze-option.is-cancel {
+      color: #fca5a5;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      margin-top: 2px;
+      padding-top: 9px;
+      border-radius: 0 0 10px 10px;
     }
 
     .icat-music-wrap {
@@ -5557,6 +5685,16 @@
       z-index: 3;
     }
 
+    body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      justify-content: center;
+    }
+
+    body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage .program-meta-box {
+      margin-bottom: 0 !important;
+    }
+
     @media (max-height: 720px) and (orientation: portrait) {
       .clip-stage .artwork-wrapper {
         width: min(320px, 86vw) !important;
@@ -6072,6 +6210,55 @@
 
     .clip-controls .scrubber {
       --accent-color: var(--clip-accent);
+    }
+
+    .video-scrub-preview {
+      position: absolute;
+      bottom: calc(100% + 14px);
+      left: var(--scrub-preview-x, 50%);
+      transform: translate(-50%, 6px) scale(0.92);
+      width: 148px;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #111111;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 40;
+      transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .video-scrub-preview.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+
+    .video-scrub-preview video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: #000000;
+    }
+
+    .video-scrub-time {
+      position: absolute;
+      left: 50%;
+      bottom: 5px;
+      transform: translateX(-50%);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.74);
+      color: #ffffff;
+      font-family: var(--font-bold);
+      font-size: 11px;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
     }
 
     .clip-controls .play-btn {
@@ -6811,6 +6998,15 @@
             <text x="26" y="28" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="12.5" text-anchor="middle">10</text>
           </svg>
         </button>
+
+        <div class="snooze-wrap" id="liveSnoozeWrap">
+          <button type="button" class="snooze-btn" id="liveSnoozeBtn" title="Temporitzador d'apagat" aria-label="Temporitzador d'apagat" aria-expanded="false">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="snooze-label" id="liveSnoozeLabel"></span>
+          </button>
+        </div>
       </div>
 
       <div class="status-msg" id="statusMsg"></div>
@@ -6972,6 +7168,10 @@
           <span class="clip-time" id="clipRemaining">-0:00</span>
         </div>
         <div class="scrubber-wrap">
+          <div class="video-scrub-preview" id="videoScrubPreview" aria-hidden="true">
+            <video id="clipThumbVideo" muted playsinline webkit-playsinline preload="metadata"></video>
+            <span class="video-scrub-time" id="videoScrubTime">0:00</span>
+          </div>
           <input type="range" class="scrubber" id="clipScrubber" min="0" max="1000" value="0" step="1" />
         </div>
       </div>
@@ -7004,6 +7204,24 @@
           </svg>
         </button>
         <button type="button" class="clip-speed-btn" id="clipSpeedBtn" title="Velocitat de reproducció" aria-label="Velocitat de reproducció">1×</button>
+        <div class="snooze-wrap" id="clipSnoozeWrap">
+          <button type="button" class="snooze-btn" id="clipSnoozeBtn" title="Temporitzador d'apagat" aria-label="Temporitzador d'apagat" aria-expanded="false">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="snooze-label" id="clipSnoozeLabel"></span>
+          </button>
+          <div class="snooze-menu" id="snoozeMenu" aria-hidden="true">
+            <div class="snooze-menu-title">Apagar en</div>
+            <button type="button" class="snooze-option" data-snooze="5">5 minuts</button>
+            <button type="button" class="snooze-option" data-snooze="15">15 minuts</button>
+            <button type="button" class="snooze-option" data-snooze="30">30 minuts</button>
+            <button type="button" class="snooze-option" data-snooze="45">45 minuts</button>
+            <button type="button" class="snooze-option" data-snooze="60">1 hora</button>
+            <button type="button" class="snooze-option" data-snooze="end" id="snoozeEndOption">Final del tall</button>
+            <button type="button" class="snooze-option is-cancel" data-snooze="0" id="snoozeCancelOption" style="display:none;">Desactiva</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -7748,8 +7966,30 @@
       return candidates[0].url;
     }
 
+    let icatArtworkPending = false;
+    let icatArtworkPendingTimer = null;
+    function beginIcatArtworkHold() {
+      icatArtworkPending = true;
+      if (icatArtworkPendingTimer) clearTimeout(icatArtworkPendingTimer);
+      icatArtworkPendingTimer = setTimeout(() => {
+        icatArtworkPendingTimer = null;
+        if (icatArtworkPending) {
+          icatArtworkPending = false;
+          if (currentStation === "icat") updateDvrClockUI();
+        }
+      }, 900);
+    }
+    function releaseIcatArtworkHold() {
+      icatArtworkPending = false;
+      if (icatArtworkPendingTimer) {
+        clearTimeout(icatArtworkPendingTimer);
+        icatArtworkPendingTimer = null;
+      }
+    }
+
     async function fetchIcatNowPlaying() {
       if (currentStation !== "icat") return;
+      let updated = false;
       try {
         const res = await fetch(`https://dinamics.3cat.cat/wsarafem/arafem/radio/ic/geo/cat?_=${Date.now()}`);
         if (!res.ok) return;
@@ -7828,12 +8068,22 @@
         }
 
         if (currentStation === "icat") {
+          releaseIcatArtworkHold();
           liveChannelData = allChannelsData.icat;
           lastRenderedProgramKey = "";
+          updated = true;
           updateDvrClockUI();
         }
       } catch (e) {
         // Fallback silenciat (es cobreix amb /api/graella)
+      } finally {
+        if (icatArtworkPending) {
+          releaseIcatArtworkHold();
+          if (!updated && currentStation === "icat") {
+            lastRenderedProgramKey = "";
+            updateDvrClockUI();
+          }
+        }
       }
     }
 
@@ -8057,14 +8307,13 @@
         ? `Connexió territorial: ${terrName}`
         : "Emissió en directe";
 
-      if (currentStation === "icat") {
-        fetchIcatNowPlaying();
-      }
+      const icatPromise = (currentStation === "icat") ? (beginIcatArtworkHold(), fetchIcatNowPlaying()) : null;
 
       try {
         const res = await fetch("/api/graella");
         if (res.ok) {
           const data = await res.json();
+          const prevIcatSong = allChannelsData?.icat?.song || null;
           if (data?.channels && typeof data.channels === "object") {
             allChannelsData = data.channels;
             for (const ch of Object.values(allChannelsData)) {
@@ -8080,6 +8329,9 @@
             if (Array.isArray(allChannelsData.icat?.songs)) {
               allChannelsData.icat.songs.forEach(recordIcatSong);
             }
+            if (prevIcatSong && allChannelsData.icat && !allChannelsData.icat.song) {
+              allChannelsData.icat.song = prevIcatSong;
+            }
             // Pre-carreguem en segon pla a la memòria cau les caràtules de la resta d'emissores (sense tocar la caràtula activa)
             for (const stKey of STATION_KEYS) {
               if (stKey === currentStation) continue;
@@ -8089,6 +8341,9 @@
                 preloadImg.src = chInfo.artwork;
               }
             }
+          }
+          if (icatPromise) {
+            await Promise.race([icatPromise, new Promise((r) => setTimeout(r, 450))]);
           }
           const info = allChannelsData?.[currentStation];
           if (info && info.title) {
@@ -8338,7 +8593,9 @@
       } else {
         setNextPillVisible(false);
       }
-      setArtworkSafe(chosen.artwork, st.logo, transitionDurationSec);
+      if (!(currentStation === "icat" && icatArtworkPending)) {
+        setArtworkSafe(chosen.artwork, st.logo, transitionDurationSec);
+      }
       if (!isAppReady) isAppReady = true;
       syncMediaSession(chosen.title, chosen.host || st.name, chosen.artwork);
     }
@@ -9764,16 +10021,31 @@
         liveChannelData = allChannelsData?.[currentStation] || null;
         lastRenderedProgramKey = "";
         updateTimeshiftVisibility();
-        updateDvrClockUI();
 
         if (currentStation === "icat") {
-          fetchIcatNowPlaying();
+          const hasFreshIcatSong = Boolean(
+            liveChannelData?.song?.artwork &&
+            (!liveChannelData.song.endMs || Date.now() < liveChannelData.song.endMs)
+          );
+          if (hasFreshIcatSong) {
+            releaseIcatArtworkHold();
+            updateDvrClockUI();
+            fetchIcatNowPlaying();
+          } else {
+            beginIcatArtworkHold();
+            updateDvrClockUI();
+            fetchIcatNowPlaying();
+          }
           if (!icatPollTimer) {
             icatPollTimer = setInterval(fetchIcatNowPlaying, 20000);
           }
-        } else if (icatPollTimer) {
-          clearInterval(icatPollTimer);
-          icatPollTimer = null;
+        } else {
+          releaseIcatArtworkHold();
+          updateDvrClockUI();
+          if (icatPollTimer) {
+            clearInterval(icatPollTimer);
+            icatPollTimer = null;
+          }
         }
       }
 
@@ -10350,7 +10622,7 @@
 
     function syncTopAudiosDots() {
       if (!topAudiosDots || !topAudiosTrack) return;
-      const w = topAudiosTrack.clientWidth || 1;
+      const w = Math.max(1, (topAudiosTrack.clientWidth - 36) + 20);
       const pageIdx = Math.round(topAudiosTrack.scrollLeft / w);
       topAudiosDots.querySelectorAll(".top-audios-dot").forEach((dot) => {
         dot.classList.toggle("is-active", Number(dot.dataset.page) === pageIdx);
@@ -10404,7 +10676,7 @@
         const dot = e.target.closest(".top-audios-dot");
         if (!dot) return;
         const page = Number(dot.dataset.page) || 0;
-        const step = (topAudiosTrack.clientWidth || 0) + 12;
+        const step = Math.max(1, (topAudiosTrack.clientWidth - 36) + 20);
         topAudiosTrack.scrollTo({ left: page * step, behavior: "smooth" });
       });
     }
@@ -16339,6 +16611,7 @@
         clipVideo.poster = "";
         clipVideo.controls = false;
       }
+      if (typeof resetVideoScrubPreview === "function") resetVideoScrubPreview();
       setClipLoading(false);
       document.body.classList.remove("clip-mode", "clip-video-mode", "clip-square-art", "video-landscape-fs");
       if (!skipPillReset) {
@@ -16515,15 +16788,31 @@
         });
       }
       if (clipFsRange) {
+        clipFsRange.addEventListener("pointerdown", () => {
+          const dur = isFinite(clipVideo?.duration) && clipVideo.duration > 0 ? clipVideo.duration : (currentClip?.durada || 0);
+          const ratio = Number(clipFsRange.value) / 1000;
+          showVideoScrubPreview(clipFsRange.parentElement, ratio, ratio * dur);
+        });
+        clipFsRange.addEventListener("touchstart", () => {
+          const dur = isFinite(clipVideo?.duration) && clipVideo.duration > 0 ? clipVideo.duration : (currentClip?.durada || 0);
+          const ratio = Number(clipFsRange.value) / 1000;
+          showVideoScrubPreview(clipFsRange.parentElement, ratio, ratio * dur);
+        }, { passive: true });
         clipFsRange.addEventListener("input", (e) => {
           e.stopPropagation();
           clipScrubbing = true;
           const dur = isFinite(clipVideo?.duration) && clipVideo.duration > 0 ? clipVideo.duration : (currentClip?.durada || 0);
-          const target = (Number(clipFsRange.value) / 1000) * dur;
+          const ratio = Number(clipFsRange.value) / 1000;
+          const target = ratio * dur;
           if (clipFsProgressFill) clipFsProgressFill.style.width = `${(Number(clipFsRange.value) / 10).toFixed(2)}%`;
           if (clipFsTime) clipFsTime.textContent = `${formatClipTime(target)} / ${formatClipTime(dur)}`;
+          showVideoScrubPreview(clipFsRange.parentElement, ratio, target);
           showClipFsHud(false);
         });
+        const finishFsScrub = (e) => {
+          if (e) e.stopPropagation();
+          hideVideoScrubPreview();
+        };
         clipFsRange.addEventListener("change", (e) => {
           e.stopPropagation();
           if (clipVideo) {
@@ -16531,10 +16820,15 @@
             clipVideo.currentTime = (Number(clipFsRange.value) / 1000) * dur;
           }
           clipScrubbing = false;
+          hideVideoScrubPreview();
           updateClipProgressUI();
           saveClipProgress(true);
           showClipFsHud(true);
         });
+        clipFsRange.addEventListener("pointerup", finishFsScrub);
+        clipFsRange.addEventListener("touchend", finishFsScrub, { passive: true });
+        clipFsRange.addEventListener("pointercancel", finishFsScrub);
+        clipFsRange.addEventListener("touchcancel", finishFsScrub, { passive: true });
       }
       if (clipFsExitBtn) {
         clipFsExitBtn.addEventListener("click", (e) => {
@@ -16662,10 +16956,83 @@
       animateClipSkip(clipFwd15Btn, "fwd");
     });
 
-    clipScrubber.addEventListener("pointerdown", () => { clipScrubbing = true; });
-    clipScrubber.addEventListener("touchstart", () => { clipScrubbing = true; }, { passive: true });
-    clipScrubber.addEventListener("input", () => { clipScrubbing = true; updateClipProgressUI(); });
+    const videoScrubPreview = document.getElementById("videoScrubPreview");
+    const clipThumbVideo = document.getElementById("clipThumbVideo");
+    const videoScrubTime = document.getElementById("videoScrubTime");
+    let thumbVideoSrc = "";
+    let pendingThumbSeekTime = null;
+
+    function seekThumbVideoTo(sec) {
+      if (!clipThumbVideo || !Number.isFinite(sec)) return;
+      const clamped = Math.max(0, sec);
+      if (clipThumbVideo.readyState < 1 || clipThumbVideo.seeking) {
+        pendingThumbSeekTime = clamped;
+        return;
+      }
+      if (Math.abs((clipThumbVideo.currentTime || 0) - clamped) < 0.25) return;
+      try { clipThumbVideo.currentTime = clamped; } catch (e) {}
+    }
+
+    if (clipThumbVideo) {
+      const flushThumbSeek = () => {
+        if (pendingThumbSeekTime === null) return;
+        const next = pendingThumbSeekTime;
+        pendingThumbSeekTime = null;
+        seekThumbVideoTo(next);
+      };
+      clipThumbVideo.addEventListener("loadedmetadata", flushThumbSeek);
+      clipThumbVideo.addEventListener("seeked", flushThumbSeek);
+    }
+
+    function showVideoScrubPreview(anchorWrap, ratio, targetSec) {
+      if (!videoScrubPreview || !clipThumbVideo || !clipMode || !clipIsVideo || !clipVideo) return;
+      const src = clipVideo.currentSrc || clipVideo.src || "";
+      if (!src) return;
+      if (anchorWrap && videoScrubPreview.parentElement !== anchorWrap) {
+        anchorWrap.appendChild(videoScrubPreview);
+      }
+      if (thumbVideoSrc !== src) {
+        thumbVideoSrc = src;
+        pendingThumbSeekTime = targetSec;
+        clipThumbVideo.src = src;
+        try { clipThumbVideo.load(); } catch (e) {}
+      }
+      const wrapW = (anchorWrap && anchorWrap.clientWidth) || window.innerWidth || 300;
+      const halfW = 74;
+      const clampedRatio = Math.max(0, Math.min(1, Number(ratio) || 0));
+      const px = Math.max(halfW, Math.min(Math.max(halfW, wrapW - halfW), clampedRatio * wrapW));
+      videoScrubPreview.style.setProperty("--scrub-preview-x", `${px.toFixed(1)}px`);
+      if (videoScrubTime) videoScrubTime.textContent = formatClipTime(targetSec);
+      videoScrubPreview.classList.add("is-visible");
+      seekThumbVideoTo(targetSec);
+    }
+
+    function hideVideoScrubPreview() {
+      if (videoScrubPreview) videoScrubPreview.classList.remove("is-visible");
+    }
+
+    function resetVideoScrubPreview() {
+      hideVideoScrubPreview();
+      thumbVideoSrc = "";
+      pendingThumbSeekTime = null;
+      if (clipThumbVideo) {
+        clipThumbVideo.removeAttribute("src");
+        try { clipThumbVideo.load(); } catch (e) {}
+      }
+    }
+
+    const updateScrubberPreviewFromInput = () => {
+      if (!clipIsVideo || !clipVideo) return;
+      const dur = isFinite(clipVideo.duration) && clipVideo.duration > 0 ? clipVideo.duration : (currentClip?.durada || 0);
+      const ratio = Number(clipScrubber.value) / 1000;
+      showVideoScrubPreview(clipScrubber.parentElement, ratio, ratio * dur);
+    };
+
+    clipScrubber.addEventListener("pointerdown", () => { clipScrubbing = true; updateScrubberPreviewFromInput(); });
+    clipScrubber.addEventListener("touchstart", () => { clipScrubbing = true; updateScrubberPreviewFromInput(); }, { passive: true });
+    clipScrubber.addEventListener("input", () => { clipScrubbing = true; updateClipProgressUI(); updateScrubberPreviewFromInput(); });
     const commitClipScrub = () => {
+      hideVideoScrubPreview();
       if (!clipScrubbing) return;
       const media = getActiveClipMedia();
       const dur = isFinite(media.duration) && media.duration > 0 ? media.duration : (currentClip?.durada || 0);
@@ -16823,6 +17190,177 @@
         applyClipPlaybackRate();
       });
     }
+
+    // Temporitzador d'apagat (Snooze) per a directe i talls
+    const liveSnoozeWrap = document.getElementById("liveSnoozeWrap");
+    const liveSnoozeBtn = document.getElementById("liveSnoozeBtn");
+    const liveSnoozeLabel = document.getElementById("liveSnoozeLabel");
+    const clipSnoozeWrap = document.getElementById("clipSnoozeWrap");
+    const clipSnoozeBtn = document.getElementById("clipSnoozeBtn");
+    const clipSnoozeLabel = document.getElementById("clipSnoozeLabel");
+    const snoozeMenu = document.getElementById("snoozeMenu");
+    const snoozeEndOption = document.getElementById("snoozeEndOption");
+    const snoozeCancelOption = document.getElementById("snoozeCancelOption");
+    let sleepTimerMode = null; // null | "duration" | "end"
+    let sleepTimerSelected = null; // 5 | 15 | 30 | 45 | 60 | "end"
+    let sleepTimerEndMs = 0;
+    let sleepTimerInterval = null;
+
+    function formatSnoozeRemaining(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      if (totalSec <= 60) return `${totalSec}s`;
+      return `${Math.ceil(totalSec / 60)}m`;
+    }
+
+    function updateSnoozeUI() {
+      const active = !!sleepTimerMode;
+      let text = "";
+      if (sleepTimerMode === "end") {
+        text = "Final";
+      } else if (sleepTimerMode === "duration") {
+        text = formatSnoozeRemaining(sleepTimerEndMs - Date.now());
+      }
+      [[liveSnoozeBtn, liveSnoozeLabel], [clipSnoozeBtn, clipSnoozeLabel]].forEach(([btn, lbl]) => {
+        if (btn) btn.classList.toggle("is-active", active);
+        if (lbl) lbl.textContent = text;
+      });
+      if (snoozeMenu) {
+        snoozeMenu.querySelectorAll(".snooze-option").forEach((opt) => {
+          const val = opt.dataset.snooze;
+          opt.classList.toggle("is-selected", active && String(sleepTimerSelected) === val);
+        });
+      }
+      if (snoozeCancelOption) snoozeCancelOption.style.display = active ? "flex" : "none";
+      if (snoozeEndOption) {
+        snoozeEndOption.style.display = clipMode ? "flex" : "none";
+        const isFullProg = String(currentClip?.tipus || "").toUpperCase() === "CRTAPROG";
+        snoozeEndOption.textContent = isFullProg ? "Final del programa" : "Final del tall";
+      }
+    }
+
+    function clearSleepTimer() {
+      if (sleepTimerInterval) {
+        clearInterval(sleepTimerInterval);
+        sleepTimerInterval = null;
+      }
+      sleepTimerMode = null;
+      sleepTimerSelected = null;
+      sleepTimerEndMs = 0;
+      updateSnoozeUI();
+    }
+
+    function triggerSleepTimerStop() {
+      clearSleepTimer();
+      userWantedPlaying = false;
+      autoplayPending = false;
+      if (clipMode) {
+        const media = getActiveClipMedia();
+        if (media && !media.paused) {
+          try { media.pause(); } catch (e) {}
+        }
+        saveClipProgress(true);
+        updateClipPlayingUI();
+      } else {
+        pausePlayback();
+      }
+      updateMiniPlayer();
+    }
+
+    function setSleepTimer(val) {
+      if (sleepTimerInterval) {
+        clearInterval(sleepTimerInterval);
+        sleepTimerInterval = null;
+      }
+      if (!val || val === "0") {
+        clearSleepTimer();
+        return;
+      }
+      if (val === "end") {
+        sleepTimerMode = "end";
+        sleepTimerSelected = "end";
+        sleepTimerEndMs = 0;
+        updateSnoozeUI();
+        return;
+      }
+      const mins = Number(val);
+      if (!Number.isFinite(mins) || mins <= 0) {
+        clearSleepTimer();
+        return;
+      }
+      sleepTimerMode = "duration";
+      sleepTimerSelected = mins;
+      sleepTimerEndMs = Date.now() + mins * 60 * 1000;
+      updateSnoozeUI();
+      sleepTimerInterval = setInterval(() => {
+        if (sleepTimerMode !== "duration") return;
+        if (Date.now() >= sleepTimerEndMs) {
+          triggerSleepTimerStop();
+        } else {
+          updateSnoozeUI();
+        }
+      }, 1000);
+    }
+
+    function closeSnoozeMenu() {
+      if (snoozeMenu) {
+        snoozeMenu.classList.remove("is-open");
+        snoozeMenu.setAttribute("aria-hidden", "true");
+      }
+      if (liveSnoozeBtn) liveSnoozeBtn.setAttribute("aria-expanded", "false");
+      if (clipSnoozeBtn) clipSnoozeBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleSnoozeMenu(wrap, btn) {
+      if (!snoozeMenu || !wrap) return;
+      const wasOpenHere = snoozeMenu.classList.contains("is-open") && snoozeMenu.parentElement === wrap;
+      if (wasOpenHere) {
+        closeSnoozeMenu();
+        return;
+      }
+      if (snoozeMenu.parentElement !== wrap) {
+        wrap.appendChild(snoozeMenu);
+      }
+      updateSnoozeUI();
+      snoozeMenu.classList.add("is-open");
+      snoozeMenu.setAttribute("aria-hidden", "false");
+      if (btn) btn.setAttribute("aria-expanded", "true");
+    }
+
+    if (liveSnoozeBtn && liveSnoozeWrap) {
+      liveSnoozeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleSnoozeMenu(liveSnoozeWrap, liveSnoozeBtn);
+      });
+    }
+    if (clipSnoozeBtn && clipSnoozeWrap) {
+      clipSnoozeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleSnoozeMenu(clipSnoozeWrap, clipSnoozeBtn);
+      });
+    }
+    if (snoozeMenu) {
+      snoozeMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const opt = e.target.closest(".snooze-option");
+        if (!opt) return;
+        setSleepTimer(opt.dataset.snooze);
+        closeSnoozeMenu();
+      });
+    }
+    const closeSnoozeOnOutsidePointer = (e) => {
+      if (snoozeMenu && snoozeMenu.classList.contains("is-open") && !e.target.closest(".snooze-wrap")) {
+        closeSnoozeMenu();
+      }
+    };
+    document.addEventListener("pointerdown", closeSnoozeOnOutsidePointer, true);
+    document.addEventListener("click", closeSnoozeOnOutsidePointer, true);
+
+    [clipAudio, clipVideo].filter(Boolean).forEach((el) => {
+      el.addEventListener("ended", () => {
+        if (getActiveClipMedia() !== el) return;
+        if (sleepTimerMode === "end") clearSleepTimer();
+      });
+    });
 
     // Enllaços a YouTube Music, Apple Music i Spotify per a cançons d'iCat
     const icatMusicWrap = document.getElementById("icatMusicWrap");
@@ -17449,7 +17987,14 @@
             dateStr: curDateStr
           };
           const curEps = getCachedSlotAudios(curSlotBase);
-          if (curEps.length > 0) {
+          const slotEndMs = curSlot.endMs || sched[curIdx + 1]?.startMs || (curSlot.startMs + 3600000);
+          const slotDurSec = Math.max(0, (slotEndMs - (curSlot.startMs || 0)) / 1000);
+          const isSingleHourlyDoneInLongSlot = curEps.length === 1 && slotDurSec >= 5400 && (
+            /\bde\s+\d{1,2}\s+a\s+\d{1,2}\s*h\b/i.test(curEps[0]?.titol || "") ||
+            (Number(curEps[0]?.durada) > 0 && Number(curEps[0].durada) < slotDurSec * 0.75)
+          );
+          const hasCompletedHourlyPart = curEps.length > 1 || isSingleHourlyDoneInLongSlot;
+          if (hasCompletedHourlyPart) {
             const lastEp = curEps[curEps.length - 1];
             const epStartMs = extractEpisodeStartMs(lastEp, curSlot.startMs, curDateStr);
             return {
