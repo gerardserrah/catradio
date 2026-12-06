@@ -2940,35 +2940,17 @@
     }
 
     .top-audios-track {
-      display: grid;
-      grid-auto-flow: column;
-      grid-template-rows: repeat(2, auto);
-      grid-auto-columns: minmax(264px, 78%);
-      gap: 8px 12px;
-      overflow-x: auto;
-      margin: 0 -18px;
-      padding: 2px 18px 6px;
-      scroll-snap-type: x proximity;
-      scrollbar-width: none;
-    }
-
-    .top-audios-track::-webkit-scrollbar { display: none; }
-
-    @media (min-width: 720px) {
-      .top-audios-track {
-        grid-auto-columns: minmax(290px, 46%);
-        margin: 0;
-        padding: 2px 0 6px;
-      }
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .top-audio-card {
-      scroll-snap-align: start;
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 13px;
+      gap: 11px;
+      padding: 8px 11px 8px 9px;
+      border-radius: 14px;
       background: rgba(255, 255, 255, 0.045);
       border: 1px solid rgba(255, 255, 255, 0.06);
       color: inherit;
@@ -2980,7 +2962,7 @@
     }
 
     .top-audio-card:active {
-      transform: scale(0.98);
+      transform: scale(0.985);
       background: rgba(255, 255, 255, 0.08);
     }
 
@@ -2990,18 +2972,20 @@
     }
 
     .top-audio-rank {
-      width: 20px;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
       flex-shrink: 0;
-      text-align: center;
-      font-family: var(--font-bold);
-      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #ffd100;
+      color: #0a0a0a;
+      font-family: var(--font-black, var(--font-bold));
+      font-size: 13.5px;
       line-height: 1;
       font-variant-numeric: tabular-nums;
-      color: rgba(255, 255, 255, 0.45);
-    }
-
-    .top-audio-card.is-current .top-audio-rank {
-      color: var(--item-accent, #ffd100);
+      box-shadow: 0 2px 8px rgba(255, 209, 0, 0.25);
     }
 
     .top-audio-thumb {
@@ -8977,7 +8961,7 @@
       try {
         const resp = await fetch("/api/dev/talls?mode=topAudios");
         const data = await resp.json();
-        const items = Array.isArray(data.items) ? data.items.slice(0, 10) : [];
+        const items = Array.isArray(data.items) ? data.items.slice(0, 5) : [];
         topAudiosState.items = items;
         topAudiosState.loaded = true;
         if (!items.length) {
