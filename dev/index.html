@@ -5469,17 +5469,7 @@
       );
       opacity: 0;
       pointer-events: none;
-      transition:
-        opacity 0.24s ease,
-        width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        padding 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    body.clip-video-mode.video-landscape-fs.is-video-fill .clip-fs-hud {
-      width: 100vw;
-      height: 100lvh;
-      padding: max(env(safe-area-inset-top, 0px), 16px) max(env(safe-area-inset-right, 0px), 24px) max(env(safe-area-inset-bottom, 0px), 16px) max(env(safe-area-inset-left, 0px), 24px);
+      transition: opacity 0.24s ease;
     }
 
     .clip-fs-hud.is-paused {
@@ -5534,8 +5524,8 @@
     }
 
     .clip-fs-pause-logo {
-      max-height: 26px;
-      max-width: 145px;
+      max-height: 44px;
+      max-width: 220px;
       width: auto;
       height: auto;
       object-fit: contain;
@@ -5545,14 +5535,14 @@
 
     .clip-fs-pause-prog-fallback {
       font-family: var(--font-bold);
-      font-size: 12px;
+      font-size: 14px;
       color: var(--clip-accent, #ffd100);
     }
 
     .clip-fs-pause-title {
       font-family: var(--font-bold);
-      font-size: clamp(21px, 3.1vw, 27px);
-      line-height: 1.15;
+      font-size: clamp(14px, 1.9vw, 17px);
+      line-height: 1.22;
       margin-top: 8px;
       color: #ffffff;
       display: -webkit-box;
@@ -5562,14 +5552,7 @@
     }
 
     .clip-fs-pause-desc {
-      font-size: 12.5px;
-      line-height: 1.38;
-      margin-top: 2px;
-      color: rgba(255, 255, 255, 0.76);
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      display: none !important;
     }
 
     .clip-fs-pause-meta {
