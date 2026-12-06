@@ -1918,12 +1918,14 @@
 
     .talls-page.is-back-swiping .talls-back-preview {
       display: block;
-      transform: translate3d(calc((1 - var(--back-swipe-p, 0)) * -28px), 0, 0);
-      opacity: calc(0.68 + 0.32 * var(--back-swipe-p, 0));
+      transform: scale(calc(0.93 + 0.07 * var(--back-swipe-p, 0)));
+      opacity: calc(0.4 + 0.6 * var(--back-swipe-p, 0));
+      filter: blur(calc((1 - var(--back-swipe-p, 0)) * 5.5px));
+      border-radius: calc(22px * (1 - var(--back-swipe-p, 0)));
     }
 
     .talls-page.is-back-swiping.is-back-settling .talls-back-preview {
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, filter 0.26s ease, border-radius 0.26s ease;
     }
 
     .talls-back-preview-content {
@@ -1934,7 +1936,7 @@
 
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
-      box-shadow: -18px 0 42px rgba(0, 0, 0, 0.72);
+      box-shadow: -18px 0 42px rgba(0, 0, 0, calc(0.72 * (1 - var(--back-swipe-p, 0))));
       will-change: transform;
     }
 
@@ -1996,6 +1998,24 @@
     @keyframes logoSwipeRight {
       0% { opacity: 0; transform: translateX(-20px); }
       100% { opacity: 1; transform: translateX(0); }
+    }
+
+    .tab-slide-left {
+      animation: tabSlideLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .tab-slide-right {
+      animation: tabSlideRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes tabSlideLeft {
+      0% { opacity: 0; transform: translate3d(34px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes tabSlideRight {
+      0% { opacity: 0; transform: translate3d(-34px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
     .talls-logo {
@@ -3017,6 +3037,7 @@
       }
 
       .talls-page.is-program-view #programFilterChips,
+      .talls-page.is-program-view #programTabViewport,
       .talls-page.is-program-view #programInfoPanel,
       .talls-page.is-program-view #tallsList,
       .talls-page.is-program-view #tallsStatus,
@@ -3203,10 +3224,64 @@
       margin-bottom: 18px;
     }
 
+    .top-audios-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .top-audios-dots {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .top-audios-dots.is-visible {
+      display: inline-flex;
+    }
+
+    .top-audios-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      border: none;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.24);
+      cursor: pointer;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .top-audios-dot.is-active {
+      width: 16px;
+      background: rgba(255, 255, 255, 0.88);
+    }
+
     .top-audios-track {
+      display: flex;
+      flex-direction: row;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+
+    .top-audios-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .top-audios-page {
+      flex: 0 0 100%;
+      width: 100%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
     }
 
     .top-audio-card {
@@ -4138,6 +4213,57 @@
       display: flex;
     }
 
+    .program-tab-viewport {
+      overflow-x: clip;
+      overflow-y: visible;
+      margin: 0 -18px;
+      padding: 0 18px;
+    }
+
+    .program-tab-track {
+      position: relative;
+      display: flow-root;
+      will-change: transform;
+    }
+
+    .talls-page.is-program-view .program-info-panel {
+      margin-top: 0;
+    }
+
+    .program-tab-pane-prev,
+    .program-tab-pane-next {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .program-tab-pane-prev {
+      transform: translateX(calc(-100% - 22px));
+    }
+
+    .program-tab-pane-next {
+      transform: translateX(calc(100% + 22px));
+    }
+
+    .program-tab-viewport.is-swiping .program-tab-pane-prev,
+    .program-tab-viewport.is-swiping .program-tab-pane-next {
+      display: flex;
+    }
+
+    @keyframes liveTransitionBlur {
+      0% { filter: blur(4px); opacity: 0.88; }
+      100% { filter: blur(0px); opacity: 1; }
+    }
+
+    .player-sheet .app-shell.live-transition-blur {
+      animation: liveTransitionBlur 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     .graella-av-row {
       display: flex;
       align-items: center;
@@ -4417,6 +4543,31 @@
       color: rgba(255, 255, 255, 0.84);
     }
 
+    .graella-reemissio-badge {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: rgba(255, 255, 255, 0.72);
+      font-family: var(--font-medium);
+      font-size: 10px;
+      letter-spacing: 0.02em;
+      line-height: 1.4;
+      vertical-align: middle;
+    }
+
+    .graella-slot.is-live .graella-reemissio-badge {
+      background: rgba(17, 17, 17, 0.14);
+      color: rgba(17, 17, 17, 0.85);
+    }
+
+    .graella-slot.is-live.is-light-text .graella-reemissio-badge {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
     .graella-time {
       width: 48px;
       flex-shrink: 0;
@@ -4667,7 +4818,14 @@
     /* Mode tall a la carta dins del reproductor */
     body:not(.clip-mode) .clip-el { display: none !important; }
     body.clip-mode .live-el { display: none !important; }
-    body.clip-mode .station-slider-pill { opacity: 1; }
+    body.clip-mode .station-slider-pill { opacity: 0 !important; }
+    body.clip-mode .station-btn img {
+      filter: brightness(0) invert(1) !important;
+      opacity: 0.45;
+    }
+    body.clip-mode .station-btn:hover img {
+      opacity: 0.85;
+    }
     body.clip-mode .territorial-row {
       height: 0 !important;
       margin-top: 0 !important;
@@ -6433,7 +6591,13 @@
         </div>
       </div>
       <div class="top-audios-section" id="topAudiosSection" style="display:none;">
-        <h3 class="talls-subhead">Més escoltats</h3>
+        <div class="top-audios-head">
+          <h3 class="talls-subhead">Més escoltats</h3>
+          <div class="top-audios-dots" id="topAudiosDots" aria-hidden="true">
+            <button type="button" class="top-audios-dot is-active" data-page="0" aria-label="Del 1 al 5"></button>
+            <button type="button" class="top-audios-dot" data-page="1" aria-label="Del 6 al 10"></button>
+          </div>
+        </div>
         <div class="top-audios-track" id="topAudiosTrack"></div>
       </div>
       <div class="talls-subhead-row" id="tallsListHeadingRow">
@@ -6455,16 +6619,22 @@
         <button type="button" class="talls-chip" data-filter="upcoming">Properes emissions</button>
         <button type="button" class="talls-chip" data-filter="info">Més info</button>
       </div>
-      <div class="program-info-panel" id="programInfoPanel" style="display:none;"></div>
       <div class="talls-chips" id="tallsChips">
         <button class="talls-chip" data-emissora="PUC_CR">CatRàdio</button>
         <button class="talls-chip" data-emissora="PUC_CI">3CatInfo</button>
         <button class="talls-chip" data-emissora="PUC_ICAT">iCat</button>
         <button class="talls-chip" data-emissora="PUC_CM">CatMúsica</button>
       </div>
-      <div class="talls-list" id="tallsList"></div>
-      <div class="talls-status" id="tallsStatus">Carregant talls…</div>
-      <button class="talls-more" id="tallsMore" style="display:none;">Carrega'n més</button>
+      <div class="program-tab-viewport" id="programTabViewport">
+        <div class="program-tab-track" id="programTabTrack">
+          <div class="program-tab-pane-prev" id="programTabPanePrev" aria-hidden="true"></div>
+          <div class="program-info-panel" id="programInfoPanel" style="display:none;"></div>
+          <div class="talls-list" id="tallsList"></div>
+          <div class="talls-status" id="tallsStatus">Carregant talls…</div>
+          <button class="talls-more" id="tallsMore" style="display:none;">Carrega'n més</button>
+          <div class="program-tab-pane-next" id="programTabPaneNext" aria-hidden="true"></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -9979,6 +10149,7 @@
     const sonsTrack = document.getElementById("sonsTrack");
     const topAudiosSection = document.getElementById("topAudiosSection");
     const topAudiosTrack = document.getElementById("topAudiosTrack");
+    const topAudiosDots = document.getElementById("topAudiosDots");
     const topAudiosState = { items: [], loading: false, loaded: false };
     const tallsSearchBox = document.getElementById("tallsSearchBox");
     const tallsSearchInput = document.getElementById("tallsSearchInput");
@@ -10139,37 +10310,57 @@
       }
     }
 
+    function buildTopAudioCardHtml(it, idx) {
+      const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
+      const accent = STREAMS[st]?.accent || "#ffd100";
+      const thumb = it.miniatura || it.imatge || it.quadrada || "/catradio_player.jpg";
+      const dateStr = it.data ? formatTallDate(it.data, false) : "";
+      const progHtml = it.programa ? `<span class="top-audio-prog">${escapeHtml(it.programa)}</span>` : "";
+      const dateHtml = dateStr ? `${progHtml ? " · " : ""}${escapeHtml(dateStr)}` : "";
+      const subHtml = (progHtml || dateHtml) ? `<div class="top-audio-sub">${progHtml}${dateHtml}</div>` : "";
+      const durHtml = it.durada ? `<span class="top-audio-dur">${formatClipTime(it.durada)}</span>` : "";
+      return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
+        <span class="top-audio-rank">${idx + 1}</span>
+        <div class="top-audio-thumb"><img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />${durHtml}</div>
+        <div class="top-audio-meta">
+          <div class="top-audio-title">${escapeHtml(it.titol)}</div>
+          ${subHtml}
+        </div>
+      </button>`;
+    }
+
+    function syncTopAudiosDots() {
+      if (!topAudiosDots || !topAudiosTrack) return;
+      const w = topAudiosTrack.clientWidth || 1;
+      const pageIdx = Math.round(topAudiosTrack.scrollLeft / w);
+      topAudiosDots.querySelectorAll(".top-audios-dot").forEach((dot) => {
+        dot.classList.toggle("is-active", Number(dot.dataset.page) === pageIdx);
+      });
+    }
+
     async function loadTopAudios() {
       if (topAudiosState.loaded || topAudiosState.loading || !topAudiosTrack || !topAudiosSection) return;
       topAudiosState.loading = true;
       try {
         const resp = await fetch("/api/talls?mode=topAudios");
         const data = await resp.json();
-        const items = Array.isArray(data.items) ? data.items.slice(0, 5) : [];
+        const items = Array.isArray(data.items) ? data.items.slice(0, 10) : [];
         topAudiosState.items = items;
         topAudiosState.loaded = true;
         if (!items.length) {
           topAudiosSection.style.display = "none";
           return;
         }
-        topAudiosTrack.innerHTML = items.map((it, idx) => {
-          const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
-          const accent = STREAMS[st]?.accent || "#ffd100";
-          const thumb = it.miniatura || it.imatge || it.quadrada || "/catradio_player.jpg";
-          const dateStr = it.data ? formatTallDate(it.data, false) : "";
-          const progHtml = it.programa ? `<span class="top-audio-prog">${escapeHtml(it.programa)}</span>` : "";
-          const dateHtml = dateStr ? `${progHtml ? " · " : ""}${escapeHtml(dateStr)}` : "";
-          const subHtml = (progHtml || dateHtml) ? `<div class="top-audio-sub">${progHtml}${dateHtml}</div>` : "";
-          const durHtml = it.durada ? `<span class="top-audio-dur">${formatClipTime(it.durada)}</span>` : "";
-          return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
-            <span class="top-audio-rank">${idx + 1}</span>
-            <div class="top-audio-thumb"><img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />${durHtml}</div>
-            <div class="top-audio-meta">
-              <div class="top-audio-title">${escapeHtml(it.titol)}</div>
-              ${subHtml}
-            </div>
-          </button>`;
-        }).join("");
+        const pages = [];
+        for (let i = 0; i < items.length; i += 5) {
+          const slice = items.slice(i, i + 5);
+          pages.push(`<div class="top-audios-page">${slice.map((it, localIdx) => buildTopAudioCardHtml(it, i + localIdx)).join("")}</div>`);
+        }
+        topAudiosTrack.innerHTML = pages.join("");
+        if (topAudiosDots) {
+          topAudiosDots.classList.toggle("is-visible", pages.length > 1);
+          syncTopAudiosDots();
+        }
         updateSearchChrome();
         markCurrentTall();
       } catch (e) {
@@ -10177,6 +10368,26 @@
       } finally {
         topAudiosState.loading = false;
       }
+    }
+
+    if (topAudiosTrack) {
+      let topAudiosScrollRaf = 0;
+      topAudiosTrack.addEventListener("scroll", () => {
+        if (topAudiosScrollRaf) return;
+        topAudiosScrollRaf = requestAnimationFrame(() => {
+          topAudiosScrollRaf = 0;
+          syncTopAudiosDots();
+        });
+      }, { passive: true });
+    }
+    if (topAudiosDots && topAudiosTrack) {
+      topAudiosDots.addEventListener("click", (e) => {
+        const dot = e.target.closest(".top-audios-dot");
+        if (!dot) return;
+        const page = Number(dot.dataset.page) || 0;
+        const step = (topAudiosTrack.clientWidth || 0) + 12;
+        topAudiosTrack.scrollTo({ left: page * step, behavior: "smooth" });
+      });
     }
 
     if (topAudiosTrack) {
@@ -10277,7 +10488,8 @@
 
     function buildProgramCardsHtml(programs, selectedId = null) {
       return programs.map((p, idx) => {
-        const st = EMISSORA_INFO[p.emissora]?.station || "catradio";
+        const em = getProgramEmissoraOverride(p.id, p.titol) || p.emissora;
+        const st = EMISSORA_INFO[em]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
         const isSel = selectedId && selectedId === String(p.id);
         const isFav = isProgramFavorite(p.id);
@@ -10296,6 +10508,19 @@
       PUC_ICAT: new Set(["861", "543", "1797", "1677", "1818"]),
       PUC_CM: new Set(["1683"])
     };
+
+    const PROGRAM_EMISSORA_OVERRIDES = {
+      "2165": "PUC_CI" // El radar -> 3CatInfo (taronja)
+    };
+    function getProgramEmissoraOverride(id, title = "") {
+      if (id !== undefined && id !== null && PROGRAM_EMISSORA_OVERRIDES[String(id)]) {
+        return PROGRAM_EMISSORA_OVERRIDES[String(id)];
+      }
+      if (String(title || "").trim().toLowerCase() === "el radar") {
+        return "PUC_CI";
+      }
+      return null;
+    }
 
     const FAV_PROGRAMS_KEY = "catradio_fav_programs_v1";
     let favProgramsList = (() => {
@@ -10797,15 +11022,17 @@
       });
     }
 
-    function renderTallsItems(items, append, listSource = tallsState.items) {
+    function buildTallsItemsHtml(items, append = false, listSource = tallsState.items, filterOverride = null) {
       const hideProgramLabel = !!searchState.selectedProgram;
+      const activeFilter = filterOverride || searchState.programFilter;
       const showInlineDownload = !!searchState.selectedProgram
-        && (searchState.programFilter === "sencers" || searchState.programFilter === "videos")
+        && (activeFilter === "sencers" || activeFilter === "videos")
         && ("caches" in window);
       const forceStationHomeAccent = !searchState.open && homeStation !== "PUC_CR";
-      const html = items.map((it, i) => {
+      return items.map((it, i) => {
         const idx = append ? listSource.length - items.length + i : i;
-        const em = forceStationHomeAccent ? homeStation : (it.emissora || tallsState.emissora || "PUC_CR");
+        const progOverrideEm = getProgramEmissoraOverride(it.programaId || searchState.selectedProgram?.id, it.programa || searchState.selectedProgram?.titol);
+        const em = progOverrideEm || (forceStationHomeAccent ? homeStation : (it.emissora || tallsState.emissora || "PUC_CR"));
         const st = EMISSORA_INFO[em]?.station || "catradio";
         const accent = forceStationHomeAccent
           ? (HOME_STATION_THEMES[homeStation]?.itemAccent || STREAMS[st]?.accent || "#ffd100")
@@ -10836,6 +11063,10 @@
           <button type="button" class="tall-dl-btn${stateCls}${lightCls}" data-dl-idx="${idx}" data-dl-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="Descarrega">${getListDownloadBtnHtml(idKey)}</button>
         </div>`;
       }).join("");
+    }
+
+    function renderTallsItems(items, append, listSource = tallsState.items) {
+      const html = buildTallsItemsHtml(items, append, listSource);
       if (append) tallsList.insertAdjacentHTML("beforeend", html);
       else tallsList.innerHTML = html;
       markCurrentTall();
@@ -11021,8 +11252,8 @@
         : (searchState.programVideoBeforeMoments
           ? { sencers: 0, videos: 1, moments: 2, upcoming: 3, info: 4 }
           : { sencers: 0, moments: 1, videos: 2, upcoming: 3, info: 4 });
-      const infoCacheKey = `${prog.id}:${prog.slug || ""}`;
-      const cachedInfo = programInfoCache.get(infoCacheKey);
+      const infoCacheKey = String(prog.id);
+      const cachedInfo = programInfoCache.get(infoCacheKey) || programInfoCache.get(`${prog.id}:${prog.slug || ""}`);
       const hasUpcoming = cachedInfo ? (Array.isArray(cachedInfo.upcoming) && cachedInfo.upcoming.length > 0) : true;
       programFilterChips.querySelectorAll(".talls-chip").forEach((chip) => {
         const f = chip.dataset.filter;
@@ -11037,14 +11268,15 @@
 
     async function prefetchProgramInfoForChips(program) {
       if (!program?.id) return;
-      const cacheKey = `${program.id}:${program.slug || ""}`;
+      const cacheKey = String(program.id);
       if (programInfoCache.has(cacheKey)) {
         updateProgramFilterChips();
         return;
       }
       try {
+        const slug = program.nombonic || program.slug || searchState.programHero?.nombonic || "";
         const params = new URLSearchParams({ mode: "programInfo", id: String(program.id) });
-        if (program.slug) params.set("slug", String(program.slug));
+        if (slug) params.set("slug", String(slug));
         const r = await fetch(`/api/talls?${params.toString()}`);
         const info = await r.json();
         if (info && !info.error) {
@@ -11063,44 +11295,14 @@
       CATMUSICA: { name: "Catalunya Música", logo: "/logos/catmus.svg", bg: "#74A337", filter: "brightness(0) invert(1)" }
     };
 
-    async function loadProgramInfoTab(program, tab) {
-      if (!program?.id || !programInfoPanel) return;
-      const token = ++searchState.token;
-      searchState.programFilter = tab;
-      updateProgramFilterChips();
-      tallsList.innerHTML = "";
-      tallsMore.style.display = "none";
-      tallsStatus.style.display = "none";
-      programInfoPanel.style.display = "flex";
-
+    function buildProgramInfoHtml(program, tab, info) {
       const station = EMISSORA_INFO[program.emissora]?.station || "catradio";
-      const accent = STREAMS[station]?.accent || "#ffd100";
-      programInfoPanel.style.setProperty("--upcoming-accent", accent);
-
-      const cacheKey = String(program.id);
-      let info = programInfoCache.get(cacheKey);
-      if (!info) {
-        programInfoPanel.innerHTML = `<div class="talls-status" style="display:block;">Carregant informació…</div>`;
-        try {
-          const slug = program.nombonic || searchState.programHero?.nombonic || "";
-          const params = new URLSearchParams({ mode: "programInfo", id: String(program.id) });
-          if (slug) params.set("slug", slug);
-          const resp = await fetch(`/api/talls?${params.toString()}`);
-          info = await resp.json();
-          if (info && !info.error) programInfoCache.set(cacheKey, info);
-        } catch (e) {
-          info = null;
-        }
-      }
-      if (token !== searchState.token || searchState.programFilter !== tab) return;
-
       if (tab === "upcoming") {
         const list = Array.isArray(info?.upcoming) ? info.upcoming : [];
         if (!list.length) {
-          programInfoPanel.innerHTML = `<div class="talls-status" style="display:block;">No hi ha properes emissions programades</div>`;
-          return;
+          return `<div class="talls-status" style="display:block;">No hi ha properes emissions programades</div>`;
         }
-        programInfoPanel.innerHTML = list.map((u) => {
+        return list.map((u) => {
           const dStart = new Date(u.start);
           const dEnd = u.end ? new Date(u.end) : null;
           const dayLabel = isNaN(dStart.getTime())
@@ -11125,15 +11327,10 @@
             <div class="program-upcoming-time">${escapeHtml(timeText)}</div>
           </div>`;
         }).join("");
-        animateViewEnter(programInfoPanel);
-        return;
       }
-
-      // tab === "info"
       const hasBody = !!(info?.cosHtml || info?.entradeta || info?.presentador || info?.infoDistribucio);
       if (!hasBody) {
-        programInfoPanel.innerHTML = `<div class="talls-status" style="display:block;">No hi ha informació addicional disponible</div>`;
-        return;
+        return `<div class="talls-status" style="display:block;">No hi ha informació addicional disponible</div>`;
       }
       const metaParts = [];
       if (info.presentador) metaParts.push(`<div><strong>Presentació:</strong> ${escapeHtml(info.presentador)}</div>`);
@@ -11142,8 +11339,42 @@
       const bodyHtml = info.cosHtml
         ? `<div class="program-info-body">${info.cosHtml}</div>`
         : `<div class="program-info-body"><p>${escapeHtml(info.entradeta || "")}</p></div>`;
-      programInfoPanel.innerHTML = `<div class="program-info-card">${metaHtml}${bodyHtml}</div>`;
-      animateViewEnter(programInfoPanel);
+      return `<div class="program-info-card">${metaHtml}${bodyHtml}</div>`;
+    }
+
+    async function loadProgramInfoTab(program, tab, skipEnterAnim = false) {
+      if (!program?.id || !programInfoPanel) return;
+      const token = ++searchState.token;
+      searchState.programFilter = tab;
+      updateProgramFilterChips();
+      tallsList.innerHTML = "";
+      tallsMore.style.display = "none";
+      tallsStatus.style.display = "none";
+      programInfoPanel.style.display = "flex";
+
+      const station = EMISSORA_INFO[program.emissora]?.station || "catradio";
+      const accent = STREAMS[station]?.accent || "#ffd100";
+      programInfoPanel.style.setProperty("--upcoming-accent", accent);
+
+      const cacheKey = String(program.id);
+      let info = programInfoCache.get(cacheKey) || programInfoCache.get(`${program.id}:${program.slug || ""}`);
+      if (!info) {
+        programInfoPanel.innerHTML = `<div class="talls-status" style="display:block;">Carregant informació…</div>`;
+        try {
+          const slug = program.nombonic || program.slug || searchState.programHero?.nombonic || "";
+          const params = new URLSearchParams({ mode: "programInfo", id: String(program.id) });
+          if (slug) params.set("slug", slug);
+          const resp = await fetch(`/api/talls?${params.toString()}`);
+          info = await resp.json();
+          if (info && !info.error) programInfoCache.set(cacheKey, info);
+        } catch (e) {
+          info = null;
+        }
+      }
+      if (token !== searchState.token || searchState.programFilter !== tab) return;
+
+      programInfoPanel.innerHTML = buildProgramInfoHtml(program, tab, info);
+      if (!skipEnterAnim) animateViewEnter(programInfoPanel);
     }
 
     const BOTTOM_NAV_TABS = ["home", "live", "all-programs", "graella", "downloads"];
@@ -12349,7 +12580,7 @@
             <img class="graella-art" src="${escapeHtml(artUrl)}" alt="" loading="lazy" decoding="async" />
             <div class="graella-info">
               ${isLive ? `<div class="graella-live-pill"><span class="graella-live-dot"></span><span>En directe</span></div>` : ""}
-              <div class="graella-title">${escapeHtml(slotTitle)}</div>
+              <div class="graella-title">${escapeHtml(slotTitle)}${slot.reemissio ? `<span class="graella-reemissio-badge">Reemissió</span>` : ""}</div>
               ${hostText ? `<div class="graella-host">${escapeHtml(hostText)}</div>` : ""}
             </div>
           </button>
@@ -13056,7 +13287,7 @@
       const inner = tallsPage.querySelector(".talls-inner");
       if (!inner) return;
       savedBackScrollTop = tallsPage.scrollTop || 0;
-      const origScrollers = inner.querySelectorAll(".home-programs-track, .sons-track, .talls-chips");
+      const origScrollers = inner.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
       savedBackHorizontalScrolls = Array.from(origScrollers, (el) => el.scrollLeft || 0);
       const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
       const clone = inner.cloneNode(true);
@@ -13083,9 +13314,21 @@
 
     function syncBackPreviewHorizontalScrolls() {
       if (!tallsBackPreview || !savedBackHorizontalScrolls.length) return;
-      const cloneScrollers = tallsBackPreview.querySelectorAll(".home-programs-track, .sons-track, .talls-chips");
+      void tallsBackPreview.offsetWidth;
+      const cloneScrollers = tallsBackPreview.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
       cloneScrollers.forEach((el, idx) => {
         const sl = savedBackHorizontalScrolls[idx] || 0;
+        if (sl > 0) el.scrollLeft = sl;
+      });
+    }
+
+    function restoreRealHorizontalScrolls(scrolls) {
+      if (!tallsPage || !scrolls || !scrolls.length) return;
+      const inner = tallsPage.querySelector(".talls-inner");
+      if (!inner) return;
+      const realScrollers = inner.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
+      realScrollers.forEach((el, idx) => {
+        const sl = scrolls[idx] || 0;
         if (sl > 0) el.scrollLeft = sl;
       });
     }
@@ -13109,6 +13352,7 @@
 
     function goBackFromProgramView(fromSwipe = false, keepPreviewUntilNextFrame = false) {
       const restoreScroll = savedBackScrollTop || 0;
+      const scrollsToRestore = savedBackHorizontalScrolls.slice();
       const prevMode = searchState.prevBrowseMode;
       if (!keepPreviewUntilNextFrame) clearBackPreviewSnapshot();
       if (prevMode === "graella") {
@@ -13118,10 +13362,16 @@
         searchState.selectedProgram = null;
         searchState.programs = [];
         updateSearchChrome();
-        renderGraella(false).then(() => restoreTallsScrollPosition(restoreScroll));
+        renderGraella(false).then(() => {
+          restoreTallsScrollPosition(restoreScroll);
+          restoreRealHorizontalScrolls(scrollsToRestore);
+        });
       } else if (searchState.open) {
         if (searchState.query && searchState.query.length >= 2) {
-          Promise.resolve(loadSearch(searchState.query, true)).then(() => restoreTallsScrollPosition(restoreScroll));
+          Promise.resolve(loadSearch(searchState.query, true)).then(() => {
+            restoreTallsScrollPosition(restoreScroll);
+            restoreRealHorizontalScrolls(scrollsToRestore);
+          });
         } else {
           resetSearchQueryOnly(false);
         }
@@ -13131,13 +13381,250 @@
         returnToTallsHome(true);
       }
       restoreTallsScrollPosition(restoreScroll);
+      restoreRealHorizontalScrolls(scrollsToRestore);
+      requestAnimationFrame(() => restoreRealHorizontalScrolls(scrollsToRestore));
+    }
+
+    const programTabViewport = document.getElementById("programTabViewport");
+    const programTabTrack = document.getElementById("programTabTrack");
+    const programTabPanePrev = document.getElementById("programTabPanePrev");
+    const programTabPaneNext = document.getElementById("programTabPaneNext");
+    const programTabHtmlCache = new Map();
+    let programTabAnimTimer = null;
+
+    function getVisibleProgramTabFilters() {
+      if (!programFilterChips) return [];
+      return Array.from(programFilterChips.querySelectorAll(".talls-chip"))
+        .filter((chip) => chip.style.display !== "none")
+        .sort((a, b) => (Number(a.style.order || 0) - Number(b.style.order || 0)))
+        .map((chip) => chip.dataset.filter)
+        .filter(Boolean);
+    }
+
+    function saveCurrentProgramTabCache() {
+      const prog = searchState.selectedProgram;
+      const cur = searchState.programFilter;
+      if (!prog?.id || !cur) return;
+      const key = `${prog.id}:${cur}`;
+      if (cur === "upcoming" || cur === "info") {
+        if (programInfoPanel && programInfoPanel.innerHTML.trim()) {
+          const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
+          const accent = STREAMS[station]?.accent || "#ffd100";
+          programTabHtmlCache.set(key, `<div class="program-info-panel" style="display:flex;--upcoming-accent:${accent};">${programInfoPanel.innerHTML}</div>`);
+        }
+      } else if (tallsList && tallsList.innerHTML.trim()) {
+        programTabHtmlCache.set(key, `<div class="talls-list">${tallsList.innerHTML}</div>`);
+      }
+    }
+
+    function getProgramTabLabel(filter) {
+      const chip = programFilterChips?.querySelector(`.talls-chip[data-filter="${filter}"]`);
+      return chip ? chip.textContent.trim() : "contingut";
+    }
+
+    function renderProgramTabPreviewHtml(prog, filter) {
+      if (!prog?.id || !filter) return "";
+      const key = `${prog.id}:${filter}`;
+      if (programTabHtmlCache.has(key)) return programTabHtmlCache.get(key);
+      if (filter === "upcoming" || filter === "info") {
+        const info = programInfoCache.get(String(prog.id)) || programInfoCache.get(`${prog.id}:${prog.slug || ""}`);
+        if (info) {
+          const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
+          const accent = STREAMS[station]?.accent || "#ffd100";
+          const html = `<div class="program-info-panel" style="display:flex;--upcoming-accent:${accent};">${buildProgramInfoHtml(prog, filter, info)}</div>`;
+          programTabHtmlCache.set(key, html);
+          return html;
+        }
+      } else {
+        const cached = programDataCache.get(key);
+        const items = Array.isArray(cached?.data?.items) ? cached.data.items : null;
+        if (items) {
+          const html = items.length
+            ? `<div class="talls-list">${buildTallsItemsHtml(items, false, items, filter)}</div>`
+            : `<div class="talls-status" style="display:block;">${filter === "videos" ? "No hi ha vídeos disponibles" : (filter === "sencers" ? "No hi ha programes sencers disponibles" : "No hi ha millors moments disponibles")}</div>`;
+          programTabHtmlCache.set(key, html);
+          return html;
+        }
+      }
+      return `<div class="talls-status" style="display:block;">Carregant ${escapeHtml(getProgramTabLabel(filter))}…</div>`;
+    }
+
+    let programTabsPrefetchTimer = null;
+    function scheduleProgramTabsPrefetch(program) {
+      if (!program?.id) return;
+      if (programTabsPrefetchTimer) {
+        clearTimeout(programTabsPrefetchTimer);
+        programTabsPrefetchTimer = null;
+      }
+      const progId = String(program.id);
+      const runPrefetch = async () => {
+        if (!searchState.selectedProgram || String(searchState.selectedProgram.id) !== progId) return;
+        const tabs = getVisibleProgramTabFilters().filter((f) => f !== searchState.programFilter && f !== "info" && f !== "upcoming");
+        for (const f of tabs) {
+          if (!searchState.selectedProgram || String(searchState.selectedProgram.id) !== progId) return;
+          const k = `${progId}:${f}`;
+          const existing = programDataCache.get(k);
+          if (existing && (Date.now() - existing.ts) < PROGRAM_CACHE_TTL_MS) continue;
+          if (!programPrefetchInFlight.has(k)) {
+            const p = fetch(buildProgramApiUrl(program, f, 1, true))
+              .then((r) => r.json())
+              .then((data) => {
+                if (data && !data.error) {
+                  programDataCache.set(k, { ts: Date.now(), data });
+                }
+                return data;
+              })
+              .catch(() => null)
+              .finally(() => programPrefetchInFlight.delete(k));
+            programPrefetchInFlight.set(k, p);
+          }
+          await programPrefetchInFlight.get(k);
+          await new Promise((res) => setTimeout(res, 110));
+        }
+      };
+      programTabsPrefetchTimer = setTimeout(() => {
+        programTabsPrefetchTimer = null;
+        if (typeof requestIdleCallback === "function") {
+          requestIdleCallback(() => runPrefetch(), { timeout: 700 });
+        } else {
+          runPrefetch();
+        }
+      }, 220);
+    }
+
+    function getProgramTabScrollOffset() {
+      if (!programTabTrack || !tallsPage) return 0;
+      const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
+      const rect = programTabTrack.getBoundingClientRect();
+      return Math.max(0, Math.round(headerH - rect.top));
+    }
+
+    function commitProgramTabSwitch(nextFilter, skipEnterAnim = false, scrollDeltaY = 0) {
+      if (!nextFilter || !searchState.selectedProgram) return;
+      if (scrollDeltaY > 0 && tallsPage) {
+        tallsPage.scrollTop = Math.max(0, tallsPage.scrollTop - scrollDeltaY);
+      }
+      if (nextFilter === "upcoming" || nextFilter === "info") {
+        loadProgramInfoTab(searchState.selectedProgram, nextFilter, skipEnterAnim);
+      } else {
+        if (programInfoPanel) programInfoPanel.style.display = "none";
+        loadProgramClips(searchState.selectedProgram, true, nextFilter, skipEnterAnim);
+      }
+      const activeChip = programFilterChips?.querySelector(`.talls-chip[data-filter="${nextFilter}"]`);
+      if (activeChip && programFilterChips) {
+        try {
+          const targetLeft = activeChip.offsetLeft - (programFilterChips.clientWidth - activeChip.offsetWidth) / 2;
+          programFilterChips.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+        } catch (e) {}
+      }
+    }
+
+    function switchProgramTab(nextFilter, slideDir = 0) {
+      if (!nextFilter || !searchState.selectedProgram || nextFilter === searchState.programFilter) return;
+      saveCurrentProgramTabCache();
+      if (slideDir !== 0 && programTabViewport && programTabTrack && (programTabPanePrev || programTabPaneNext)) {
+        if (programTabAnimTimer) {
+          clearTimeout(programTabAnimTimer);
+          programTabAnimTimer = null;
+        }
+        const offsetTop = getProgramTabScrollOffset();
+        const targetPane = slideDir > 0 ? programTabPaneNext : programTabPanePrev;
+        const otherPane = slideDir > 0 ? programTabPanePrev : programTabPaneNext;
+        if (targetPane) {
+          targetPane.style.top = offsetTop > 0 ? `${offsetTop}px` : "";
+          targetPane.innerHTML = renderProgramTabPreviewHtml(searchState.selectedProgram, nextFilter);
+        }
+        if (otherPane) {
+          otherPane.style.top = "";
+          otherPane.innerHTML = "";
+        }
+        const trackW = programTabTrack.clientWidth || (window.innerWidth - 36);
+        programTabViewport.classList.add("is-swiping");
+        const maxPaneH = Math.max(
+          programTabTrack.offsetHeight || 0,
+          programTabPanePrev ? programTabPanePrev.scrollHeight : 0,
+          programTabPaneNext ? programTabPaneNext.scrollHeight : 0
+        );
+        if (maxPaneH > 0) programTabTrack.style.minHeight = `${maxPaneH}px`;
+        programTabTrack.style.transition = "none";
+        programTabTrack.style.transform = "translate3d(0, 0, 0)";
+        void programTabTrack.offsetWidth;
+        programTabTrack.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+        const targetX = slideDir > 0 ? -(trackW + 22) : (trackW + 22);
+        programTabTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+        programTabAnimTimer = setTimeout(() => {
+          programTabAnimTimer = null;
+          programTabViewport.classList.remove("is-swiping");
+          programTabTrack.style.transition = "none";
+          programTabTrack.style.transform = "";
+          programTabTrack.style.minHeight = "";
+          if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+          if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+          commitProgramTabSwitch(nextFilter, true, offsetTop);
+        }, 240);
+      } else {
+        commitProgramTabSwitch(nextFilter);
+      }
+    }
+
+    function animateBackFromProgramView() {
+      if (!searchState.selectedProgram || !tallsPage) {
+        goBackFromProgramView(false);
+        return;
+      }
+      if (tallsPage.classList.contains("is-back-swiping") || tallsPage.classList.contains("is-back-settling")) return;
+      const tallsInnerEl = tallsPage.querySelector(".talls-inner");
+      tallsPage.classList.add("is-back-swiping");
+      tallsPage.style.setProperty("--back-swipe-p", "0");
+      syncBackPreviewHorizontalScrolls();
+      if (tallsHeader) {
+        tallsHeader.style.transition = "none";
+        tallsHeader.style.transform = "translate3d(0, 0, 0)";
+      }
+      if (tallsInnerEl) {
+        tallsInnerEl.style.transition = "none";
+        tallsInnerEl.style.transform = "translate3d(0, 0, 0)";
+      }
+      requestAnimationFrame(() => {
+        tallsPage.classList.add("is-back-settling");
+        tallsPage.style.setProperty("--back-swipe-p", "1");
+        if (tallsHeader) {
+          tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+          tallsHeader.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
+        }
+        if (tallsInnerEl) {
+          tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+          tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
+        }
+        setTimeout(() => {
+          if (tallsHeader) {
+            tallsHeader.style.transition = "none";
+            tallsHeader.style.transform = "";
+            tallsHeader.style.opacity = "";
+          }
+          if (tallsInnerEl) {
+            tallsInnerEl.style.transition = "none";
+            tallsInnerEl.style.transform = "";
+            tallsInnerEl.style.opacity = "";
+            tallsInnerEl.style.filter = "";
+          }
+          if (searchState.selectedProgram) goBackFromProgramView(true, true);
+          requestAnimationFrame(() => {
+            tallsPage.classList.remove("is-back-swiping", "is-back-settling");
+            tallsPage.style.removeProperty("--back-swipe-p");
+            if (tallsHeader) tallsHeader.style.transition = "";
+            if (tallsInnerEl) tallsInnerEl.style.transition = "";
+            clearBackPreviewSnapshot();
+          });
+        }, 265);
+      });
     }
 
     if (programHeaderBack) {
-      programHeaderBack.addEventListener("click", () => goBackFromProgramView(false));
+      programHeaderBack.addEventListener("click", () => animateBackFromProgramView());
     }
 
-    // Gest de lliscament lateral des de l'esquerra (estil iOS) per anar enrere dins d'un programa
+    // Gest de lliscament lateral dins d'un programa: canviar de pestanya (estil graella) o tornar enrere (estil iOS amb desenfoc i enfosquiment)
     if (tallsPage) {
       const tallsInnerEl = tallsPage.querySelector(".talls-inner");
       let backSwipe = null;
@@ -13149,9 +13636,10 @@
           startX: t.clientX,
           startY: t.clientY,
           dx: 0,
-          active: false,
+          mode: null, // "back" | "tab"
           cancelled: false,
-          startT: performance.now()
+          startT: performance.now(),
+          width: (programTabTrack && programTabTrack.clientWidth) || (window.innerWidth - 36)
         };
       }, { passive: true });
 
@@ -13160,29 +13648,77 @@
         const t = e.touches[0];
         const dx = t.clientX - backSwipe.startX;
         const dy = t.clientY - backSwipe.startY;
-        if (!backSwipe.active) {
+        if (!backSwipe.mode) {
           if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
             backSwipe.cancelled = true;
             return;
           }
-          if (dx > 16 && dx > Math.abs(dy) * 1.35) {
-            backSwipe.active = true;
-            tallsPage.classList.add("is-back-swiping");
-            syncBackPreviewHorizontalScrolls();
-            if (tallsInnerEl) tallsInnerEl.style.transition = "none";
-            if (tallsHeader) tallsHeader.style.transition = "none";
+          if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+            const tabs = getVisibleProgramTabFilters();
+            const curIdx = tabs.indexOf(searchState.programFilter);
+            const fromLeftEdge = backSwipe.startX <= 36;
+            const wantsBack = dx > 0 && (fromLeftEdge || curIdx <= 0 || tabs.length <= 1);
+            if (wantsBack) {
+              backSwipe.mode = "back";
+              tallsPage.classList.add("is-back-swiping");
+              syncBackPreviewHorizontalScrolls();
+              requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
+              if (tallsInnerEl) tallsInnerEl.style.transition = "none";
+              if (tallsHeader) tallsHeader.style.transition = "none";
+            } else if (programTabViewport && programTabTrack && ((dx < 0 && curIdx >= 0 && curIdx < tabs.length - 1) || (dx > 0 && curIdx > 0))) {
+              backSwipe.mode = "tab";
+              backSwipe.tabOffsetTop = getProgramTabScrollOffset();
+              const topCss = backSwipe.tabOffsetTop > 0 ? `${backSwipe.tabOffsetTop}px` : "";
+              saveCurrentProgramTabCache();
+              if (programTabPanePrev) {
+                programTabPanePrev.style.top = topCss;
+                programTabPanePrev.innerHTML = curIdx > 0
+                  ? renderProgramTabPreviewHtml(searchState.selectedProgram, tabs[curIdx - 1])
+                  : "";
+              }
+              if (programTabPaneNext) {
+                programTabPaneNext.style.top = topCss;
+                programTabPaneNext.innerHTML = (curIdx >= 0 && curIdx < tabs.length - 1)
+                  ? renderProgramTabPreviewHtml(searchState.selectedProgram, tabs[curIdx + 1])
+                  : "";
+              }
+              programTabViewport.classList.add("is-swiping");
+              const maxPaneH = Math.max(
+                programTabTrack.offsetHeight || 0,
+                programTabPanePrev ? programTabPanePrev.scrollHeight : 0,
+                programTabPaneNext ? programTabPaneNext.scrollHeight : 0
+              );
+              if (maxPaneH > 0) programTabTrack.style.minHeight = `${maxPaneH}px`;
+              programTabTrack.style.transition = "none";
+            } else {
+              backSwipe.cancelled = true;
+              return;
+            }
           } else {
             return;
           }
         }
-        backSwipe.dx = Math.max(0, dx);
-        const progress = Math.min(1, backSwipe.dx / Math.max(240, window.innerWidth));
-        tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
-        if (tallsHeader) {
-          tallsHeader.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
-        }
-        if (tallsInnerEl) {
-          tallsInnerEl.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
+        if (backSwipe.mode === "back") {
+          backSwipe.dx = Math.max(0, dx);
+          const progress = Math.min(1, backSwipe.dx / Math.max(240, window.innerWidth));
+          tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
+          if (tallsHeader) {
+            tallsHeader.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
+          }
+          if (tallsInnerEl) {
+            tallsInnerEl.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
+          }
+        } else if (backSwipe.mode === "tab") {
+          const tabs = getVisibleProgramTabFilters();
+          const curIdx = tabs.indexOf(searchState.programFilter);
+          let damped = dx;
+          if ((dx > 0 && curIdx <= 0) || (dx < 0 && curIdx >= tabs.length - 1)) {
+            damped = dx * 0.25;
+          }
+          backSwipe.dx = damped;
+          if (programTabTrack) {
+            programTabTrack.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+          }
         }
       }, { passive: true });
 
@@ -13190,20 +13726,56 @@
         if (!backSwipe) return;
         const s = backSwipe;
         backSwipe = null;
-        if (!s.active) return;
+        if (!s.mode) return;
         const dt = Math.max(1, performance.now() - s.startT);
-        const velocity = s.dx / dt;
+        const velocity = Math.abs(s.dx) / dt;
+        if (s.mode === "tab") {
+          const tabs = getVisibleProgramTabFilters();
+          const curIdx = tabs.indexOf(searchState.programFilter);
+          let dir = 0;
+          if ((s.dx < -60 || (s.dx < -28 && velocity > 0.4)) && curIdx >= 0 && curIdx < tabs.length - 1) dir = 1;
+          else if ((s.dx > 60 || (s.dx > 28 && velocity > 0.4)) && curIdx > 0) dir = -1;
+
+          if (programTabTrack) {
+            programTabTrack.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+          }
+          if (dir !== 0 && programTabViewport && programTabTrack) {
+            const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
+            programTabTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+            const nextFilter = tabs[curIdx + dir];
+            setTimeout(() => {
+              programTabViewport.classList.remove("is-swiping");
+              programTabTrack.style.transition = "none";
+              programTabTrack.style.transform = "";
+              programTabTrack.style.minHeight = "";
+              if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+              if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+              commitProgramTabSwitch(nextFilter, true, s.tabOffsetTop || 0);
+            }, 240);
+          } else if (programTabTrack && programTabViewport) {
+            programTabTrack.style.transform = "translate3d(0, 0, 0)";
+            setTimeout(() => {
+              programTabViewport.classList.remove("is-swiping");
+              programTabTrack.style.transition = "";
+              programTabTrack.style.transform = "";
+              programTabTrack.style.minHeight = "";
+              if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+              if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+            }, 240);
+          }
+          return;
+        }
         const shouldGoBack = s.dx > 84 || (velocity > 0.45 && s.dx > 38);
         if (shouldGoBack && searchState.selectedProgram) {
           tallsPage.classList.add("is-back-settling");
           tallsPage.style.setProperty("--back-swipe-p", "1");
           if (tallsHeader) {
-            tallsHeader.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
-            tallsHeader.style.transform = "translate3d(100%, 0, 0)";
+            tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsHeader.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
           }
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
-            tallsInnerEl.style.transform = "translate3d(100%, 0, 0)";
+            tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
           }
           setTimeout(() => {
             if (tallsHeader) {
@@ -13225,15 +13797,15 @@
               if (tallsInnerEl) tallsInnerEl.style.transition = "";
               clearBackPreviewSnapshot();
             });
-          }, 245);
+          }, 265);
         } else {
           tallsPage.classList.add("is-back-settling");
           if (tallsHeader) {
-            tallsHeader.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
             tallsHeader.style.transform = "";
           }
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
             tallsInnerEl.style.transform = "";
           }
           tallsPage.style.setProperty("--back-swipe-p", "0");
@@ -13622,7 +14194,7 @@
       });
     }
 
-    async function loadProgramClips(program, reset = true, filterOverride = null) {
+    async function loadProgramClips(program, reset = true, filterOverride = null, skipEnterAnim = false) {
       if (!program?.id) return;
       if (clipMode) saveClipProgress(true);
       if (!reset && (searchState.loading || searchState.pagina >= searchState.totalPagines)) return;
@@ -13633,7 +14205,8 @@
         if (!searchState.selectedProgram) {
           captureBackPreviewSnapshot();
         }
-        searchState.selectedProgram = program;
+        const overrideEm = getProgramEmissoraOverride(program.id, program.titol);
+        searchState.selectedProgram = overrideEm ? Object.assign({}, program, { emissora: overrideEm }) : program;
         if (filterOverride) {
           searchState.programFilter = filterOverride;
         } else if (switchingProgram) {
@@ -13670,7 +14243,11 @@
         if (!searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
         if (searchState.browseMode === "graella" || searchState.browseMode === "live" || searchState.browseMode === "downloads") return;
         const items = Array.isArray(data?.items) ? data.items : [];
-        if (data?.emissora && searchState.selectedProgram) {
+        const overrideEm = getProgramEmissoraOverride(program.id, program.titol);
+        if (overrideEm && searchState.selectedProgram) {
+          searchState.selectedProgram.emissora = overrideEm;
+          updateProgramFilterChips();
+        } else if (data?.emissora && searchState.selectedProgram) {
           searchState.selectedProgram.emissora = data.emissora;
           updateProgramFilterChips();
         }
@@ -13708,7 +14285,7 @@
           searchState.items = searchState.items.concat(items);
           renderTallsItems(items, !reset, searchState.items);
         }
-        if (reset && !replaceAll) animateViewEnter(tallsList);
+        if (reset && !replaceAll && !skipEnterAnim) animateViewEnter(tallsList);
         tallsStatus.style.display = searchState.items.length ? "none" : "block";
         tallsStatus.textContent = searchState.items.length
           ? ""
@@ -13720,6 +14297,7 @@
       if (reset && nextPage === 1) {
         fetchProgramHeroAsync(program);
         prefetchProgramInfoForChips(program);
+        scheduleProgramTabsPrefetch(program);
       }
 
       // Stale-while-revalidate: si tenim dades guardades, pintem al 0ms!
@@ -13790,12 +14368,11 @@
         if (!chip || !searchState.selectedProgram) return;
         const nextFilter = chip.dataset.filter;
         if (!nextFilter || nextFilter === searchState.programFilter) return;
-        if (nextFilter === "upcoming" || nextFilter === "info") {
-          loadProgramInfoTab(searchState.selectedProgram, nextFilter);
-        } else {
-          if (programInfoPanel) programInfoPanel.style.display = "none";
-          loadProgramClips(searchState.selectedProgram, true, nextFilter);
-        }
+        const tabs = getVisibleProgramTabFilters();
+        const prevIdx = tabs.indexOf(searchState.programFilter);
+        const nextIdx = tabs.indexOf(nextFilter);
+        const slideDir = (prevIdx >= 0 && nextIdx >= 0) ? (nextIdx > prevIdx ? 1 : -1) : 0;
+        switchProgramTab(nextFilter, slideDir);
       });
     }
 
@@ -14156,36 +14733,188 @@
       tallsSearchClear.addEventListener("click", () => resetSearchQueryOnly(true));
     }
 
+    const tallsStationCache = new Map();
+    const tallsPrefetchInFlight = new Map();
+    const TALLS_CACHE_TTL_MS = 3 * 60 * 1000;
+    let tallsStationsPrefetchTimer = null;
+
+    function prefetchTallsStation(em) {
+      if (!em || !EMISSORA_INFO[em]) return Promise.resolve(null);
+      const existing = tallsStationCache.get(em);
+      if (existing && Array.isArray(existing.items) && (Date.now() - existing.ts) < TALLS_CACHE_TTL_MS) {
+        return Promise.resolve(existing);
+      }
+      if (tallsPrefetchInFlight.has(em)) return tallsPrefetchInFlight.get(em);
+      const p = fetch(`/api/talls?emissora=${encodeURIComponent(em)}&pagina=1`)
+        .then((resp) => resp.json())
+        .then((data) => {
+          const items = Array.isArray(data?.items) ? data.items : [];
+          const entry = { ts: Date.now(), items, pagina: 1, totalPagines: data?.totalPagines || 1 };
+          tallsStationCache.set(em, entry);
+          return entry;
+        })
+        .catch(() => null)
+        .finally(() => tallsPrefetchInFlight.delete(em));
+      tallsPrefetchInFlight.set(em, p);
+      return p;
+    }
+
+    function renderTallsStationPreviewHtml(emissora) {
+      const cached = tallsStationCache.get(emissora);
+      if (cached && Array.isArray(cached.items)) {
+        return cached.items.length
+          ? `<div class="talls-list">${buildTallsItemsHtml(cached.items, false, cached.items)}</div>`
+          : `<div class="talls-status" style="display:block;">No hi ha talls disponibles</div>`;
+      }
+      return `<div class="talls-status" style="display:block;">Carregant talls…</div>`;
+    }
+
+    function scheduleTallsStationsPrefetch(activeEm) {
+      if (tallsStationsPrefetchTimer) {
+        clearTimeout(tallsStationsPrefetchTimer);
+        tallsStationsPrefetchTimer = null;
+      }
+      const run = async () => {
+        if (searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
+        for (const em of HOME_STATIONS) {
+          if (em === activeEm) continue;
+          if (searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
+          await prefetchTallsStation(em);
+          await new Promise((res) => setTimeout(res, 90));
+        }
+      };
+      tallsStationsPrefetchTimer = setTimeout(() => {
+        tallsStationsPrefetchTimer = null;
+        if (typeof requestIdleCallback === "function") {
+          requestIdleCallback(() => run(), { timeout: 600 });
+        } else {
+          run();
+        }
+      }, 220);
+    }
+
+    function switchTallsStation(nextEm, slideDir = 0) {
+      if (!nextEm || !EMISSORA_INFO[nextEm] || nextEm === tallsState.emissora) return;
+      tallsManualChoice = true;
+      prefetchTallsStation(nextEm);
+      if (slideDir !== 0 && programTabViewport && programTabTrack && (programTabPanePrev || programTabPaneNext)) {
+        if (programTabAnimTimer) {
+          clearTimeout(programTabAnimTimer);
+          programTabAnimTimer = null;
+        }
+        const offsetTop = getProgramTabScrollOffset();
+        const targetPane = slideDir > 0 ? programTabPaneNext : programTabPanePrev;
+        const otherPane = slideDir > 0 ? programTabPanePrev : programTabPaneNext;
+        if (targetPane) {
+          targetPane.style.top = offsetTop > 0 ? `${offsetTop}px` : "";
+          targetPane.innerHTML = renderTallsStationPreviewHtml(nextEm);
+        }
+        if (otherPane) {
+          otherPane.style.top = "";
+          otherPane.innerHTML = "";
+        }
+        const trackW = programTabTrack.clientWidth || (window.innerWidth - 36);
+        programTabViewport.classList.add("is-swiping");
+        const maxPaneH = Math.max(
+          programTabTrack.offsetHeight || 0,
+          programTabPanePrev ? programTabPanePrev.scrollHeight : 0,
+          programTabPaneNext ? programTabPaneNext.scrollHeight : 0
+        );
+        if (maxPaneH > 0) programTabTrack.style.minHeight = `${maxPaneH}px`;
+        programTabTrack.style.transition = "none";
+        programTabTrack.style.transform = "translate3d(0, 0, 0)";
+        void programTabTrack.offsetWidth;
+        programTabTrack.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+        const targetX = slideDir > 0 ? -(trackW + 22) : (trackW + 22);
+        programTabTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+        programTabAnimTimer = setTimeout(() => {
+          programTabAnimTimer = null;
+          programTabViewport.classList.remove("is-swiping");
+          programTabTrack.style.transition = "none";
+          programTabTrack.style.transform = "";
+          programTabTrack.style.minHeight = "";
+          if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+          if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+          if (offsetTop > 0 && tallsPage) tallsPage.scrollTop = Math.max(0, tallsPage.scrollTop - offsetTop);
+          loadTalls(nextEm, true, false);
+        }, 240);
+      } else {
+        loadTalls(nextEm, true, false);
+      }
+      const activeChip = tallsChips?.querySelector(`.talls-chip[data-emissora="${nextEm}"]`);
+      if (activeChip && tallsChips) {
+        try {
+          const targetLeft = activeChip.offsetLeft - (tallsChips.clientWidth - activeChip.offsetWidth) / 2;
+          tallsChips.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+        } catch (e) {}
+      }
+    }
+
     async function loadTalls(emissora, reset = true, scrollToTop = false) {
       if (!EMISSORA_INFO[emissora]) emissora = "PUC_CR";
       if (!reset && (tallsState.loading || tallsState.pagina >= tallsState.totalPagines)) return;
       const token = ++tallsState.token;
+      const cached = reset ? tallsStationCache.get(emissora) : null;
+      const hasFreshCache = !!(cached && Array.isArray(cached.items) && (Date.now() - cached.ts) < TALLS_CACHE_TTL_MS);
       if (reset) {
+        tallsState.loading = false;
         tallsState.emissora = emissora;
         tallsState.pagina = 0;
         tallsState.totalPagines = 1;
         tallsState.items = [];
         if (!isSearchActive()) {
-          tallsList.innerHTML = "";
+          if (hasFreshCache) {
+            tallsState.pagina = cached.pagina || 1;
+            tallsState.totalPagines = cached.totalPagines || 1;
+            tallsState.items = cached.items.slice();
+            tallsList.style.display = "";
+            renderTallsItems(tallsState.items, false, tallsState.items);
+            tallsStatus.style.display = tallsState.items.length ? "none" : "block";
+            tallsStatus.textContent = tallsState.items.length ? "" : "No hi ha talls disponibles";
+            tallsMore.style.display = tallsState.pagina < tallsState.totalPagines ? "block" : "none";
+          } else {
+            tallsList.innerHTML = "";
+          }
           if (scrollToTop) tallsPage.scrollTop = 0;
         }
       }
       updateTallsChips();
+      if (hasFreshCache && !isSearchActive()) {
+        scheduleTallsStationsPrefetch(emissora);
+        return;
+      }
       tallsState.loading = true;
-      if (!isSearchActive()) {
+      if (!isSearchActive() && !hasFreshCache) {
         tallsStatus.style.display = "block";
         tallsStatus.textContent = "Carregant talls…";
         tallsMore.style.display = "none";
       }
       try {
         const nextPage = tallsState.pagina + 1;
-        const resp = await fetch(`/api/talls?emissora=${encodeURIComponent(emissora)}&pagina=${nextPage}`);
-        const data = await resp.json();
-        if (token !== tallsState.token) return;
-        const items = Array.isArray(data.items) ? data.items : [];
+        let items = [];
+        let totalPagines = 1;
+        if (nextPage === 1 && tallsPrefetchInFlight.has(emissora)) {
+          const prefetched = await tallsPrefetchInFlight.get(emissora);
+          if (token !== tallsState.token) return;
+          if (prefetched && Array.isArray(prefetched.items)) {
+            items = prefetched.items.slice();
+            totalPagines = prefetched.totalPagines || 1;
+          }
+        }
+        if (!items.length && !(nextPage === 1 && tallsStationCache.get(emissora)?.items?.length === 0)) {
+          const resp = await fetch(`/api/talls?emissora=${encodeURIComponent(emissora)}&pagina=${nextPage}`);
+          const data = await resp.json();
+          if (token !== tallsState.token) return;
+          items = Array.isArray(data.items) ? data.items : [];
+          totalPagines = data.totalPagines || 1;
+        }
         tallsState.pagina = nextPage;
-        tallsState.totalPagines = data.totalPagines || 1;
+        tallsState.totalPagines = totalPagines;
         tallsState.items = tallsState.items.concat(items);
+        if (nextPage === 1) {
+          tallsStationCache.set(emissora, { ts: Date.now(), items: items.slice(), pagina: 1, totalPagines: tallsState.totalPagines });
+          scheduleTallsStationsPrefetch(emissora);
+        }
         if (!isSearchActive()) {
           tallsList.style.display = "";
           renderTallsItems(items, !reset, tallsState.items);
@@ -14195,7 +14924,7 @@
         }
       } catch (e) {
         if (token !== tallsState.token) return;
-        if (!isSearchActive()) {
+        if (!isSearchActive() && !hasFreshCache) {
           tallsStatus.style.display = "block";
           tallsStatus.textContent = "No s'han pogut carregar els talls";
         }
@@ -14217,9 +14946,144 @@
     tallsChips.addEventListener("click", (e) => {
       const chip = e.target.closest(".talls-chip");
       if (!chip) return;
-      tallsManualChoice = true;
-      if (chip.dataset.emissora !== tallsState.emissora) loadTalls(chip.dataset.emissora, true);
+      const nextEm = chip.dataset.emissora;
+      if (!nextEm || nextEm === tallsState.emissora) return;
+      const prevIdx = HOME_STATIONS.indexOf(tallsState.emissora);
+      const nextIdx = HOME_STATIONS.indexOf(nextEm);
+      const slideDir = (prevIdx >= 0 && nextIdx >= 0) ? (nextIdx > prevIdx ? 1 : -1) : 0;
+      switchTallsStation(nextEm, slideDir);
     });
+
+    // Slide horitzontal a Últims talls (idèntic al de pestanyes dins d'un programa)
+    if (programTabViewport && programTabTrack) {
+      let tallsSwipe = null;
+      programTabViewport.addEventListener("touchstart", (e) => {
+        if (searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
+        if (e.touches.length !== 1) return;
+        if (e.target.closest("input, .talls-chips")) return;
+        const t = e.touches[0];
+        tallsSwipe = {
+          startX: t.clientX,
+          startY: t.clientY,
+          dx: 0,
+          active: false,
+          cancelled: false,
+          startT: performance.now(),
+          width: programTabTrack.clientWidth || (window.innerWidth - 36),
+          offsetTop: 0
+        };
+      }, { passive: true });
+
+      programTabViewport.addEventListener("touchmove", (e) => {
+        if (!tallsSwipe || tallsSwipe.cancelled || searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
+        if (e.touches.length !== 1) return;
+        const t = e.touches[0];
+        const dx = t.clientX - tallsSwipe.startX;
+        const dy = t.clientY - tallsSwipe.startY;
+        if (!tallsSwipe.active) {
+          if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+            tallsSwipe.cancelled = true;
+            return;
+          }
+          if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+            const curIdx = HOME_STATIONS.indexOf(tallsState.emissora);
+            if ((dx < 0 && curIdx >= 0 && curIdx < HOME_STATIONS.length - 1) || (dx > 0 && curIdx > 0)) {
+              tallsSwipe.active = true;
+              tallsSwipe.offsetTop = getProgramTabScrollOffset();
+              const topCss = tallsSwipe.offsetTop > 0 ? `${tallsSwipe.offsetTop}px` : "";
+              if (programTabPanePrev) {
+                programTabPanePrev.style.top = topCss;
+                if (curIdx > 0) {
+                  prefetchTallsStation(HOME_STATIONS[curIdx - 1]);
+                  programTabPanePrev.innerHTML = renderTallsStationPreviewHtml(HOME_STATIONS[curIdx - 1]);
+                } else {
+                  programTabPanePrev.innerHTML = "";
+                }
+              }
+              if (programTabPaneNext) {
+                programTabPaneNext.style.top = topCss;
+                if (curIdx < HOME_STATIONS.length - 1) {
+                  prefetchTallsStation(HOME_STATIONS[curIdx + 1]);
+                  programTabPaneNext.innerHTML = renderTallsStationPreviewHtml(HOME_STATIONS[curIdx + 1]);
+                } else {
+                  programTabPaneNext.innerHTML = "";
+                }
+              }
+              programTabViewport.classList.add("is-swiping");
+              const maxPaneH = Math.max(
+                programTabTrack.offsetHeight || 0,
+                programTabPanePrev ? programTabPanePrev.scrollHeight : 0,
+                programTabPaneNext ? programTabPaneNext.scrollHeight : 0
+              );
+              if (maxPaneH > 0) programTabTrack.style.minHeight = `${maxPaneH}px`;
+              programTabTrack.style.transition = "none";
+            } else {
+              tallsSwipe.cancelled = true;
+              return;
+            }
+          } else {
+            return;
+          }
+        }
+        const curIdx = HOME_STATIONS.indexOf(tallsState.emissora);
+        let damped = dx;
+        if ((dx > 0 && curIdx <= 0) || (dx < 0 && curIdx >= HOME_STATIONS.length - 1)) {
+          damped = dx * 0.25;
+        }
+        tallsSwipe.dx = damped;
+        programTabTrack.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+      }, { passive: true });
+
+      const finishTallsSwipe = () => {
+        if (!tallsSwipe) return;
+        const s = tallsSwipe;
+        tallsSwipe = null;
+        if (!s.active) return;
+        const curIdx = HOME_STATIONS.indexOf(tallsState.emissora);
+        const dt = Math.max(1, performance.now() - s.startT);
+        const velocity = Math.abs(s.dx) / dt;
+        let dir = 0;
+        if ((s.dx < -60 || (s.dx < -28 && velocity > 0.4)) && curIdx >= 0 && curIdx < HOME_STATIONS.length - 1) dir = 1;
+        else if ((s.dx > 60 || (s.dx > 28 && velocity > 0.4)) && curIdx > 0) dir = -1;
+
+        programTabTrack.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+        if (dir !== 0) {
+          const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
+          programTabTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+          const nextEm = HOME_STATIONS[curIdx + dir];
+          tallsManualChoice = true;
+          setTimeout(() => {
+            programTabViewport.classList.remove("is-swiping");
+            programTabTrack.style.transition = "none";
+            programTabTrack.style.transform = "";
+            programTabTrack.style.minHeight = "";
+            if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+            if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+            if (s.offsetTop > 0 && tallsPage) tallsPage.scrollTop = Math.max(0, tallsPage.scrollTop - s.offsetTop);
+            loadTalls(nextEm, true, false);
+            const activeChip = tallsChips?.querySelector(`.talls-chip[data-emissora="${nextEm}"]`);
+            if (activeChip && tallsChips) {
+              try {
+                const targetLeft = activeChip.offsetLeft - (tallsChips.clientWidth - activeChip.offsetWidth) / 2;
+                tallsChips.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+              } catch (e) {}
+            }
+          }, 240);
+        } else {
+          programTabTrack.style.transform = "translate3d(0, 0, 0)";
+          setTimeout(() => {
+            programTabViewport.classList.remove("is-swiping");
+            programTabTrack.style.transition = "";
+            programTabTrack.style.transform = "";
+            programTabTrack.style.minHeight = "";
+            if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
+            if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
+          }, 240);
+        }
+      };
+      programTabViewport.addEventListener("touchend", finishTallsSwipe, { passive: true });
+      programTabViewport.addEventListener("touchcancel", finishTallsSwipe, { passive: true });
+    }
 
     tallsMore.addEventListener("click", () => {
       if (searchState.selectedProgram) loadProgramClips(searchState.selectedProgram, false);
@@ -15256,6 +16120,8 @@
         ? forcedStartSec
         : ((savedProg && !savedProg.done && savedProg.t >= 5) ? savedProg.t : null);
 
+      const clipEmOverride = getProgramEmissoraOverride(item?.programaId, item?.programa);
+      if (clipEmOverride) emissora = clipEmOverride;
       const info = EMISSORA_INFO[emissora] || EMISSORA_INFO.PUC_CR;
       const accent = STREAMS[info.station].accent;
       const isVideo = !!item.isVideo;
@@ -15293,7 +16159,7 @@
       document.documentElement.style.setProperty("--ambient-color", STREAMS[info.station].ambient);
       document.body.style.setProperty("--ambient-color", STREAMS[info.station].ambient);
       document.querySelectorAll(".station-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.id === info.station);
+        b.classList.remove("active");
       });
       updateStationPillToCurrent(false, false);
 
@@ -15476,6 +16342,12 @@
 
     function exitClipToLive(stationId = currentStation) {
       stopClipMode(true);
+      if (appShell) {
+        appShell.classList.remove("live-transition-blur");
+        void appShell.offsetWidth;
+        appShell.classList.add("live-transition-blur");
+        setTimeout(() => appShell.classList.remove("live-transition-blur"), 260);
+      }
       pendingHourJumpTargetDateMs = null;
       pendingResumeTargetDateMs = null;
       pausedAudioCurrentTime = null;

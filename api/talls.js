@@ -283,6 +283,7 @@ async function handleProgramsRanking(res) {
 
   const EXTRA_CATINFO_PROGRAMS = [
     { id: "2165", titol: "El radar", nombonic: "el-radar", emissora: "PUC_CI", imatge: "https://img.3cat.cat/multimedia/jpg/1/6/1758060240661.jpg" },
+    { id: "1739", titol: "Catalunya migdia", nombonic: "catalunya-migdia", emissora: "PUC_CR", imatge: "https://img.3cat.cat/multimedia/jpg/3/7/1787950421873.jpg" },
     { id: "1742", titol: "Catalunya migdia (cap de setmana)", nombonic: "catalunya-migdia-cap-de-setmana", emissora: "PUC_CR", imatge: "https://img.3cat.cat/multimedia/png/7/7/1788363493377.png" },
     { id: "892", titol: "Eth maitin d'Aran", nombonic: "eth-maitin-daran", emissora: "PUC_CI", imatge: "https://img.3cat.cat/multimedia/jpg/1/6/1698397741361.jpg" },
     { id: "1117", titol: "Solidaris", nombonic: "solidaris", emissora: "PUC_CI", imatge: "https://img.3cat.cat/multimedia/jpg/1/5/1721938408951.jpg" },
@@ -1155,6 +1156,20 @@ async function handleProgramInfo(req, res) {
       return true;
     })
     .sort((a, b) => String(a.start).localeCompare(String(b.start)));
+
+  // Un simulcast (ex. El matí de Catalunya Ràdio a 3CatInfo mentre s'emet en directe) no és reemissió
+  const primarySlots = upcoming.filter((u) => !u.reemissio);
+  upcoming = upcoming.map((u) => {
+    if (!u.reemissio) return u;
+    const uStart = new Date(u.start).getTime();
+    const uEnd = u.end ? new Date(u.end).getTime() : uStart + 60 * 60 * 1000;
+    const overlapsPrimary = primarySlots.some((p) => {
+      const pStart = new Date(p.start).getTime();
+      const pEnd = p.end ? new Date(p.end).getTime() : pStart + 60 * 60 * 1000;
+      return uStart < pEnd && pStart < uEnd;
+    });
+    return overlapsPrimary ? { ...u, reemissio: false } : u;
+  });
 
   const data = {
     id: id || null,
