@@ -3755,7 +3755,12 @@
       gap: 5px;
       padding: 6px 0 4px;
       margin: -2px 0 4px;
-      animation: tallsViewEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .graella-hours-drawer .graella-hour-btn,
+    .graella-hours-drawer .graella-av-row {
+      animation: programCascadeIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(min(var(--stagger-i, 0), 15) * 42ms);
     }
 
     .graella-hour-btn {
@@ -11079,11 +11084,12 @@
                 </button>
               </div>`);
             } else {
+              let cascadeIdx = 0;
               if (videos.length > 0) {
                 videos.forEach((v) => {
                   const vKey = `v:${v.id}`;
                   graellaState.drawerItems.set(vKey, v);
-                  parts.push(`<button type="button" class="graella-hour-btn" data-item-key="${escapeHtml(vKey)}">
+                  parts.push(`<button type="button" class="graella-hour-btn" data-item-key="${escapeHtml(vKey)}" style="--stagger-i:${cascadeIdx++}">
                     <span class="graella-hour-title">▶ Vídeo · ${escapeHtml(v.titol)}</span>
                     <span class="graella-hour-dur">${escapeHtml(formatClipTime(v.durada))}</span>
                   </button>`);
@@ -11092,7 +11098,7 @@
               audios.forEach((a) => {
                 const aKey = `a:${a.id}`;
                 graellaState.drawerItems.set(aKey, a);
-                parts.push(`<button type="button" class="graella-hour-btn" data-item-key="${escapeHtml(aKey)}">
+                parts.push(`<button type="button" class="graella-hour-btn" data-item-key="${escapeHtml(aKey)}" style="--stagger-i:${cascadeIdx++}">
                   <span class="graella-hour-title">${escapeHtml(a.titol)}</span>
                   <span class="graella-hour-dur">${escapeHtml(formatClipTime(a.durada))}</span>
                 </button>`);
