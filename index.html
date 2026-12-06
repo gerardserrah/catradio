@@ -11712,35 +11712,41 @@
       }
     } catch (e) {}
 
+    let saveProgCacheTimer = null;
     function saveProgramCacheToStorage(progId, data) {
-      if (!progId || !data) return;
-      try {
-        const raw = localStorage.getItem(PROG_STORAGE_KEY);
-        const obj = raw ? JSON.parse(raw) : {};
-        const compact = {
-          ts: Date.now(),
-          data: {
-            id: data.id,
-            emissora: data.emissora,
-            filter: data.filter,
-            totalPagines: data.totalPagines,
-            categories: data.categories,
-            videoFirst: data.videoFirst,
-            hero: data.hero || null,
-            items: Array.isArray(data.items) ? data.items.slice(0, 12) : []
+      if (!progId || !data || !Array.isArray(data.items) || !data.items.length) return;
+      if (saveProgCacheTimer) clearTimeout(saveProgCacheTimer);
+      saveProgCacheTimer = setTimeout(() => {
+        saveProgCacheTimer = null;
+        try {
+          const raw = localStorage.getItem(PROG_STORAGE_KEY);
+          const obj = raw ? JSON.parse(raw) : {};
+          const compact = {
+            ts: Date.now(),
+            data: {
+              id: data.id,
+              emissora: data.emissora,
+              filter: data.filter,
+              totalPagines: data.totalPagines,
+              categories: data.categories,
+              videoFirst: data.videoFirst,
+              videoBeforeMoments: data.videoBeforeMoments,
+              hero: data.hero || null,
+              items: Array.isArray(data.items) ? data.items.slice(0, 12) : []
+            }
+          };
+          obj[`${progId}:auto`] = compact;
+          if (data.filter) obj[`${progId}:${data.filter}`] = compact;
+          // Limitem a 24 entrades més recents
+          const entries = Object.entries(obj);
+          if (entries.length > 24) {
+            entries.sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0));
+            localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries.slice(0, 20))));
+          } else {
+            localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(obj));
           }
-        };
-        obj[`${progId}:auto`] = compact;
-        if (data.filter) obj[`${progId}:${data.filter}`] = compact;
-        // Limitem a 24 entrades més recents
-        const entries = Object.entries(obj);
-        if (entries.length > 24) {
-          entries.sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0));
-          localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries.slice(0, 20))));
-        } else {
-          localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(obj));
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }, 0);
     }
 
     function warmHeroImages(hero) {
@@ -11792,9 +11798,9 @@
       if (cached && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS) return;
       if (programPrefetchInFlight.has(cacheKey)) return;
       const p = fetch(buildProgramApiUrl(program, "auto", 1))
-        .then((r) => r.json())
+        .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (!data || data.error) return null;
+          if (!data || data.error || !Array.isArray(data.items) || !data.items.length) return null;
           const ts = Date.now();
           programDataCache.set(cacheKey, { ts, data });
           if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
@@ -11874,7 +11880,8 @@
       const cacheKey = `${program.id}:${activeFilter}`;
       const cached = (reset && nextPage === 1) ? programDataCache.get(cacheKey) : null;
       const cachedHasMeta = !!(cached?.data?.categories && typeof cached.data.categories === "object");
-      const hasAnyCache = !!cached?.data && (activeFilter !== "auto" || cachedHasMeta);
+      const cachedHasItems = Array.isArray(cached?.data?.items) && cached.data.items.length > 0;
+      const hasAnyCache = !!(cached?.data && cachedHasItems && (activeFilter !== "auto" || cachedHasMeta));
       const hasFreshCache = !!(hasAnyCache && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS);
 
       updateSearchChrome();
@@ -11962,9 +11969,10 @@
           const skipMeta = activeFilter !== "auto" && (nextPage > 1 || hasKnownCats);
           const resp = await fetch(buildProgramApiUrl(program, activeFilter, nextPage, skipMeta));
           data = await resp.json();
+          if (!resp.ok || data?.error) throw new Error(data?.error || `HTTP ${resp.status}`);
         }
-        if (token !== searchState.token || !isSearchActive()) return;
-        if (reset && nextPage === 1 && data) {
+        if (token !== searchState.token || !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
+        if (reset && nextPage === 1 && data && Array.isArray(data.items) && data.items.length > 0) {
           const ts = Date.now();
           programDataCache.set(cacheKey, { ts, data });
           if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
@@ -11974,7 +11982,7 @@
         }
         applyProgramData(data, hasAnyCache);
       } catch (e) {
-        if (token !== searchState.token || !isSearchActive()) return;
+        if (token !== searchState.token || !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
         if (!hasAnyCache) {
           tallsStatus.style.display = "block";
           tallsStatus.textContent = "No s'han pogut carregar els àudios";

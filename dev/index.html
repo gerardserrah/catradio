@@ -3228,14 +3228,18 @@
       margin-top: 4px;
     }
 
-    .tall-item.is-current .tall-title { color: var(--item-accent, #ffd100); }
+    .tall-item.is-current {
+      padding: 10px;
+      margin: 2px -4px;
+      width: calc(100% + 8px);
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--item-accent, #ffd100) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--item-accent, #ffd100) 32%, transparent);
+    }
 
-    .tall-item.is-current .tall-thumb::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border: 2px solid var(--item-accent, #ffd100);
-      border-radius: 10px;
+    .dl-swipe-fg .tall-item.is-current {
+      margin: 0;
+      width: 100%;
     }
 
     .talls-status {
@@ -4343,9 +4347,9 @@
       left: 0;
       right: 0;
       bottom: 0;
-      height: 3px;
-      background: rgba(0, 0, 0, 0.55);
-      z-index: 3;
+      height: 3.5px;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 4;
       pointer-events: none;
     }
 
@@ -9231,7 +9235,7 @@
 
     function getThumbProgressHtml(id) {
       const p = getClipProgress(id);
-      if (!p || p.done || !(p.t >= 5) || !(p.d > 0)) return "";
+      if (!p || p.done || !(p.t >= 2) || !(p.d > 0)) return "";
       const pct = Math.min(100, Math.max(2, Math.round((p.t / p.d) * 100)));
       return `<div class="tall-thumb-progress" data-prog-id="${escapeHtml(id)}"><span style="width:${pct}%"></span></div>`;
     }
@@ -9245,9 +9249,9 @@
       const idKey = String(currentClip.id);
       const dur = (isFinite(media.duration) && media.duration > 0) ? media.duration : (currentClip.durada || 0);
       const pos = markDone ? 0 : (media.currentTime || 0);
-      if (!markDone && pendingClipSeekTo !== null && pos < 3) return;
+      if (!markDone && pendingClipSeekTo !== null && pos < 2) return;
       const isNearEnd = markDone || (dur > 20 && (pos >= dur - 8 || (pos / dur) >= 0.97));
-      if (!isNearEnd && pos < 5) return;
+      if (!isNearEnd && pos < 2) return;
       lastClipProgressSaveTs = now;
       clipProgressMap[idKey] = {
         t: isNearEnd ? 0 : Math.floor(pos),
@@ -9257,14 +9261,21 @@
       };
       persistClipProgressMap();
       if (tallsList) {
-        const barWrap = tallsList.querySelector(`.tall-thumb-progress[data-prog-id="${CSS.escape(idKey)}"]`);
-        if (barWrap) {
-          if (isNearEnd) barWrap.remove();
-          else if (dur > 0) {
-            const pct = Math.min(100, Math.max(2, Math.round((pos / dur) * 100)));
-            const span = barWrap.querySelector("span");
-            if (span) span.style.width = `${pct}%`;
-          }
+        const escapedId = CSS.escape(idKey);
+        const pct = dur > 0 ? Math.min(100, Math.max(2, Math.round((pos / dur) * 100))) : 0;
+        const barWraps = tallsList.querySelectorAll(`.tall-thumb-progress[data-prog-id="${escapedId}"]`);
+        if (barWraps.length) {
+          barWraps.forEach((barWrap) => {
+            if (isNearEnd) barWrap.remove();
+            else if (dur > 0) {
+              const span = barWrap.querySelector("span");
+              if (span) span.style.width = `${pct}%`;
+            }
+          });
+        } else if (!isNearEnd && dur > 0) {
+          tallsList.querySelectorAll(`.tall-item[data-id="${escapedId}"] .tall-thumb`).forEach((thumb) => {
+            thumb.insertAdjacentHTML("beforeend", `<div class="tall-thumb-progress" data-prog-id="${escapeHtml(idKey)}"><span style="width:${pct}%"></span></div>`);
+          });
         }
       }
     }
@@ -11715,35 +11726,41 @@
       }
     } catch (e) {}
 
+    let saveProgCacheTimer = null;
     function saveProgramCacheToStorage(progId, data) {
-      if (!progId || !data) return;
-      try {
-        const raw = localStorage.getItem(PROG_STORAGE_KEY);
-        const obj = raw ? JSON.parse(raw) : {};
-        const compact = {
-          ts: Date.now(),
-          data: {
-            id: data.id,
-            emissora: data.emissora,
-            filter: data.filter,
-            totalPagines: data.totalPagines,
-            categories: data.categories,
-            videoFirst: data.videoFirst,
-            hero: data.hero || null,
-            items: Array.isArray(data.items) ? data.items.slice(0, 12) : []
+      if (!progId || !data || !Array.isArray(data.items) || !data.items.length) return;
+      if (saveProgCacheTimer) clearTimeout(saveProgCacheTimer);
+      saveProgCacheTimer = setTimeout(() => {
+        saveProgCacheTimer = null;
+        try {
+          const raw = localStorage.getItem(PROG_STORAGE_KEY);
+          const obj = raw ? JSON.parse(raw) : {};
+          const compact = {
+            ts: Date.now(),
+            data: {
+              id: data.id,
+              emissora: data.emissora,
+              filter: data.filter,
+              totalPagines: data.totalPagines,
+              categories: data.categories,
+              videoFirst: data.videoFirst,
+              videoBeforeMoments: data.videoBeforeMoments,
+              hero: data.hero || null,
+              items: Array.isArray(data.items) ? data.items.slice(0, 12) : []
+            }
+          };
+          obj[`${progId}:auto`] = compact;
+          if (data.filter) obj[`${progId}:${data.filter}`] = compact;
+          // Limitem a 24 entrades més recents
+          const entries = Object.entries(obj);
+          if (entries.length > 24) {
+            entries.sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0));
+            localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries.slice(0, 20))));
+          } else {
+            localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(obj));
           }
-        };
-        obj[`${progId}:auto`] = compact;
-        if (data.filter) obj[`${progId}:${data.filter}`] = compact;
-        // Limitem a 24 entrades més recents
-        const entries = Object.entries(obj);
-        if (entries.length > 24) {
-          entries.sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0));
-          localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries.slice(0, 20))));
-        } else {
-          localStorage.setItem(PROG_STORAGE_KEY, JSON.stringify(obj));
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }, 0);
     }
 
     function warmHeroImages(hero) {
@@ -11795,9 +11812,9 @@
       if (cached && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS) return;
       if (programPrefetchInFlight.has(cacheKey)) return;
       const p = fetch(buildProgramApiUrl(program, "auto", 1))
-        .then((r) => r.json())
+        .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
-          if (!data || data.error) return null;
+          if (!data || data.error || !Array.isArray(data.items) || !data.items.length) return null;
           const ts = Date.now();
           programDataCache.set(cacheKey, { ts, data });
           if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
@@ -11877,7 +11894,8 @@
       const cacheKey = `${program.id}:${activeFilter}`;
       const cached = (reset && nextPage === 1) ? programDataCache.get(cacheKey) : null;
       const cachedHasMeta = !!(cached?.data?.categories && typeof cached.data.categories === "object");
-      const hasAnyCache = !!cached?.data && (activeFilter !== "auto" || cachedHasMeta);
+      const cachedHasItems = Array.isArray(cached?.data?.items) && cached.data.items.length > 0;
+      const hasAnyCache = !!(cached?.data && cachedHasItems && (activeFilter !== "auto" || cachedHasMeta));
       const hasFreshCache = !!(hasAnyCache && (Date.now() - cached.ts) < PROGRAM_CACHE_TTL_MS);
 
       updateSearchChrome();
@@ -11965,9 +11983,10 @@
           const skipMeta = activeFilter !== "auto" && (nextPage > 1 || hasKnownCats);
           const resp = await fetch(buildProgramApiUrl(program, activeFilter, nextPage, skipMeta));
           data = await resp.json();
+          if (!resp.ok || data?.error) throw new Error(data?.error || `HTTP ${resp.status}`);
         }
-        if (token !== searchState.token || !isSearchActive()) return;
-        if (reset && nextPage === 1 && data) {
+        if (token !== searchState.token || !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
+        if (reset && nextPage === 1 && data && Array.isArray(data.items) && data.items.length > 0) {
           const ts = Date.now();
           programDataCache.set(cacheKey, { ts, data });
           if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
@@ -11977,7 +11996,7 @@
         }
         applyProgramData(data, hasAnyCache);
       } catch (e) {
-        if (token !== searchState.token || !isSearchActive()) return;
+        if (token !== searchState.token || !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
         if (!hasAnyCache) {
           tallsStatus.style.display = "block";
           tallsStatus.textContent = "No s'han pogut carregar els àudios";

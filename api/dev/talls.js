@@ -490,6 +490,9 @@ async function handleProgramHero(req, res) {
   return res.status(200).json({ id, hero });
 }
 
+const PROGRAM_AUDIOS_CACHE = new Map();
+const PROGRAM_AUDIOS_TTL_MS = 3 * 60 * 1000;
+
 async function handleProgramAudios(req, res) {
   const id = String(req.query.id || "").trim();
   const pagina = Math.max(1, Math.min(30, parseInt(req.query.pagina, 10) || 1));
@@ -497,9 +500,19 @@ async function handleProgramAudios(req, res) {
   const skipMeta = String(req.query.skipMeta || "0") === "1";
   if (!id) return res.status(400).json({ error: "Missing program id" });
 
+  const memKey = pagina === 1 ? `${id}:${requestedFilter}:${skipMeta ? 1 : 0}` : null;
+  if (memKey) {
+    const cached = PROGRAM_AUDIOS_CACHE.get(memKey);
+    if (cached && (Date.now() - cached.ts) < PROGRAM_AUDIOS_TTL_MS) {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=1800");
+      return res.status(200).json(cached.data);
+    }
+  }
+
   const probe = (url) =>
-    fetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(4000) })
-      .then((r) => r.json())
+    fetch(url, { headers: FETCH_HEADERS, signal: AbortSignal.timeout(6500) })
+      .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
   const toTs = (rawItem) => {
     const iso = parseCcmaDate(rawItem?.data_publicacio);
@@ -595,6 +608,12 @@ async function handleProgramAudios(req, res) {
   const detectedEmissora = audioSample ? detectItemEmissora(audioSample, hintEmissora || "PUC_CR") : null;
   const programEmissora = detectedEmissora || hintEmissora || "PUC_CR";
 
+  if (!mainData && !sencersData && !momentsData && !videosData) {
+    res.setHeader("Access-Control-Allow-Origin", "*");
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(502).json({ error: "No s'han pogut obtenir dades de 3Cat" });
+  }
+
   const raw = mainData?.resposta?.items?.item || [];
   const items = filter === "videos"
     ? raw.map((x) => mapVideoItem(x, programEmissora)).filter((i) => i.id && i.titol)
@@ -620,9 +639,7 @@ async function handleProgramAudios(req, res) {
     videoBeforeMoments = categories.videos && latestVideoTs >= latestMomentTs;
   }
 
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=1800");
-  return res.status(200).json({
+  const payload = {
     id,
     emissora: detectedEmissora || hintEmissora || null,
     filter,
@@ -633,7 +650,19 @@ async function handleProgramAudios(req, res) {
     videoBeforeMoments,
     hero: cachedHero,
     items
-  });
+  };
+
+  if (memKey && items.length > 0) {
+    if (PROGRAM_AUDIOS_CACHE.size > 60) {
+      const oldest = PROGRAM_AUDIOS_CACHE.keys().next().value;
+      if (oldest) PROGRAM_AUDIOS_CACHE.delete(oldest);
+    }
+    PROGRAM_AUDIOS_CACHE.set(memKey, { ts: Date.now(), data: payload });
+  }
+
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Cache-Control", items.length > 0 ? "s-maxage=300, stale-while-revalidate=1800" : "no-store");
+  return res.status(200).json(payload);
 }
 
 function parseSearchDateQuery(rawQuery) {
