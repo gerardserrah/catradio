@@ -5684,6 +5684,16 @@
       z-index: 3;
     }
 
+    body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      justify-content: center;
+    }
+
+    body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage .program-meta-box {
+      margin-bottom: 0 !important;
+    }
+
     @media (max-height: 720px) and (orientation: portrait) {
       .clip-stage .artwork-wrapper {
         width: min(320px, 86vw) !important;
