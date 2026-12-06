@@ -1,6 +1,6 @@
 const SCOPE_PATH = new URL(self.registration.scope).pathname; // "/" o "/dev/"
 const IS_DEV = SCOPE_PATH !== "/";
-const APP_SHELL_CACHE = (IS_DEV ? "catradio-dev-shell-" : "catradio-shell-") + "v3";
+const APP_SHELL_CACHE = (IS_DEV ? "catradio-dev-shell-" : "catradio-shell-") + "v4";
 const SHELL_PREFIX = IS_DEV ? "catradio-dev-shell-" : "catradio-shell-";
 const THUMBS_CACHE = "catradio-thumbs-v1";
 const SHELL_INDEX = SCOPE_PATH + "index.html";
@@ -20,6 +20,7 @@ const APP_SHELL_URLS = [
   "/logos/catradio-horizontal.svg",
   "/logos/exclusiudigital.svg",
   "/logos/info.svg",
+  "/logos/info-home.svg",
   "/logos/icat.svg",
   "/logos/catmus.svg"
 ];
