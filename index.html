@@ -5140,9 +5140,12 @@
     }
 
     .clip-transcript-btn.is-available,
-    .clip-summary-btn.is-available,
     .clip-desc-btn.is-available {
       display: inline-flex;
+    }
+
+    .clip-summary-btn {
+      display: none !important;
     }
 
     .clip-transcript-btn.is-active,
@@ -12790,10 +12793,6 @@
         if (clipTranscriptBtn) {
           clipTranscriptBtn.classList.toggle("light-text", isLightText);
           clipTranscriptBtn.classList.add("is-available");
-        }
-        if (clipSummaryBtn) {
-          clipSummaryBtn.classList.toggle("light-text", isLightText);
-          clipSummaryBtn.classList.add("is-available");
         }
       } catch (e) {}
     }
