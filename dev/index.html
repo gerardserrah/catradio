@@ -9659,7 +9659,7 @@
         homeProgramsSection.style.display = (isHome && getVisibleHomePrograms().length) ? "block" : "none";
       }
       if (topAudiosSection) {
-        topAudiosSection.style.display = (isHome && topAudiosState.items.length) ? "block" : "none";
+        topAudiosSection.style.display = (isHome && isDefaultHome && topAudiosState.items.length) ? "block" : "none";
       }
       if (tallsChips) {
         tallsChips.style.display = (isHome && isDefaultHome) ? "flex" : "none";
