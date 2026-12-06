@@ -15594,6 +15594,7 @@
           e.stopPropagation();
           clipFsManualExit = true;
           syncVideoLandscapeFullscreen(false);
+          try { screen.orientation?.lock?.("portrait")?.catch(() => {}); } catch (err) {}
         });
       }
       if (clipArtworkWrapper) {
