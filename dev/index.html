@@ -3227,10 +3227,64 @@
       margin-bottom: 18px;
     }
 
+    .top-audios-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .top-audios-dots {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .top-audios-dots.is-visible {
+      display: inline-flex;
+    }
+
+    .top-audios-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      border: none;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.24);
+      cursor: pointer;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+
+    .top-audios-dot.is-active {
+      width: 16px;
+      background: rgba(255, 255, 255, 0.88);
+    }
+
     .top-audios-track {
+      display: flex;
+      flex-direction: row;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-x pan-y;
+    }
+
+    .top-audios-track::-webkit-scrollbar {
+      display: none;
+    }
+
+    .top-audios-page {
+      flex: 0 0 100%;
+      width: 100%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
     }
 
     .top-audio-card {
@@ -6540,7 +6594,13 @@
         </div>
       </div>
       <div class="top-audios-section" id="topAudiosSection" style="display:none;">
-        <h3 class="talls-subhead">Més escoltats</h3>
+        <div class="top-audios-head">
+          <h3 class="talls-subhead">Més escoltats</h3>
+          <div class="top-audios-dots" id="topAudiosDots" aria-hidden="true">
+            <button type="button" class="top-audios-dot is-active" data-page="0" aria-label="Del 1 al 5"></button>
+            <button type="button" class="top-audios-dot" data-page="1" aria-label="Del 6 al 10"></button>
+          </div>
+        </div>
         <div class="top-audios-track" id="topAudiosTrack"></div>
       </div>
       <div class="talls-subhead-row" id="tallsListHeadingRow">
@@ -10092,6 +10152,7 @@
     const sonsTrack = document.getElementById("sonsTrack");
     const topAudiosSection = document.getElementById("topAudiosSection");
     const topAudiosTrack = document.getElementById("topAudiosTrack");
+    const topAudiosDots = document.getElementById("topAudiosDots");
     const topAudiosState = { items: [], loading: false, loaded: false };
     const tallsSearchBox = document.getElementById("tallsSearchBox");
     const tallsSearchInput = document.getElementById("tallsSearchInput");
@@ -10252,37 +10313,57 @@
       }
     }
 
+    function buildTopAudioCardHtml(it, idx) {
+      const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
+      const accent = STREAMS[st]?.accent || "#ffd100";
+      const thumb = it.miniatura || it.imatge || it.quadrada || "/catradio_player.jpg";
+      const dateStr = it.data ? formatTallDate(it.data, false) : "";
+      const progHtml = it.programa ? `<span class="top-audio-prog">${escapeHtml(it.programa)}</span>` : "";
+      const dateHtml = dateStr ? `${progHtml ? " · " : ""}${escapeHtml(dateStr)}` : "";
+      const subHtml = (progHtml || dateHtml) ? `<div class="top-audio-sub">${progHtml}${dateHtml}</div>` : "";
+      const durHtml = it.durada ? `<span class="top-audio-dur">${formatClipTime(it.durada)}</span>` : "";
+      return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
+        <span class="top-audio-rank">${idx + 1}</span>
+        <div class="top-audio-thumb"><img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />${durHtml}</div>
+        <div class="top-audio-meta">
+          <div class="top-audio-title">${escapeHtml(it.titol)}</div>
+          ${subHtml}
+        </div>
+      </button>`;
+    }
+
+    function syncTopAudiosDots() {
+      if (!topAudiosDots || !topAudiosTrack) return;
+      const w = topAudiosTrack.clientWidth || 1;
+      const pageIdx = Math.round(topAudiosTrack.scrollLeft / w);
+      topAudiosDots.querySelectorAll(".top-audios-dot").forEach((dot) => {
+        dot.classList.toggle("is-active", Number(dot.dataset.page) === pageIdx);
+      });
+    }
+
     async function loadTopAudios() {
       if (topAudiosState.loaded || topAudiosState.loading || !topAudiosTrack || !topAudiosSection) return;
       topAudiosState.loading = true;
       try {
         const resp = await fetch("/api/dev/talls?mode=topAudios");
         const data = await resp.json();
-        const items = Array.isArray(data.items) ? data.items.slice(0, 5) : [];
+        const items = Array.isArray(data.items) ? data.items.slice(0, 10) : [];
         topAudiosState.items = items;
         topAudiosState.loaded = true;
         if (!items.length) {
           topAudiosSection.style.display = "none";
           return;
         }
-        topAudiosTrack.innerHTML = items.map((it, idx) => {
-          const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
-          const accent = STREAMS[st]?.accent || "#ffd100";
-          const thumb = it.miniatura || it.imatge || it.quadrada || "/catradio_player.jpg";
-          const dateStr = it.data ? formatTallDate(it.data, false) : "";
-          const progHtml = it.programa ? `<span class="top-audio-prog">${escapeHtml(it.programa)}</span>` : "";
-          const dateHtml = dateStr ? `${progHtml ? " · " : ""}${escapeHtml(dateStr)}` : "";
-          const subHtml = (progHtml || dateHtml) ? `<div class="top-audio-sub">${progHtml}${dateHtml}</div>` : "";
-          const durHtml = it.durada ? `<span class="top-audio-dur">${formatClipTime(it.durada)}</span>` : "";
-          return `<button type="button" class="top-audio-card" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="${escapeHtml(it.titol)}">
-            <span class="top-audio-rank">${idx + 1}</span>
-            <div class="top-audio-thumb"><img src="${escapeHtml(thumb)}" alt="" loading="lazy" decoding="async" />${durHtml}</div>
-            <div class="top-audio-meta">
-              <div class="top-audio-title">${escapeHtml(it.titol)}</div>
-              ${subHtml}
-            </div>
-          </button>`;
-        }).join("");
+        const pages = [];
+        for (let i = 0; i < items.length; i += 5) {
+          const slice = items.slice(i, i + 5);
+          pages.push(`<div class="top-audios-page">${slice.map((it, localIdx) => buildTopAudioCardHtml(it, i + localIdx)).join("")}</div>`);
+        }
+        topAudiosTrack.innerHTML = pages.join("");
+        if (topAudiosDots) {
+          topAudiosDots.classList.toggle("is-visible", pages.length > 1);
+          syncTopAudiosDots();
+        }
         updateSearchChrome();
         markCurrentTall();
       } catch (e) {
@@ -10290,6 +10371,26 @@
       } finally {
         topAudiosState.loading = false;
       }
+    }
+
+    if (topAudiosTrack) {
+      let topAudiosScrollRaf = 0;
+      topAudiosTrack.addEventListener("scroll", () => {
+        if (topAudiosScrollRaf) return;
+        topAudiosScrollRaf = requestAnimationFrame(() => {
+          topAudiosScrollRaf = 0;
+          syncTopAudiosDots();
+        });
+      }, { passive: true });
+    }
+    if (topAudiosDots && topAudiosTrack) {
+      topAudiosDots.addEventListener("click", (e) => {
+        const dot = e.target.closest(".top-audios-dot");
+        if (!dot) return;
+        const page = Number(dot.dataset.page) || 0;
+        const step = (topAudiosTrack.clientWidth || 0) + 12;
+        topAudiosTrack.scrollTo({ left: page * step, behavior: "smooth" });
+      });
     }
 
     if (topAudiosTrack) {
