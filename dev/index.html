@@ -1921,12 +1921,14 @@
 
     .talls-page.is-back-swiping .talls-back-preview {
       display: block;
-      transform: translate3d(calc((1 - var(--back-swipe-p, 0)) * -28px), 0, 0);
-      opacity: calc(0.68 + 0.32 * var(--back-swipe-p, 0));
+      transform: scale(calc(0.93 + 0.07 * var(--back-swipe-p, 0)));
+      opacity: calc(0.4 + 0.6 * var(--back-swipe-p, 0));
+      filter: blur(calc((1 - var(--back-swipe-p, 0)) * 5.5px));
+      border-radius: calc(22px * (1 - var(--back-swipe-p, 0)));
     }
 
     .talls-page.is-back-swiping.is-back-settling .talls-back-preview {
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease, filter 0.26s ease, border-radius 0.26s ease;
     }
 
     .talls-back-preview-content {
@@ -1999,6 +2001,24 @@
     @keyframes logoSwipeRight {
       0% { opacity: 0; transform: translateX(-20px); }
       100% { opacity: 1; transform: translateX(0); }
+    }
+
+    .tab-slide-left {
+      animation: tabSlideLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .tab-slide-right {
+      animation: tabSlideRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes tabSlideLeft {
+      0% { opacity: 0; transform: translate3d(34px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    @keyframes tabSlideRight {
+      0% { opacity: 0; transform: translate3d(-34px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
     }
 
     .talls-logo {
@@ -4670,7 +4690,14 @@
     /* Mode tall a la carta dins del reproductor */
     body:not(.clip-mode) .clip-el { display: none !important; }
     body.clip-mode .live-el { display: none !important; }
-    body.clip-mode .station-slider-pill { opacity: 1; }
+    body.clip-mode .station-slider-pill { opacity: 0 !important; }
+    body.clip-mode .station-btn img {
+      filter: brightness(0) invert(1) !important;
+      opacity: 0.45;
+    }
+    body.clip-mode .station-btn:hover img {
+      opacity: 0.85;
+    }
     body.clip-mode .territorial-row {
       height: 0 !important;
       margin-top: 0 !important;
@@ -13136,14 +13163,103 @@
       restoreTallsScrollPosition(restoreScroll);
     }
 
-    if (programHeaderBack) {
-      programHeaderBack.addEventListener("click", () => goBackFromProgramView(false));
+    function getVisibleProgramTabFilters() {
+      if (!programFilterChips) return [];
+      return Array.from(programFilterChips.querySelectorAll(".talls-chip"))
+        .filter((chip) => chip.style.display !== "none")
+        .sort((a, b) => (Number(a.style.order || 0) - Number(b.style.order || 0)))
+        .map((chip) => chip.dataset.filter)
+        .filter(Boolean);
     }
 
-    // Gest de lliscament lateral des de l'esquerra (estil iOS) per anar enrere dins d'un programa
+    function switchProgramTab(nextFilter, slideDir = 0) {
+      if (!nextFilter || !searchState.selectedProgram || nextFilter === searchState.programFilter) return;
+      if (nextFilter === "upcoming" || nextFilter === "info") {
+        loadProgramInfoTab(searchState.selectedProgram, nextFilter);
+      } else {
+        if (programInfoPanel) programInfoPanel.style.display = "none";
+        loadProgramClips(searchState.selectedProgram, true, nextFilter);
+      }
+      const activeChip = programFilterChips?.querySelector(`.talls-chip[data-filter="${nextFilter}"]`);
+      if (activeChip) {
+        try { activeChip.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+      }
+      if (slideDir !== 0) {
+        const targetEl = (nextFilter === "upcoming" || nextFilter === "info") ? programInfoPanel : tallsList;
+        if (targetEl) {
+          targetEl.classList.remove("tab-slide-left", "tab-slide-right");
+          void targetEl.offsetWidth;
+          targetEl.classList.add(slideDir > 0 ? "tab-slide-left" : "tab-slide-right");
+          setTimeout(() => targetEl.classList.remove("tab-slide-left", "tab-slide-right"), 290);
+        }
+      }
+    }
+
+    function animateBackFromProgramView() {
+      if (!searchState.selectedProgram || !tallsPage) {
+        goBackFromProgramView(false);
+        return;
+      }
+      if (tallsPage.classList.contains("is-back-swiping") || tallsPage.classList.contains("is-back-settling")) return;
+      const tallsInnerEl = tallsPage.querySelector(".talls-inner");
+      tallsPage.classList.add("is-back-swiping");
+      tallsPage.style.setProperty("--back-swipe-p", "0");
+      syncBackPreviewHorizontalScrolls();
+      if (tallsHeader) {
+        tallsHeader.style.transition = "none";
+        tallsHeader.style.transform = "translate3d(0, 0, 0)";
+      }
+      if (tallsInnerEl) {
+        tallsInnerEl.style.transition = "none";
+        tallsInnerEl.style.transform = "translate3d(0, 0, 0)";
+      }
+      requestAnimationFrame(() => {
+        tallsPage.classList.add("is-back-settling");
+        tallsPage.style.setProperty("--back-swipe-p", "1");
+        if (tallsHeader) {
+          tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+          tallsHeader.style.transform = "translate3d(100%, 0, 0)";
+        }
+        if (tallsInnerEl) {
+          tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+          tallsInnerEl.style.transform = "translate3d(100%, 0, 0)";
+        }
+        setTimeout(() => {
+          if (tallsHeader) {
+            tallsHeader.style.transition = "none";
+            tallsHeader.style.transform = "";
+            tallsHeader.style.opacity = "";
+          }
+          if (tallsInnerEl) {
+            tallsInnerEl.style.transition = "none";
+            tallsInnerEl.style.transform = "";
+            tallsInnerEl.style.opacity = "";
+            tallsInnerEl.style.filter = "";
+          }
+          if (searchState.selectedProgram) goBackFromProgramView(true, true);
+          requestAnimationFrame(() => {
+            tallsPage.classList.remove("is-back-swiping", "is-back-settling");
+            tallsPage.style.removeProperty("--back-swipe-p");
+            if (tallsHeader) tallsHeader.style.transition = "";
+            if (tallsInnerEl) tallsInnerEl.style.transition = "";
+            clearBackPreviewSnapshot();
+          });
+        }, 265);
+      });
+    }
+
+    if (programHeaderBack) {
+      programHeaderBack.addEventListener("click", () => animateBackFromProgramView());
+    }
+
+    // Gest de lliscament lateral dins d'un programa: canviar de pestanya o tornar enrere (estil iOS amb desenfoc i enfosquiment)
     if (tallsPage) {
       const tallsInnerEl = tallsPage.querySelector(".talls-inner");
       let backSwipe = null;
+      const getActiveProgramTabEl = () => {
+        const cur = searchState.programFilter;
+        return (cur === "upcoming" || cur === "info") ? programInfoPanel : tallsList;
+      };
       tallsPage.addEventListener("touchstart", (e) => {
         if (!searchState.selectedProgram || e.touches.length !== 1) return;
         if (e.target.closest(".talls-logo-wrap, .talls-chips, input")) return;
@@ -13152,7 +13268,7 @@
           startX: t.clientX,
           startY: t.clientY,
           dx: 0,
-          active: false,
+          mode: null, // "back" | "tab"
           cancelled: false,
           startT: performance.now()
         };
@@ -13163,29 +13279,53 @@
         const t = e.touches[0];
         const dx = t.clientX - backSwipe.startX;
         const dy = t.clientY - backSwipe.startY;
-        if (!backSwipe.active) {
+        if (!backSwipe.mode) {
           if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
             backSwipe.cancelled = true;
             return;
           }
-          if (dx > 16 && dx > Math.abs(dy) * 1.35) {
-            backSwipe.active = true;
-            tallsPage.classList.add("is-back-swiping");
-            syncBackPreviewHorizontalScrolls();
-            if (tallsInnerEl) tallsInnerEl.style.transition = "none";
-            if (tallsHeader) tallsHeader.style.transition = "none";
+          if (Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            const tabs = getVisibleProgramTabFilters();
+            const curIdx = tabs.indexOf(searchState.programFilter);
+            const fromLeftEdge = backSwipe.startX <= 36;
+            const wantsBack = dx > 0 && (fromLeftEdge || curIdx <= 0 || tabs.length <= 1);
+            if (wantsBack) {
+              backSwipe.mode = "back";
+              tallsPage.classList.add("is-back-swiping");
+              syncBackPreviewHorizontalScrolls();
+              if (tallsInnerEl) tallsInnerEl.style.transition = "none";
+              if (tallsHeader) tallsHeader.style.transition = "none";
+            } else if ((dx < 0 && curIdx >= 0 && curIdx < tabs.length - 1) || (dx > 0 && curIdx > 0)) {
+              backSwipe.mode = "tab";
+              const tabEl = getActiveProgramTabEl();
+              if (tabEl) tabEl.style.transition = "none";
+            } else {
+              backSwipe.cancelled = true;
+              return;
+            }
           } else {
             return;
           }
         }
-        backSwipe.dx = Math.max(0, dx);
-        const progress = Math.min(1, backSwipe.dx / Math.max(240, window.innerWidth));
-        tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
-        if (tallsHeader) {
-          tallsHeader.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
-        }
-        if (tallsInnerEl) {
-          tallsInnerEl.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
+        if (backSwipe.mode === "back") {
+          backSwipe.dx = Math.max(0, dx);
+          const progress = Math.min(1, backSwipe.dx / Math.max(240, window.innerWidth));
+          tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
+          if (tallsHeader) {
+            tallsHeader.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
+          }
+          if (tallsInnerEl) {
+            tallsInnerEl.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
+          }
+        } else if (backSwipe.mode === "tab") {
+          backSwipe.dx = dx;
+          const tabEl = getActiveProgramTabEl();
+          if (tabEl) {
+            const shift = Math.max(-96, Math.min(96, dx * 0.35));
+            const fade = Math.max(0.55, 1 - Math.abs(shift) / 220);
+            tabEl.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
+            tabEl.style.opacity = fade.toFixed(3);
+          }
         }
       }, { passive: true });
 
@@ -13193,19 +13333,39 @@
         if (!backSwipe) return;
         const s = backSwipe;
         backSwipe = null;
-        if (!s.active) return;
+        if (!s.mode) return;
         const dt = Math.max(1, performance.now() - s.startT);
-        const velocity = s.dx / dt;
+        const velocity = Math.abs(s.dx) / dt;
+        if (s.mode === "tab") {
+          const tabEl = getActiveProgramTabEl();
+          if (tabEl) {
+            tabEl.style.transition = "transform 0.2s ease, opacity 0.2s ease";
+            tabEl.style.transform = "";
+            tabEl.style.opacity = "";
+            setTimeout(() => { if (tabEl) tabEl.style.transition = ""; }, 210);
+          }
+          const tabs = getVisibleProgramTabFilters();
+          const curIdx = tabs.indexOf(searchState.programFilter);
+          const shouldSwitch = Math.abs(s.dx) > 48 || (velocity > 0.35 && Math.abs(s.dx) > 24);
+          if (shouldSwitch && curIdx >= 0) {
+            if (s.dx < 0 && curIdx < tabs.length - 1) {
+              switchProgramTab(tabs[curIdx + 1], 1);
+            } else if (s.dx > 0 && curIdx > 0) {
+              switchProgramTab(tabs[curIdx - 1], -1);
+            }
+          }
+          return;
+        }
         const shouldGoBack = s.dx > 84 || (velocity > 0.45 && s.dx > 38);
         if (shouldGoBack && searchState.selectedProgram) {
           tallsPage.classList.add("is-back-settling");
           tallsPage.style.setProperty("--back-swipe-p", "1");
           if (tallsHeader) {
-            tallsHeader.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
             tallsHeader.style.transform = "translate3d(100%, 0, 0)";
           }
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
             tallsInnerEl.style.transform = "translate3d(100%, 0, 0)";
           }
           setTimeout(() => {
@@ -13228,15 +13388,15 @@
               if (tallsInnerEl) tallsInnerEl.style.transition = "";
               clearBackPreviewSnapshot();
             });
-          }, 245);
+          }, 265);
         } else {
           tallsPage.classList.add("is-back-settling");
           if (tallsHeader) {
-            tallsHeader.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
             tallsHeader.style.transform = "";
           }
           if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
+            tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
             tallsInnerEl.style.transform = "";
           }
           tallsPage.style.setProperty("--back-swipe-p", "0");
@@ -13793,12 +13953,11 @@
         if (!chip || !searchState.selectedProgram) return;
         const nextFilter = chip.dataset.filter;
         if (!nextFilter || nextFilter === searchState.programFilter) return;
-        if (nextFilter === "upcoming" || nextFilter === "info") {
-          loadProgramInfoTab(searchState.selectedProgram, nextFilter);
-        } else {
-          if (programInfoPanel) programInfoPanel.style.display = "none";
-          loadProgramClips(searchState.selectedProgram, true, nextFilter);
-        }
+        const tabs = getVisibleProgramTabFilters();
+        const prevIdx = tabs.indexOf(searchState.programFilter);
+        const nextIdx = tabs.indexOf(nextFilter);
+        const slideDir = (prevIdx >= 0 && nextIdx >= 0) ? (nextIdx > prevIdx ? 1 : -1) : 0;
+        switchProgramTab(nextFilter, slideDir);
       });
     }
 
@@ -15296,7 +15455,7 @@
       document.documentElement.style.setProperty("--ambient-color", STREAMS[info.station].ambient);
       document.body.style.setProperty("--ambient-color", STREAMS[info.station].ambient);
       document.querySelectorAll(".station-btn").forEach((b) => {
-        b.classList.toggle("active", b.dataset.id === info.station);
+        b.classList.remove("active");
       });
       updateStationPillToCurrent(false, false);
 
