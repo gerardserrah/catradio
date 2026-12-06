@@ -4467,11 +4467,44 @@
       margin-bottom: 2px;
     }
 
+    @keyframes graellaLivePulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(0.82);
+        opacity: 0.72;
+      }
+    }
+
+    @keyframes graellaLiveRing {
+      0% {
+        transform: scale(1);
+        opacity: 0.65;
+      }
+      75%, 100% {
+        transform: scale(2.5);
+        opacity: 0;
+      }
+    }
+
     .graella-live-dot {
+      position: relative;
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background: currentColor;
+      animation: graellaLivePulse 1.8s ease-in-out infinite;
+    }
+
+    .graella-live-dot::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: currentColor;
+      animation: graellaLiveRing 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
     }
 
     .graella-title {
