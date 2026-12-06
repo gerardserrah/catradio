@@ -5371,9 +5371,12 @@
     .clip-fs-btn:active,
     .clip-pip-btn:active { transform: scale(0.92); }
 
-    body.clip-video-mode .clip-fs-btn,
     body.clip-video-mode .clip-pip-btn.is-supported {
       display: inline-flex;
+    }
+
+    body.clip-video-mode .clip-fs-btn {
+      display: none !important;
     }
 
     .clip-stage .program-meta-box {
@@ -5571,16 +5574,15 @@
       transition: transform 0.14s ease, opacity 0.14s ease;
     }
 
-    .clip-fs-skip-btn svg {
-      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    .clip-fs-skip-btn.skip-anim-back svg,
+    .clip-fs-skip-btn.skip-anim-fwd svg {
+      animation: clipFsSkipPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .clip-fs-skip-btn.is-rew-anim svg {
-      transform: rotate(-32deg) scale(0.92);
-    }
-
-    .clip-fs-skip-btn.is-fwd-anim svg {
-      transform: rotate(32deg) scale(0.92);
+    @keyframes clipFsSkipPop {
+      0% { transform: scale(1); }
+      42% { transform: scale(1.08); color: var(--clip-accent, #ffd100); }
+      100% { transform: scale(1); }
     }
 
     .clip-fs-skip-btn:active {
@@ -6632,21 +6634,26 @@
           </div>
           <div class="clip-fs-center">
             <button type="button" class="clip-fs-skip-btn" id="clipFsRewBtn" aria-label="Retrocedeix 15 segons">
-              <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                <path d="M12.5 11.5C14.7 9.7 17.4 8.7 20.4 8.7C26.9 8.7 32.1 13.9 32.1 20.4C32.1 26.9 26.9 32.1 20.4 32.1C14.6 32.1 9.8 27.9 8.9 22.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                <polyline points="12.2 6.8 11.8 12.1 17.1 12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                <text x="20.4" y="24.2" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="11" text-anchor="middle">15</text>
+              <svg width="38" height="34" viewBox="0 0 38 34" fill="none" aria-hidden="true">
+                <path d="M9 11H24.5C29.2 11 33 14.8 33 19.5C33 24.2 29.2 28 24.5 28H21.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14.5 5.5L8.5 11L14.5 16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="12" y="28" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="12.5" text-anchor="middle">15</text>
               </svg>
             </button>
             <button type="button" class="clip-fs-play-btn" id="clipFsPlayBtn" aria-label="Reprodueix o pausa">
-              <svg class="icon-play" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg>
-              <svg class="icon-pause" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+              <svg class="icon-play" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M7.5 4.8C6.5 4.2 5.2 4.9 5.2 6.1V17.9C5.2 19.1 6.5 19.8 7.5 19.2L18.4 13.3C19.4 12.7 19.4 11.3 18.4 10.7L7.5 4.8Z"></path>
+              </svg>
+              <svg class="icon-pause" width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4.5" height="16" rx="2"></rect>
+                <rect x="13.5" y="4" width="4.5" height="16" rx="2"></rect>
+              </svg>
             </button>
             <button type="button" class="clip-fs-skip-btn" id="clipFsFwdBtn" aria-label="Avança 15 segons">
-              <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                <path d="M27.5 11.5C25.3 9.7 22.6 8.7 19.6 8.7C13.1 8.7 7.9 13.9 7.9 20.4C7.9 26.9 13.1 32.1 19.6 32.1C25.4 32.1 30.2 27.9 31.1 22.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-                <polyline points="27.8 6.8 28.2 12.1 22.9 12.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                <text x="19.6" y="24.2" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="11" text-anchor="middle">15</text>
+              <svg width="38" height="34" viewBox="0 0 38 34" fill="none" aria-hidden="true">
+                <path d="M29 11H13.5C8.8 11 5 14.8 5 19.5C5 24.2 8.8 28 13.5 28H16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M23.5 5.5L29.5 11L23.5 16.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="26" y="28" fill="currentColor" font-family="var(--font-bold)" font-weight="700" font-size="12.5" text-anchor="middle">15</text>
               </svg>
             </button>
           </div>
@@ -15525,10 +15532,10 @@
         clipVideo.currentTime = Math.max(0, (clipVideo.currentTime || 0) - CLIP_SKIP_SECONDS);
         updateClipProgressUI();
         if (clipFsRewBtn) {
-          clipFsRewBtn.classList.remove("is-rew-anim");
+          clipFsRewBtn.classList.remove("skip-anim-back");
           void clipFsRewBtn.offsetWidth;
-          clipFsRewBtn.classList.add("is-rew-anim");
-          setTimeout(() => clipFsRewBtn.classList.remove("is-rew-anim"), 260);
+          clipFsRewBtn.classList.add("skip-anim-back");
+          setTimeout(() => clipFsRewBtn.classList.remove("skip-anim-back"), 320);
         }
         showClipFsHud(true);
       };
@@ -15539,24 +15546,27 @@
         clipVideo.currentTime = Math.min(dur, (clipVideo.currentTime || 0) + CLIP_SKIP_SECONDS);
         updateClipProgressUI();
         if (clipFsFwdBtn) {
-          clipFsFwdBtn.classList.remove("is-fwd-anim");
+          clipFsFwdBtn.classList.remove("skip-anim-fwd");
           void clipFsFwdBtn.offsetWidth;
-          clipFsFwdBtn.classList.add("is-fwd-anim");
-          setTimeout(() => clipFsFwdBtn.classList.remove("is-fwd-anim"), 260);
+          clipFsFwdBtn.classList.add("skip-anim-fwd");
+          setTimeout(() => clipFsFwdBtn.classList.remove("skip-anim-fwd"), 320);
         }
         showClipFsHud(true);
+      };
+      const toggleVideoFillMode = () => {
+        if (clipVideo) {
+          const aspectFill = Math.max(1, (window.innerWidth / Math.max(1, window.innerHeight)) / (16 / 9));
+          clipVideo.style.setProperty("--video-fill-scale", aspectFill.toFixed(3));
+        }
+        const on = document.body.classList.toggle("is-video-fill");
+        if (clipFsFillBtn) clipFsFillBtn.classList.toggle("is-active", on);
       };
       if (clipFsRewBtn) clipFsRewBtn.addEventListener("click", rewindHud);
       if (clipFsFwdBtn) clipFsFwdBtn.addEventListener("click", forwardHud);
       if (clipFsFillBtn) {
         clipFsFillBtn.addEventListener("click", (e) => {
           e.stopPropagation();
-          if (clipVideo) {
-            const aspectFill = Math.max(1, (window.innerWidth / Math.max(1, window.innerHeight)) / (16 / 9));
-            clipVideo.style.setProperty("--video-fill-scale", aspectFill.toFixed(3));
-          }
-          const on = document.body.classList.toggle("is-video-fill");
-          clipFsFillBtn.classList.toggle("is-active", on);
+          toggleVideoFillMode();
           showClipFsHud(true);
         });
       }
@@ -15590,15 +15600,30 @@
         });
       }
       if (clipArtworkWrapper) {
+        let lastVideoTapTs = 0;
+        let singleTapTimer = null;
         clipArtworkWrapper.addEventListener("click", (e) => {
           if (!document.body.classList.contains("video-landscape-fs")) return;
           if (e.target.closest("button, input")) return;
           e.stopPropagation();
-          if (clipFsHud.classList.contains("is-controls-visible")) {
-            setClipFsHudVisible(false);
-          } else {
+          const now = Date.now();
+          if ((now - lastVideoTapTs) < 280) {
+            if (singleTapTimer) { clearTimeout(singleTapTimer); singleTapTimer = null; }
+            lastVideoTapTs = 0;
+            toggleVideoFillMode();
             showClipFsHud(true);
+            return;
           }
+          lastVideoTapTs = now;
+          if (singleTapTimer) clearTimeout(singleTapTimer);
+          singleTapTimer = setTimeout(() => {
+            singleTapTimer = null;
+            if (clipFsHud.classList.contains("is-controls-visible")) {
+              setClipFsHudVisible(false);
+            } else {
+              showClipFsHud(true);
+            }
+          }, 250);
         });
       }
     }
