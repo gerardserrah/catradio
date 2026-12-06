@@ -441,7 +441,7 @@ async function fetchProgramHero(id, slugHint = null) {
       try {
         const html = await fetch(`https://www.3cat.cat/3cat/${encodeURIComponent(slug)}/`, {
           headers: FETCH_HEADERS,
-          signal: AbortSignal.timeout(1800)
+          signal: AbortSignal.timeout(3200)
         }).then((res) => (res.ok ? res.text() : ""));
         if (html) {
           const nextMatch = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
@@ -470,7 +470,9 @@ async function fetchProgramHero(id, slugHint = null) {
       poster: poster || null,
       podcast: podcast || null
     };
-    PROGRAM_HERO_CACHE.set(key, { ts: Date.now(), data });
+    if (data.logo || data.banner || data.poster || data.podcast) {
+      PROGRAM_HERO_CACHE.set(key, { ts: Date.now(), data });
+    }
     return data;
   } catch (e) {
     return null;
@@ -483,7 +485,8 @@ async function handleProgramHero(req, res) {
   if (!id) return res.status(400).json({ error: "Missing program id" });
   const hero = await fetchProgramHero(id, slugHint);
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=86400");
+  const hasAny = !!(hero && (hero.logo || hero.banner || hero.poster || hero.podcast));
+  res.setHeader("Cache-Control", hasAny ? "s-maxage=3600, stale-while-revalidate=86400" : "no-store");
   return res.status(200).json({ id, hero });
 }
 
