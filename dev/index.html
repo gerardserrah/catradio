@@ -4473,6 +4473,24 @@
       min-width: 0;
     }
 
+    .tall-item-row.is-current {
+      padding: 10px;
+      margin: 2px -4px;
+      width: calc(100% + 8px);
+      border-radius: 13px;
+      background: color-mix(in srgb, var(--item-accent, #ffd100) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--item-accent, #ffd100) 32%, transparent);
+    }
+
+    .tall-item-row.is-current .tall-item {
+      padding: 2px 0;
+      margin: 0;
+      width: auto;
+      border-radius: 0;
+      background: none;
+      border: none;
+    }
+
     .dl-modal-danger {
       height: 44px;
       border-radius: 12px;
@@ -9264,7 +9282,10 @@
 
     function markCurrentTall() {
       tallsList.querySelectorAll(".tall-item").forEach((el) => {
-        el.classList.toggle("is-current", !!currentClip && String(currentClip.id) === el.dataset.id);
+        const isCurr = !!currentClip && String(currentClip.id) === el.dataset.id;
+        el.classList.toggle("is-current", isCurr);
+        const row = el.closest(".tall-item-row");
+        if (row) row.classList.toggle("is-current", isCurr);
       });
       if (sonsTrack) {
         sonsTrack.querySelectorAll(".son-card").forEach((el) => {
@@ -9794,7 +9815,7 @@
         const downloaded = isClipDownloaded(idKey);
         const lightCls = LIGHT_ICON_STATIONS.includes(st) ? " light-text" : "";
         const stateCls = active ? " is-downloading" : (downloaded ? " is-downloaded" : "");
-        return `<div class="tall-item-row">
+        return `<div class="tall-item-row" style="--item-accent:${accent}">
           ${itemBtn}
           <button type="button" class="tall-dl-btn${stateCls}${lightCls}" data-dl-idx="${idx}" data-dl-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="Descarrega">${getListDownloadBtnHtml(idKey)}</button>
         </div>`;
