@@ -12756,7 +12756,13 @@
       searchState.loading = false;
       updateSearchChrome();
       if (tallsState.items.length) {
-        renderTallsItems(tallsState.items, false, tallsState.items);
+        if (skipAnim && savedHomeTallsListHtml) {
+          tallsList.innerHTML = savedHomeTallsListHtml;
+          savedHomeTallsListHtml = "";
+          markCurrentTall();
+        } else {
+          renderTallsItems(tallsState.items, false, tallsState.items);
+        }
         tallsStatus.style.display = "none";
         tallsMore.style.display = tallsState.pagina < tallsState.totalPagines ? "block" : "none";
       } else {
@@ -13615,11 +13621,13 @@
     const tallsBackPreview = document.getElementById("tallsBackPreview");
     let savedBackScrollTop = 0;
     let savedBackHorizontalScrolls = [];
+    let savedHomeTallsListHtml = "";
     function captureBackPreviewSnapshot() {
       if (!tallsBackPreview || !tallsPage) return;
       const inner = tallsPage.querySelector(".talls-inner");
       if (!inner) return;
       savedBackScrollTop = tallsPage.scrollTop || 0;
+      savedHomeTallsListHtml = (!searchState.open && searchState.browseMode === "home" && tallsList) ? tallsList.innerHTML : "";
       const origScrollers = inner.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
       savedBackHorizontalScrolls = Array.from(origScrollers, (el) => el.scrollLeft || 0);
       const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
@@ -13943,11 +13951,13 @@
           }
           if (searchState.selectedProgram) goBackFromProgramView(true, true);
           requestAnimationFrame(() => {
-            tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-            tallsPage.style.removeProperty("--back-swipe-p");
-            if (tallsHeader) tallsHeader.style.transition = "";
-            if (tallsInnerEl) tallsInnerEl.style.transition = "";
-            clearBackPreviewSnapshot();
+            requestAnimationFrame(() => {
+              tallsPage.classList.remove("is-back-swiping", "is-back-settling");
+              tallsPage.style.removeProperty("--back-swipe-p");
+              if (tallsHeader) tallsHeader.style.transition = "";
+              if (tallsInnerEl) tallsInnerEl.style.transition = "";
+              clearBackPreviewSnapshot();
+            });
           });
         }, 265);
       });
@@ -14124,11 +14134,13 @@
             }
             if (searchState.selectedProgram) goBackFromProgramView(true, true);
             requestAnimationFrame(() => {
-              tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-              tallsPage.style.removeProperty("--back-swipe-p");
-              if (tallsHeader) tallsHeader.style.transition = "";
-              if (tallsInnerEl) tallsInnerEl.style.transition = "";
-              clearBackPreviewSnapshot();
+              requestAnimationFrame(() => {
+                tallsPage.classList.remove("is-back-swiping", "is-back-settling");
+                tallsPage.style.removeProperty("--back-swipe-p");
+                if (tallsHeader) tallsHeader.style.transition = "";
+                if (tallsInnerEl) tallsInnerEl.style.transition = "";
+                clearBackPreviewSnapshot();
+              });
             });
           }, 265);
         } else {
@@ -14989,7 +15001,13 @@
       if (tallsSearchBox) tallsSearchBox.classList.remove("has-value");
       updateSearchChrome();
       if (tallsState.items.length) {
-        renderTallsItems(tallsState.items, false, tallsState.items);
+        if (skipAnim && savedHomeTallsListHtml) {
+          tallsList.innerHTML = savedHomeTallsListHtml;
+          savedHomeTallsListHtml = "";
+          markCurrentTall();
+        } else {
+          renderTallsItems(tallsState.items, false, tallsState.items);
+        }
         tallsStatus.style.display = "none";
         tallsMore.style.display = tallsState.pagina < tallsState.totalPagines ? "block" : "none";
       } else {
