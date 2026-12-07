@@ -3064,11 +3064,17 @@
         position: absolute;
         left: var(--hero-left);
         right: 0;
-        top: 58%;
-        transform: translateY(-50%);
+        top: auto;
+        bottom: max(calc(max(calc(env(safe-area-inset-bottom, 0px) - 2px), 10px) + 142px), 34%);
+        transform: translate3d(0, 0, 0);
         width: auto;
         padding: 0 24px;
         z-index: 3;
+        transition: bottom 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.nav-collapsed .talls-page.is-program-view .program-hero-brand {
+        bottom: max(calc(max(calc(env(safe-area-inset-bottom, 0px) - 2px), 10px) + 74px), 34%);
       }
 
       .talls-page.is-program-view .program-landscape-brand {
