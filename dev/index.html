@@ -3938,7 +3938,7 @@
       overflow: visible;
       border-radius: 999px;
       pointer-events: none;
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform;
     }
 
@@ -3951,9 +3951,9 @@
       backdrop-filter: blur(18px) saturate(1.6);
       transform: scale(1);
       transition:
-        transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.26s ease,
-        background-color 0.26s ease;
+        transform 0.38s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.38s ease,
+        background-color 0.38s ease;
       will-change: transform;
     }
 
@@ -3968,11 +3968,12 @@
       transition: none;
     }
 
+    .bottom-nav-pill.is-pressed .bottom-nav-pill-bg,
     .bottom-nav-pill.is-dragging .bottom-nav-pill-bg,
     .bottom-nav-pill.is-moving .bottom-nav-pill-bg {
-      transform: scale(1.1, 1.16);
-      background: rgba(16, 16, 20, 0.88);
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transform: scale(1.16, 1.24);
+      background: rgba(16, 16, 20, 0.9);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
 
     .bottom-nav-pill-inner {
@@ -3984,7 +3985,7 @@
       display: flex;
       align-items: center;
       pointer-events: none;
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform;
     }
 
@@ -13531,6 +13532,7 @@
         if (document.body.classList.contains("nav-collapsed")) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
         navDrag = { id: e.pointerId, startX: e.clientX, active: false, lastIdx: -1 };
+        if (bottomNavPill) bottomNavPill.classList.add("is-pressed");
       });
 
       bottomNav.addEventListener("pointermove", (e) => {
@@ -13561,7 +13563,7 @@
         if (!navDrag || e.pointerId !== navDrag.id) return;
         const wasDrag = navDrag.active;
         navDrag = null;
-        if (bottomNavPill) bottomNavPill.classList.remove("is-dragging");
+        if (bottomNavPill) bottomNavPill.classList.remove("is-dragging", "is-pressed");
         if (wasDrag) {
           suppressNavClick = true;
           setTimeout(() => { suppressNavClick = false; }, 60);
@@ -13576,7 +13578,7 @@
       bottomNav.addEventListener("pointerup", finishNavPointer);
       bottomNav.addEventListener("pointercancel", () => {
         navDrag = null;
-        if (bottomNavPill) bottomNavPill.classList.remove("is-dragging");
+        if (bottomNavPill) bottomNavPill.classList.remove("is-dragging", "is-pressed");
         updateBottomNavActive();
       });
       bottomNav.addEventListener("click", (e) => {
@@ -13597,7 +13599,7 @@
           clearTimeout(bottomNavPill._moveTimer);
           bottomNavPill._moveTimer = setTimeout(() => {
             bottomNavPill.classList.remove("is-moving");
-          }, 220);
+          }, 340);
         }
         document.body.classList.remove("nav-collapsed");
         activateBottomNavTab(btn.dataset.tab);
