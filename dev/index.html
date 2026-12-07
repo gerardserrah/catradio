@@ -2722,6 +2722,24 @@
       animation-delay: calc(min(var(--stagger-i, 0), 15) * 36ms);
     }
 
+    @keyframes programItemCascadeIn {
+      0% {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .talls-page.is-program-view .talls-list.is-cascading > .tall-item,
+    .talls-page.is-program-view .talls-list.is-cascading > .tall-item-row,
+    .talls-page.is-program-view .program-info-panel.is-cascading > * {
+      animation: programItemCascadeIn 0.44s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(min(var(--stagger-i, 0), 14) * 32ms);
+    }
+
     .programs-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -11429,7 +11447,7 @@
         const subHtml = (!hideProgramLabel && it.programa)
           ? `<span class="tall-prog-inline">${escapeHtml(it.programa)}</span>${dateStr ? ` · ${escapeHtml(dateStr)}` : ""}`
           : escapeHtml(dateStr);
-        const itemBtn = `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
+        const itemBtn = `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}${showInlineDownload ? "" : `;--stagger-i:${i}`}">
           <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
           <div class="tall-text">
             <div class="tall-title">${escapeHtml(it.titol)}</div>
@@ -11442,11 +11460,23 @@
         const downloaded = isClipDownloaded(idKey);
         const lightCls = LIGHT_ICON_STATIONS.includes(st) ? " light-text" : "";
         const stateCls = active ? " is-downloading" : (downloaded ? " is-downloaded" : "");
-        return `<div class="tall-item-row" style="--item-accent:${accent}">
+        return `<div class="tall-item-row" style="--item-accent:${accent};--stagger-i:${i}">
           ${itemBtn}
           <button type="button" class="tall-dl-btn${stateCls}${lightCls}" data-dl-idx="${idx}" data-dl-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="Descarrega">${getListDownloadBtnHtml(idKey)}</button>
         </div>`;
       }).join("");
+    }
+
+    function triggerProgramCascade(el) {
+      if (!el) return;
+      el.classList.remove("is-cascading");
+      Array.from(el.children).forEach((child, idx) => {
+        if (!child.style.getPropertyValue("--stagger-i")) {
+          child.style.setProperty("--stagger-i", String(idx));
+        }
+      });
+      void el.offsetWidth;
+      el.classList.add("is-cascading");
     }
 
     function renderTallsItems(items, append, listSource = tallsState.items) {
@@ -11759,7 +11789,8 @@
       if (token !== searchState.token || searchState.programFilter !== tab) return;
 
       programInfoPanel.innerHTML = buildProgramInfoHtml(program, tab, info);
-      if (!skipEnterAnim) animateViewEnter(programInfoPanel);
+      if (!skipEnterAnim) triggerProgramCascade(programInfoPanel);
+      else programInfoPanel.classList.remove("is-cascading");
     }
 
     const BOTTOM_NAV_TABS = ["home", "live", "all-programs", "graella", "downloads"];
@@ -14938,7 +14969,7 @@
 
       updateSearchChrome();
       if (reset && switchingProgram) {
-        animateViewEnter(programHero, programFilterChips);
+        animateViewEnter(programHero, programChipsRow || programFilterChips);
       }
 
       const applyProgramData = (data, replaceAll = false) => {
@@ -14987,7 +15018,8 @@
           searchState.items = searchState.items.concat(items);
           renderTallsItems(items, !reset, searchState.items);
         }
-        if (reset && !replaceAll && !skipEnterAnim) animateViewEnter(tallsList);
+        if (reset && !replaceAll && !skipEnterAnim) triggerProgramCascade(tallsList);
+        else if (replaceAll || skipEnterAnim) tallsList.classList.remove("is-cascading");
         tallsStatus.style.display = searchState.items.length ? "none" : "block";
         tallsStatus.textContent = searchState.items.length
           ? ""
