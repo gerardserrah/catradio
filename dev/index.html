@@ -13391,6 +13391,27 @@
             }
             drawer.innerHTML = parts.join("");
             wrap.appendChild(drawer);
+            const targetH = drawer.offsetHeight;
+            const totalItems = drawer.querySelectorAll(".graella-hour-btn, .graella-av-row").length;
+            const openDurMs = Math.max(280, Math.min(totalItems, 12) * 32 + 220);
+            drawer.style.height = "0px";
+            drawer.style.paddingTop = "0px";
+            drawer.style.paddingBottom = "0px";
+            drawer.style.marginTop = "0px";
+            drawer.style.opacity = "0";
+            void drawer.offsetHeight;
+            drawer.style.transition = `height ${openDurMs}ms cubic-bezier(0.16, 1, 0.3, 1), padding ${openDurMs}ms cubic-bezier(0.16, 1, 0.3, 1), margin ${openDurMs}ms cubic-bezier(0.16, 1, 0.3, 1), opacity ${Math.round(openDurMs * 0.65)}ms ease`;
+            drawer.style.height = `${targetH}px`;
+            drawer.style.paddingTop = "";
+            drawer.style.paddingBottom = "";
+            drawer.style.marginTop = "";
+            drawer.style.opacity = "1";
+            setTimeout(() => {
+              if (!drawer.classList.contains("is-closing")) {
+                drawer.style.height = "";
+                drawer.style.transition = "";
+              }
+            }, openDurMs + 25);
             return;
           }
         }
