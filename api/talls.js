@@ -34,10 +34,41 @@ function decodeHtmlEntities(str) {
     .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)));
 }
 
+function isLandscapeImg(img) {
+  if (!img) return false;
+  const rel = String(img.rel_name || "").toUpperCase();
+  if (rel === "IMATGE_169") return true;
+  const m = String(img.mida || "").match(/^(\d+)x(\d+)$/);
+  if (m) return Number(m[1]) > Number(m[2]);
+  return false;
+}
+
+function pickFromBucket(arr, mida) {
+  if (!arr.length) return null;
+  const exact = arr.find((i) => i.mida === mida && i.text);
+  if (exact) return exact.text;
+  const master169 = arr.find((i) => String(i.rel_name || "").toUpperCase() === "IMATGE_169" && i.text);
+  if (master169) return resizeCcmaImg(master169.text, mida);
+  const anyLandscape = arr.find((i) => isLandscapeImg(i) && i.text);
+  if (anyLandscape) return resizeCcmaImg(anyLandscape.text, mida);
+  const poster = arr.find((i) => String(i.rel_name || "").toUpperCase() === "IMG_POSTER" && i.text);
+  if (poster) return resizeCcmaImg(poster.text, mida);
+  return null;
+}
+
 function pickImage(images, mida) {
   const list = Array.isArray(images) ? images : [];
   const own = list.filter((i) => !i.tipologia || i.tipologia === "WCR_AUDIO");
-  return (own.find((i) => i.mida === mida) || own[0] || list.find((i) => i.tipologia === "WCR_PROGRAMA" && i.mida === mida) || list[0] || {}).text || null;
+  const seccio = list.filter((i) => i.tipologia === "WCR_SECCIO");
+  const prog = list.filter((i) => i.tipologia === "WCR_PROGRAMA");
+  return (
+    pickFromBucket(own, mida) ||
+    pickFromBucket(seccio, mida) ||
+    pickFromBucket(prog, mida) ||
+    (own[0] && own[0].text) ||
+    (list[0] && list[0].text) ||
+    null
+  );
 }
 
 function resizeCcmaImg(url, dims) {
@@ -548,8 +579,8 @@ async function handleProgramAudios(req, res) {
     : null;
 
   if (requestedFilter === "auto" && pagina === 1) {
-    const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=15&pagina=1`;
-    const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=15&pagina=1`;
+    const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=15&pagina=1&master=yes`;
+    const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=15&pagina=1&master=yes`;
     const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=12&pagina=1`;
 
     [sencersData, momentsData, videosData] = await Promise.all([
@@ -591,15 +622,15 @@ async function handleProgramAudios(req, res) {
       let tipusParam = "";
       if (filter === "sencers") tipusParam = "&tipus_audio=CRTAPROG";
       else if (filter === "moments") tipusParam = "&tipus_audio=CRTATALL,CRTASEC";
-      mainUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=25&pagina=${pagina}`;
+      mainUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=25&pagina=${pagina}&master=yes`;
     }
 
     const needProbes = pagina === 1 && !skipMeta;
     const sencersProbeUrl = (needProbes && filter !== "sencers")
-      ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=1&pagina=1`
+      ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=1&pagina=1&master=yes`
       : null;
     const momentsProbeUrl = (needProbes && filter !== "moments")
-      ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1`
+      ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1&master=yes`
       : null;
     const videosProbeUrl = (needProbes && filter !== "videos")
       ? `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=1&pagina=1`
@@ -857,7 +888,7 @@ async function handleSearch(req, res) {
     let items = [];
     let totalPagines = 1;
     if (dayStrings.length === 1) {
-      const url = `https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(dayStrings[0])}&items_pagina=30&pagina=${pagina}`;
+      const url = `https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(dayStrings[0])}&items_pagina=30&pagina=${pagina}&master=yes`;
       const r = await fetch(url, { headers: FETCH_HEADERS }).then((x) => x.json()).catch(() => null);
       const raw = r?.resposta?.items?.item || [];
       items = raw.map((x) => mapAudioItem(x)).filter((i) => i.mp3 && matchesQ(i));
@@ -869,7 +900,7 @@ async function handleSearch(req, res) {
       const slice = dayStrings.slice((pagina - 1) * DAYS_PER_PAGE, pagina * DAYS_PER_PAGE);
       const results = await Promise.all(
         slice.map((ds) =>
-          fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(ds)}&items_pagina=30&pagina=1`, {
+          fetch(`https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(ds)}&items_pagina=30&pagina=1&master=yes`, {
             headers: FETCH_HEADERS
           }).then((x) => x.json()).catch(() => null)
         )
@@ -909,7 +940,7 @@ async function handleSearch(req, res) {
   // Cerca directa per data (ex. "30/11/2026", "30 nov", "ahir", "avui")
   const dateParam = parseSearchDateQuery(q);
   if (dateParam) {
-    const dateUrl = `https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(dateParam)}&items_pagina=30&pagina=${pagina}`;
+    const dateUrl = `https://api.3cat.cat/audios?data_publicacio=${encodeURIComponent(dateParam)}&items_pagina=30&pagina=${pagina}&master=yes`;
     const dateRes = await fetch(dateUrl, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null);
     const rawItems = dateRes?.resposta?.items?.item || [];
     const items = rawItems.map((x) => mapAudioItem(x)).filter((i) => i.mp3);
@@ -1412,7 +1443,7 @@ async function handleTopAudios(res) {
     }
     const fetched = await Promise.allSettled(
       ids.map((id) =>
-        fetch(`https://api.3cat.cat/audios?id=${encodeURIComponent(id)}`, {
+        fetch(`https://api.3cat.cat/audios?id=${encodeURIComponent(id)}&master=yes`, {
           headers: FETCH_HEADERS,
           signal: AbortSignal.timeout(4000)
         })
@@ -1487,7 +1518,7 @@ export default async function handler(req, res) {
 
     const emissora = EMISSORES.has(req.query.emissora) ? req.query.emissora : "PUC_CR";
     const pagina = Math.max(1, Math.min(50, parseInt(req.query.pagina, 10) || 1));
-    const target = `https://api.3cat.cat/audios?emissora=${emissora}&tipus_audio=CRTATALL,CRTASEC&items_pagina=30&pagina=${pagina}`;
+    const target = `https://api.3cat.cat/audios?emissora=${emissora}&tipus_audio=CRTATALL,CRTASEC&items_pagina=30&pagina=${pagina}&master=yes`;
 
     const response = await fetch(target, { headers: FETCH_HEADERS });
     const data = await response.json();
