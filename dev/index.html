@@ -14594,6 +14594,8 @@
         searchState.items = [];
         tallsList.innerHTML = "";
         if (switchingProgram) {
+          programNavNeedsUserScroll = true;
+          programAutoScrollGuardUntil = Date.now() + 700;
           tallsPage.scrollTop = 0;
           if (tallsInner) tallsInner.scrollTop = 0;
         }
@@ -15473,9 +15475,14 @@
     let navManualExpandUntil = 0;
     let graellaNeedsUserScroll = false;
     let graellaAutoScrollGuardUntil = 0;
+    let programNavNeedsUserScroll = false;
+    let programAutoScrollGuardUntil = 0;
     function updateCollapsedNavOnScroll() {
       if (!tallsPage) return;
       if (searchState.browseMode === "graella" && (graellaNeedsUserScroll || Date.now() < graellaAutoScrollGuardUntil)) {
+        return;
+      }
+      if (searchState.selectedProgram && (programNavNeedsUserScroll || Date.now() < programAutoScrollGuardUntil)) {
         return;
       }
       const y = tallsPage.scrollTop || 0;
@@ -15487,14 +15494,18 @@
     }
 
     if (tallsPage) {
-      const markGraellaUserScrolled = () => {
+      const markUserScrolled = () => {
         if (searchState.browseMode === "graella" && graellaNeedsUserScroll) {
           graellaNeedsUserScroll = false;
           graellaAutoScrollGuardUntil = 0;
         }
+        if (searchState.selectedProgram && programNavNeedsUserScroll) {
+          programNavNeedsUserScroll = false;
+          programAutoScrollGuardUntil = 0;
+        }
       };
-      tallsPage.addEventListener("touchmove", markGraellaUserScrolled, { passive: true });
-      tallsPage.addEventListener("wheel", markGraellaUserScrolled, { passive: true });
+      tallsPage.addEventListener("touchmove", markUserScrolled, { passive: true });
+      tallsPage.addEventListener("wheel", markUserScrolled, { passive: true });
     }
 
     if (tallsInner) {
