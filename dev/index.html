@@ -13740,8 +13740,12 @@
         returnToTallsHome(true);
       }
       restoreTallsScrollPosition(restoreScroll);
+      if (tallsPage) void tallsPage.offsetWidth;
       restoreRealHorizontalScrolls(scrollsToRestore);
-      requestAnimationFrame(() => restoreRealHorizontalScrolls(scrollsToRestore));
+      requestAnimationFrame(() => {
+        restoreRealHorizontalScrolls(scrollsToRestore);
+        requestAnimationFrame(() => restoreRealHorizontalScrolls(scrollsToRestore));
+      });
     }
 
     const programTabViewport = document.getElementById("programTabViewport");
@@ -13936,6 +13940,7 @@
       tallsPage.classList.add("is-back-swiping");
       tallsPage.style.setProperty("--back-swipe-p", "0");
       syncBackPreviewHorizontalScrolls();
+      requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
       if (tallsHeader) {
         tallsHeader.style.transition = "none";
         tallsHeader.style.transform = "translate3d(0, 0, 0)";
