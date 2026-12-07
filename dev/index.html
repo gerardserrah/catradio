@@ -3911,7 +3911,8 @@
       justify-content: center;
     }
 
-    body.nav-collapsed .bottom-nav-pill {
+    body.nav-collapsed .bottom-nav-pill,
+    body.nav-collapsed .bottom-nav-pill-bg {
       opacity: 0;
     }
 
@@ -3935,57 +3936,69 @@
       display: none;
     }
 
+    .bottom-nav-pill-bg {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / 5);
+      z-index: 2;
+      border-radius: 999px;
+      background: rgba(10, 10, 12, 0.82);
+      pointer-events: none;
+      scale: 1;
+      transition:
+        transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+        scale 0.58s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.58s ease,
+        background-color 0.58s ease;
+      will-change: transform, scale;
+    }
+
+    .bottom-nav-pill-bg.is-dragging {
+      transition:
+        scale 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.28s ease,
+        background-color 0.28s ease;
+    }
+
+    .bottom-nav-pill-bg.is-pressed,
+    .bottom-nav-pill-bg.is-dragging,
+    .bottom-nav-pill-bg.is-moving {
+      scale: 1.16 1.24;
+      background: rgba(16, 16, 20, 0.92);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition:
+        transform 0.48s cubic-bezier(0.16, 1, 0.3, 1),
+        scale 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.28s ease,
+        background-color 0.28s ease;
+    }
+
+    .bottom-nav-pill-bg.is-dragging.is-pressed,
+    .bottom-nav-pill-bg.is-dragging.is-moving {
+      transition:
+        scale 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.28s ease,
+        background-color 0.28s ease;
+    }
+
     .bottom-nav-pill {
       position: absolute;
       top: 4px;
       bottom: 4px;
-      left: 5px;
+      left: 4px;
       width: calc((100% - 8px) / 5);
-      z-index: 2;
-      overflow: visible;
+      z-index: 3;
+      overflow: hidden;
       border-radius: 999px;
       pointer-events: none;
       transition: transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: transform;
     }
 
-    .bottom-nav-pill-bg {
-      position: absolute;
-      inset: 0;
-      border-radius: 999px;
-      background: rgba(10, 10, 12, 0.78);
-      -webkit-backdrop-filter: blur(18px) saturate(1.6);
-      backdrop-filter: blur(18px) saturate(1.6);
-      transform: scale(1);
-      transition:
-        transform 0.58s cubic-bezier(0.16, 1, 0.3, 1),
-        box-shadow 0.58s ease,
-        background-color 0.58s ease;
-      will-change: transform;
-    }
-
-    .bottom-nav-pill-clip {
-      position: absolute;
-      inset: 0;
-      border-radius: 999px;
-      overflow: hidden;
-      transform: translateZ(0);
-    }
-
     .bottom-nav-pill.is-dragging {
       transition: none;
-    }
-
-    .bottom-nav-pill.is-pressed .bottom-nav-pill-bg,
-    .bottom-nav-pill.is-dragging .bottom-nav-pill-bg,
-    .bottom-nav-pill.is-moving .bottom-nav-pill-bg {
-      transform: scale(1.16, 1.24);
-      background: rgba(16, 16, 20, 0.9);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-      transition:
-        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.28s ease,
-        background-color 0.28s ease;
     }
 
     .bottom-nav-pill-inner {
@@ -7290,10 +7303,9 @@
 
   <!-- Menú inferior estil Apple Music (només icones) -->
   <nav class="bottom-nav" id="bottomNav" aria-label="Navegació principal">
+    <div class="bottom-nav-pill-bg" id="bottomNavPillBg" aria-hidden="true"></div>
     <div class="bottom-nav-pill" id="bottomNavPill" aria-hidden="true">
-      <div class="bottom-nav-pill-bg"></div>
-      <div class="bottom-nav-pill-clip">
-        <div class="bottom-nav-pill-inner" id="bottomNavPillInner">
+      <div class="bottom-nav-pill-inner" id="bottomNavPillInner">
         <div class="bottom-nav-lens-item">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.47 3.84a.75.75 0 0 1 1.06 0l8.69 8.69a.75.75 0 1 0 1.06-1.06l-8.689-8.69a2.25 2.25 0 0 0-3.182 0l-8.69 8.69a.75.75 0 0 0 1.061 1.06l8.69-8.69Z"/><path d="m12 5.432 8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 0 1-.75-.75v-4.5a.75.75 0 0 0-.75-.75h-3a.75.75 0 0 0-.75.75V21a.75.75 0 0 1-.75.75H5.625a1.875 1.875 0 0 1-1.875-1.875v-6.198a2.29 2.29 0 0 0 .091-.086L12 5.432Z"/></svg>
           <span class="bottom-nav-label">Inici</span>
@@ -7314,7 +7326,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/></svg>
           <span class="bottom-nav-label">Descàrregues</span>
         </div>
-      </div>
       </div>
     </div>
     <button type="button" class="bottom-nav-item is-active" data-tab="home" aria-label="Inici" title="Inici">
@@ -10509,6 +10520,7 @@
     const graellaDayChips = document.getElementById("graellaDayChips");
     const graellaList = document.getElementById("graellaList");
     const bottomNav = document.getElementById("bottomNav");
+    const bottomNavPillBg = document.getElementById("bottomNavPillBg");
     const bottomNavPill = document.getElementById("bottomNavPill");
     const bottomNavPillInner = document.getElementById("bottomNavPillInner");
     const bottomNavDownloadsBadge = document.getElementById("bottomNavDownloadsBadge");
@@ -11735,7 +11747,9 @@
       });
       if (bottomNavPill && !bottomNavPill.classList.contains("is-dragging")) {
         const idx = Math.max(0, BOTTOM_NAV_TABS.indexOf(activeTab));
-        bottomNavPill.style.transform = `translate3d(${idx * 100}%, 0, 0)`;
+        const tx = `translate3d(${idx * 100}%, 0, 0)`;
+        bottomNavPill.style.transform = tx;
+        if (bottomNavPillBg) bottomNavPillBg.style.transform = tx;
         if (bottomNavPillInner) {
           bottomNavPillInner.style.transform = `translate3d(${(-idx * (100 / BOTTOM_NAV_TABS.length)).toFixed(4)}%, 0, 0)`;
         }
@@ -13550,7 +13564,7 @@
         if (document.body.classList.contains("nav-collapsed")) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
         navDrag = { id: e.pointerId, startX: e.clientX, active: false, lastIdx: -1 };
-        if (bottomNavPill) bottomNavPill.classList.add("is-pressed");
+        if (bottomNavPillBg) bottomNavPillBg.classList.add("is-pressed");
       });
 
       bottomNav.addEventListener("pointermove", (e) => {
@@ -13560,13 +13574,16 @@
           navDrag.active = true;
           try { bottomNav.setPointerCapture(e.pointerId); } catch (err) {}
           if (bottomNavPill) bottomNavPill.classList.add("is-dragging");
+          if (bottomNavPillBg) bottomNavPillBg.classList.add("is-dragging");
         }
         if (!navDrag.active) return;
         const { idx, relX, tabW } = getTabIndexFromX(e.clientX);
         if (bottomNavPill) {
           const maxShift = tabW * (BOTTOM_NAV_TABS.length - 1);
           const px = Math.min(maxShift, Math.max(0, relX - tabW / 2));
-          bottomNavPill.style.transform = `translate3d(${px.toFixed(1)}px, 0, 0)`;
+          const tx = `translate3d(${px.toFixed(1)}px, 0, 0)`;
+          bottomNavPill.style.transform = tx;
+          if (bottomNavPillBg) bottomNavPillBg.style.transform = tx;
           if (bottomNavPillInner) {
             bottomNavPillInner.style.transform = `translate3d(${(-px).toFixed(1)}px, 0, 0)`;
           }
@@ -13581,7 +13598,8 @@
         if (!navDrag || e.pointerId !== navDrag.id) return;
         const wasDrag = navDrag.active;
         navDrag = null;
-        if (bottomNavPill) bottomNavPill.classList.remove("is-dragging", "is-pressed");
+        if (bottomNavPill) bottomNavPill.classList.remove("is-dragging");
+        if (bottomNavPillBg) bottomNavPillBg.classList.remove("is-dragging", "is-pressed");
         if (wasDrag) {
           suppressNavClick = true;
           setTimeout(() => { suppressNavClick = false; }, 60);
@@ -13596,7 +13614,8 @@
       bottomNav.addEventListener("pointerup", finishNavPointer);
       bottomNav.addEventListener("pointercancel", () => {
         navDrag = null;
-        if (bottomNavPill) bottomNavPill.classList.remove("is-dragging", "is-pressed");
+        if (bottomNavPill) bottomNavPill.classList.remove("is-dragging");
+        if (bottomNavPillBg) bottomNavPillBg.classList.remove("is-dragging", "is-pressed");
         updateBottomNavActive();
       });
       bottomNav.addEventListener("click", (e) => {
@@ -13612,11 +13631,11 @@
         }
         const btn = e.target.closest(".bottom-nav-item");
         if (!btn) return;
-        if (bottomNavPill && !btn.classList.contains("is-active")) {
-          bottomNavPill.classList.add("is-moving");
-          clearTimeout(bottomNavPill._moveTimer);
-          bottomNavPill._moveTimer = setTimeout(() => {
-            bottomNavPill.classList.remove("is-moving");
+        if (bottomNavPillBg && !btn.classList.contains("is-active")) {
+          bottomNavPillBg.classList.add("is-moving");
+          clearTimeout(bottomNavPillBg._moveTimer);
+          bottomNavPillBg._moveTimer = setTimeout(() => {
+            bottomNavPillBg.classList.remove("is-moving");
           }, 260);
         }
         document.body.classList.remove("nav-collapsed");
