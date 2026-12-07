@@ -14312,6 +14312,8 @@
           }, 280);
         }
       };
+      tallsPage.addEventListener("touchend", finishBackSwipe, { passive: true });
+      tallsPage.addEventListener("touchcancel", finishBackSwipe, { passive: true });
       // Gestos de trackpad (dos dits horitzontals) amb seguiment 1:1 real per canviar pestanyes o canviar d'emissora a Últims talls
       let trackWheel = null;
       let progWheelCooldownUntil = 0;
