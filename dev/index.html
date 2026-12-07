@@ -3943,12 +3943,29 @@
       border: none;
       box-shadow: none;
       pointer-events: none;
-      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform;
+      transition:
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        scale 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.26s ease,
+        background-color 0.26s ease;
+      scale: 1;
+      will-change: transform, scale;
     }
 
     .bottom-nav-pill.is-dragging {
-      transition: none;
+      scale: 1.1 1.16;
+      background: rgba(16, 16, 20, 0.86);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      transition:
+        scale 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.24s ease,
+        background-color 0.24s ease;
+    }
+
+    .bottom-nav-pill.is-moving {
+      scale: 1.1 1.16;
+      background: rgba(16, 16, 20, 0.86);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     .bottom-nav-pill-inner {
@@ -13554,6 +13571,13 @@
         }
         const btn = e.target.closest(".bottom-nav-item");
         if (!btn) return;
+        if (bottomNavPill && !btn.classList.contains("is-active")) {
+          bottomNavPill.classList.add("is-moving");
+          clearTimeout(bottomNavPill._moveTimer);
+          bottomNavPill._moveTimer = setTimeout(() => {
+            bottomNavPill.classList.remove("is-moving");
+          }, 220);
+        }
         document.body.classList.remove("nav-collapsed");
         activateBottomNavTab(btn.dataset.tab);
       });
