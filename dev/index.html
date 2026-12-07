@@ -1933,7 +1933,7 @@
       overflow: hidden;
       display: none;
       background:
-        radial-gradient(circle at 50% 0%, var(--home-ambient, rgba(255, 209, 0, 0.12)) 0%, transparent 56%),
+        radial-gradient(circle at 50% 0%, var(--home-ambient, rgba(255, 209, 0, 0.14)) 0%, transparent 56%),
         #0a0a0a;
       transform-origin: center center;
       will-change: transform, opacity, filter;
@@ -13940,20 +13940,20 @@
           tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
         }
         setTimeout(() => {
-          if (tallsHeader) {
-            tallsHeader.style.transition = "none";
-            tallsHeader.style.transform = "";
-            tallsHeader.style.opacity = "";
-          }
-          if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "none";
-            tallsInnerEl.style.transform = "";
-            tallsInnerEl.style.opacity = "";
-            tallsInnerEl.style.filter = "";
-          }
           if (searchState.selectedProgram) goBackFromProgramView(true, true);
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
+              if (tallsHeader) {
+                tallsHeader.style.transition = "none";
+                tallsHeader.style.transform = "";
+                tallsHeader.style.opacity = "";
+              }
+              if (tallsInnerEl) {
+                tallsInnerEl.style.transition = "none";
+                tallsInnerEl.style.transform = "";
+                tallsInnerEl.style.opacity = "";
+                tallsInnerEl.style.filter = "";
+              }
               tallsPage.classList.remove("is-back-swiping", "is-back-settling");
               tallsPage.style.removeProperty("--back-swipe-p");
               if (tallsHeader) tallsHeader.style.transition = "";
@@ -14123,20 +14123,20 @@
             tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
           }
           setTimeout(() => {
-            if (tallsHeader) {
-              tallsHeader.style.transition = "none";
-              tallsHeader.style.transform = "";
-              tallsHeader.style.opacity = "";
-            }
-            if (tallsInnerEl) {
-              tallsInnerEl.style.transition = "none";
-              tallsInnerEl.style.transform = "";
-              tallsInnerEl.style.opacity = "";
-              tallsInnerEl.style.filter = "";
-            }
             if (searchState.selectedProgram) goBackFromProgramView(true, true);
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
+                if (tallsHeader) {
+                  tallsHeader.style.transition = "none";
+                  tallsHeader.style.transform = "";
+                  tallsHeader.style.opacity = "";
+                }
+                if (tallsInnerEl) {
+                  tallsInnerEl.style.transition = "none";
+                  tallsInnerEl.style.transform = "";
+                  tallsInnerEl.style.opacity = "";
+                  tallsInnerEl.style.filter = "";
+                }
                 tallsPage.classList.remove("is-back-swiping", "is-back-settling");
                 tallsPage.style.removeProperty("--back-swipe-p");
                 if (tallsHeader) tallsHeader.style.transition = "";
