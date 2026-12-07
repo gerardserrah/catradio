@@ -155,6 +155,11 @@ async function resolveAudioById(id) {
   const j = await r.json();
   const info = j?.informacio || {};
   const mp3 = j?.media?.url || null;
+  const keyframes = Array.isArray(j?.keyframes) ? j.keyframes : [];
+  const kf169 = keyframes.find((k) => String(k?.realname || "").toUpperCase() === "IMATGE_169" && k?.url)?.url
+    || keyframes.find((k) => k?.url)?.url
+    || null;
+  const best169 = kf169 || j?.imatges?.url || null;
   return {
     id: Number(id) || id,
     titol: info.titol || "",
@@ -164,8 +169,8 @@ async function resolveAudioById(id) {
     emissora: EMISSORES.has(info.emissora) ? info.emissora : "PUC_CR",
     data: info.data_emissio?.utc || null,
     durada: info.durada?.milisegons ? Math.round(info.durada.milisegons / 1000) : 0,
-    imatge: j?.imatges?.url || j?.keyframes?.[0]?.url || null,
-    miniatura: j?.imatges?.url || null,
+    imatge: best169 ? resizeCcmaImg(best169, "670x378") : null,
+    miniatura: best169 ? resizeCcmaImg(best169, "326x184") : null,
     mp3
   };
 }
