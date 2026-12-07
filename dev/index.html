@@ -2989,6 +2989,10 @@
         box-shadow: none;
       }
 
+      .talls-page.is-back-swiping.is-program-view .program-hero {
+        z-index: 3;
+      }
+
       .talls-page.is-program-view .program-hero-blur-top {
         display: block;
         top: 0;
@@ -14057,6 +14061,43 @@
       }
     }
 
+    function getProgramBackElements(tallsInnerEl) {
+      const els = [];
+      if (tallsHeader) els.push(tallsHeader);
+      if (tallsInnerEl) els.push(tallsInnerEl);
+      if (typeof programHero !== "undefined" && programHero && programHero.parentElement === tallsPage) {
+        els.push(programHero);
+      }
+      return els;
+    }
+
+    function applyProgramBackStyle(tallsInnerEl, transformVal, transitionVal) {
+      getProgramBackElements(tallsInnerEl).forEach((el) => {
+        if (transitionVal !== undefined) el.style.transition = transitionVal;
+        if (transformVal !== undefined) el.style.transform = transformVal;
+      });
+    }
+
+    function commitProgramBackFinish(tallsInnerEl) {
+      if (searchState.selectedProgram) goBackFromProgramView(true, true);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          getProgramBackElements(tallsInnerEl).forEach((el) => {
+            el.style.transition = "none";
+            el.style.transform = "";
+            el.style.opacity = "";
+            el.style.filter = "";
+          });
+          tallsPage.classList.remove("is-back-swiping", "is-back-settling");
+          tallsPage.style.removeProperty("--back-swipe-p");
+          getProgramBackElements(tallsInnerEl).forEach((el) => {
+            el.style.transition = "";
+          });
+          clearBackPreviewSnapshot();
+        });
+      });
+    }
+
     function animateBackFromProgramView() {
       if (!searchState.selectedProgram || !tallsPage) {
         goBackFromProgramView(false);
@@ -14068,48 +14109,16 @@
       tallsPage.style.setProperty("--back-swipe-p", "0");
       syncBackPreviewHorizontalScrolls();
       requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
-      if (tallsHeader) {
-        tallsHeader.style.transition = "none";
-        tallsHeader.style.transform = "translate3d(0, 0, 0)";
-      }
-      if (tallsInnerEl) {
-        tallsInnerEl.style.transition = "none";
-        tallsInnerEl.style.transform = "translate3d(0, 0, 0)";
-      }
+      applyProgramBackStyle(tallsInnerEl, "translate3d(0, 0, 0)", "none");
       requestAnimationFrame(() => {
         tallsPage.classList.add("is-back-settling");
         tallsPage.style.setProperty("--back-swipe-p", "1");
-        if (tallsHeader) {
-          tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-          tallsHeader.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
-        }
-        if (tallsInnerEl) {
-          tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-          tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
-        }
-        setTimeout(() => {
-          if (searchState.selectedProgram) goBackFromProgramView(true, true);
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              if (tallsHeader) {
-                tallsHeader.style.transition = "none";
-                tallsHeader.style.transform = "";
-                tallsHeader.style.opacity = "";
-              }
-              if (tallsInnerEl) {
-                tallsInnerEl.style.transition = "none";
-                tallsInnerEl.style.transform = "";
-                tallsInnerEl.style.opacity = "";
-                tallsInnerEl.style.filter = "";
-              }
-              tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-              tallsPage.style.removeProperty("--back-swipe-p");
-              if (tallsHeader) tallsHeader.style.transition = "";
-              if (tallsInnerEl) tallsInnerEl.style.transition = "";
-              clearBackPreviewSnapshot();
-            });
-          });
-        }, 265);
+        applyProgramBackStyle(
+          tallsInnerEl,
+          "translate3d(calc(100% + 64px), 0, 0)",
+          "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)"
+        );
+        setTimeout(() => commitProgramBackFinish(tallsInnerEl), 265);
       });
     }
 
@@ -14156,8 +14165,7 @@
               tallsPage.classList.add("is-back-swiping");
               syncBackPreviewHorizontalScrolls();
               requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
-              if (tallsInnerEl) tallsInnerEl.style.transition = "none";
-              if (tallsHeader) tallsHeader.style.transition = "none";
+              applyProgramBackStyle(tallsInnerEl, undefined, "none");
             } else if (programTabViewport && programTabTrack && ((dx < 0 && curIdx >= 0 && curIdx < tabs.length - 1) || (dx > 0 && curIdx > 0))) {
               backSwipe.mode = "tab";
               backSwipe.tabOffsetTop = getProgramTabScrollOffset();
@@ -14195,12 +14203,7 @@
           backSwipe.dx = Math.max(0, dx);
           const progress = Math.min(1, backSwipe.dx / Math.max(240, window.innerWidth));
           tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
-          if (tallsHeader) {
-            tallsHeader.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
-          }
-          if (tallsInnerEl) {
-            tallsInnerEl.style.transform = `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`;
-          }
+          applyProgramBackStyle(tallsInnerEl, `translate3d(${backSwipe.dx.toFixed(1)}px, 0, 0)`);
         } else if (backSwipe.mode === "tab") {
           const tabs = getVisibleProgramTabFilters();
           const curIdx = tabs.indexOf(searchState.programFilter);
@@ -14262,53 +14265,24 @@
         if (shouldGoBack && searchState.selectedProgram) {
           tallsPage.classList.add("is-back-settling");
           tallsPage.style.setProperty("--back-swipe-p", "1");
-          if (tallsHeader) {
-            tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-            tallsHeader.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
-          }
-          if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-            tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
-          }
-          setTimeout(() => {
-            if (searchState.selectedProgram) goBackFromProgramView(true, true);
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                if (tallsHeader) {
-                  tallsHeader.style.transition = "none";
-                  tallsHeader.style.transform = "";
-                  tallsHeader.style.opacity = "";
-                }
-                if (tallsInnerEl) {
-                  tallsInnerEl.style.transition = "none";
-                  tallsInnerEl.style.transform = "";
-                  tallsInnerEl.style.opacity = "";
-                  tallsInnerEl.style.filter = "";
-                }
-                tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-                tallsPage.style.removeProperty("--back-swipe-p");
-                if (tallsHeader) tallsHeader.style.transition = "";
-                if (tallsInnerEl) tallsInnerEl.style.transition = "";
-                clearBackPreviewSnapshot();
-              });
-            });
-          }, 265);
+          applyProgramBackStyle(
+            tallsInnerEl,
+            "translate3d(calc(100% + 64px), 0, 0)",
+            "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)"
+          );
+          setTimeout(() => commitProgramBackFinish(tallsInnerEl), 265);
         } else {
           tallsPage.classList.add("is-back-settling");
-          if (tallsHeader) {
-            tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-            tallsHeader.style.transform = "";
-          }
-          if (tallsInnerEl) {
-            tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-            tallsInnerEl.style.transform = "";
-          }
+          applyProgramBackStyle(
+            tallsInnerEl,
+            "",
+            "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)"
+          );
           tallsPage.style.setProperty("--back-swipe-p", "0");
           setTimeout(() => {
-            if (tallsHeader) tallsHeader.style.transition = "";
+            applyProgramBackStyle(tallsInnerEl, undefined, "");
             tallsPage.classList.remove("is-back-swiping", "is-back-settling");
             tallsPage.style.removeProperty("--back-swipe-p");
-            if (tallsInnerEl) tallsInnerEl.style.transition = "";
           }, 280);
         }
       };
@@ -14316,8 +14290,35 @@
       let progWheelBack = null;
       let trackWheel = null;
       let progWheelCooldownUntil = 0;
+      const settleWheelBack = (d) => {
+        const commitThreshold = Math.min(110, Math.max(52, window.innerWidth * 0.12));
+        const shouldGoBack = d.dx >= commitThreshold;
+        tallsPage.classList.add("is-back-settling");
+        if (shouldGoBack && searchState.selectedProgram) {
+          progWheelCooldownUntil = performance.now() + 520;
+          tallsPage.style.setProperty("--back-swipe-p", "1");
+          applyProgramBackStyle(
+            tallsInnerEl,
+            "translate3d(calc(100% + 64px), 0, 0)",
+            "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)"
+          );
+          setTimeout(() => commitProgramBackFinish(tallsInnerEl), 265);
+        } else {
+          tallsPage.style.setProperty("--back-swipe-p", "0");
+          applyProgramBackStyle(
+            tallsInnerEl,
+            "",
+            "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)"
+          );
+          setTimeout(() => {
+            applyProgramBackStyle(tallsInnerEl, undefined, "");
+            tallsPage.classList.remove("is-back-swiping", "is-back-settling");
+            tallsPage.style.removeProperty("--back-swipe-p");
+          }, 260);
+        }
+      };
       tallsPage.addEventListener("wheel", (e) => {
-        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 2) return;
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || (!progWheelBack && Math.abs(e.deltaX) < 1.5)) return;
         if (e.target.closest(".talls-chips, .sons-track, .programs-grid.is-strip, .top-audios-track, input")) return;
         const now = performance.now();
 
@@ -14332,34 +14333,19 @@
             progWheelBack.dx = Math.max(0, progWheelBack.dx - e.deltaX * 1.15);
             const progress = Math.min(1, progWheelBack.dx / Math.max(240, window.innerWidth));
             tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
-            if (tallsHeader) tallsHeader.style.transform = `translate3d(${progWheelBack.dx.toFixed(1)}px, 0, 0)`;
-            if (tallsInnerEl) tallsInnerEl.style.transform = `translate3d(${progWheelBack.dx.toFixed(1)}px, 0, 0)`;
-            if (progWheelBack.dx >= 95) {
+            applyProgramBackStyle(tallsInnerEl, `translate3d(${progWheelBack.dx.toFixed(1)}px, 0, 0)`);
+            if (progWheelBack.dx >= Math.max(240, window.innerWidth * 0.45)) {
               clearTimeout(progWheelBack.timer);
               progWheelBack = null;
               progWheelCooldownUntil = now + 520;
               tallsPage.classList.add("is-back-settling");
               tallsPage.style.setProperty("--back-swipe-p", "1");
-              if (tallsHeader) {
-                tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-                tallsHeader.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
-              }
-              if (tallsInnerEl) {
-                tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-                tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
-              }
-              setTimeout(() => {
-                if (searchState.selectedProgram) goBackFromProgramView(true, true);
-                requestAnimationFrame(() => requestAnimationFrame(() => {
-                  if (tallsHeader) { tallsHeader.style.transition = "none"; tallsHeader.style.transform = ""; tallsHeader.style.opacity = ""; }
-                  if (tallsInnerEl) { tallsInnerEl.style.transition = "none"; tallsInnerEl.style.transform = ""; tallsInnerEl.style.opacity = ""; tallsInnerEl.style.filter = ""; }
-                  tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-                  tallsPage.style.removeProperty("--back-swipe-p");
-                  if (tallsHeader) tallsHeader.style.transition = "";
-                  if (tallsInnerEl) tallsInnerEl.style.transition = "";
-                  clearBackPreviewSnapshot();
-                }));
-              }, 265);
+              applyProgramBackStyle(
+                tallsInnerEl,
+                "translate3d(calc(100% + 64px), 0, 0)",
+                "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)"
+              );
+              setTimeout(() => commitProgramBackFinish(tallsInnerEl), 265);
               return;
             }
             clearTimeout(progWheelBack.timer);
@@ -14367,71 +14353,26 @@
               if (!progWheelBack) return;
               const d = progWheelBack;
               progWheelBack = null;
-              const shouldGoBack = d.dx >= 52;
-              tallsPage.classList.add("is-back-settling");
-              if (shouldGoBack && searchState.selectedProgram) {
-                progWheelCooldownUntil = performance.now() + 520;
-                tallsPage.style.setProperty("--back-swipe-p", "1");
-                if (tallsHeader) {
-                  tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-                  tallsHeader.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
-                }
-                if (tallsInnerEl) {
-                  tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-                  tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
-                }
-                setTimeout(() => {
-                  if (searchState.selectedProgram) goBackFromProgramView(true, true);
-                  requestAnimationFrame(() => requestAnimationFrame(() => {
-                    if (tallsHeader) { tallsHeader.style.transition = "none"; tallsHeader.style.transform = ""; tallsHeader.style.opacity = ""; }
-                    if (tallsInnerEl) { tallsInnerEl.style.transition = "none"; tallsInnerEl.style.transform = ""; tallsInnerEl.style.opacity = ""; tallsInnerEl.style.filter = ""; }
-                    tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-                    tallsPage.style.removeProperty("--back-swipe-p");
-                    if (tallsHeader) tallsHeader.style.transition = "";
-                    if (tallsInnerEl) tallsInnerEl.style.transition = "";
-                    clearBackPreviewSnapshot();
-                  }));
-                }, 265);
-              } else {
-                tallsPage.style.setProperty("--back-swipe-p", "0");
-                if (tallsHeader) { tallsHeader.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)"; tallsHeader.style.transform = ""; }
-                if (tallsInnerEl) { tallsInnerEl.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)"; tallsInnerEl.style.transform = ""; }
-                setTimeout(() => {
-                  if (tallsHeader) tallsHeader.style.transition = "";
-                  if (tallsInnerEl) tallsInnerEl.style.transition = "";
-                  tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-                  tallsPage.style.removeProperty("--back-swipe-p");
-                }, 260);
-              }
-            }, 125);
+              settleWheelBack(d);
+            }, 120);
             return;
           }
 
-          if (!trackWheel && e.deltaX < -6 && (curIdx <= 0 || tabs.length <= 1)) {
+          if (!trackWheel && e.deltaX < -1.5 && (curIdx <= 0 || tabs.length <= 1)) {
             tallsPage.classList.add("is-back-swiping");
             syncBackPreviewHorizontalScrolls();
             requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
-            if (tallsInnerEl) tallsInnerEl.style.transition = "none";
-            if (tallsHeader) tallsHeader.style.transition = "none";
+            applyProgramBackStyle(tallsInnerEl, undefined, "none");
             progWheelBack = { dx: Math.max(0, -e.deltaX * 1.15), timer: null };
             const progress = Math.min(1, progWheelBack.dx / Math.max(240, window.innerWidth));
             tallsPage.style.setProperty("--back-swipe-p", progress.toFixed(4));
-            if (tallsHeader) tallsHeader.style.transform = `translate3d(${progWheelBack.dx.toFixed(1)}px, 0, 0)`;
-            if (tallsInnerEl) tallsInnerEl.style.transform = `translate3d(${progWheelBack.dx.toFixed(1)}px, 0, 0)`;
+            applyProgramBackStyle(tallsInnerEl, `translate3d(${progWheelBack.dx.toFixed(1)}px, 0, 0)`);
             progWheelBack.timer = setTimeout(() => {
               if (!progWheelBack) return;
+              const d = progWheelBack;
               progWheelBack = null;
-              tallsPage.classList.add("is-back-settling");
-              tallsPage.style.setProperty("--back-swipe-p", "0");
-              if (tallsHeader) { tallsHeader.style.transition = "transform 0.22s ease"; tallsHeader.style.transform = ""; }
-              if (tallsInnerEl) { tallsInnerEl.style.transition = "transform 0.22s ease"; tallsInnerEl.style.transform = ""; }
-              setTimeout(() => {
-                if (tallsHeader) tallsHeader.style.transition = "";
-                if (tallsInnerEl) tallsInnerEl.style.transition = "";
-                tallsPage.classList.remove("is-back-swiping", "is-back-settling");
-                tallsPage.style.removeProperty("--back-swipe-p");
-              }, 240);
-            }, 125);
+              settleWheelBack(d);
+            }, 120);
             return;
           }
 
