@@ -4409,9 +4409,10 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
-      padding: 6px 0 4px;
-      margin: -2px 0 4px;
+      padding: 4px 0 4px;
+      margin: 0;
       overflow: hidden;
+      box-sizing: border-box;
     }
 
     .graella-hours-drawer .graella-hour-btn,
@@ -13247,16 +13248,20 @@
           items.forEach((el, i) => {
             el.style.setProperty("--stagger-out", String(Math.max(0, total - 1 - i)));
           });
-          drawer.style.maxHeight = `${drawer.scrollHeight}px`;
+          const startH = drawer.offsetHeight;
+          const durMs = Math.max(260, Math.min(total, 12) * 24 + 180);
+          drawer.style.height = `${startH}px`;
+          drawer.style.boxSizing = "border-box";
           void drawer.offsetHeight;
           drawer.classList.add("is-closing");
-          drawer.style.maxHeight = "0px";
+          drawer.style.transition = `height ${durMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${Math.round(durMs * 0.85)}ms ease, padding ${durMs}ms cubic-bezier(0.22, 1, 0.36, 1), margin ${durMs}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+          drawer.style.height = "0px";
           drawer.style.paddingTop = "0px";
           drawer.style.paddingBottom = "0px";
           drawer.style.marginTop = "0px";
           drawer.style.marginBottom = "0px";
-          const totalMs = Math.min(total, 12) * 26 + 260;
-          setTimeout(() => drawer.remove(), totalMs);
+          drawer.style.opacity = "0";
+          setTimeout(() => drawer.remove(), durMs + 25);
         };
 
         // 2. Si som en un dia passat (Ahir fins fa 7 dies), un programa d'avui que ja s'ha emès o en directe amb hores ja penjades, despleguem Àudio / Vídeo / Hores
