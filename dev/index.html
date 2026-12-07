@@ -1957,6 +1957,13 @@
       padding: 14px 18px 96px;
     }
 
+    .talls-back-preview .programs-grid.is-strip,
+    .talls-back-preview .sons-track,
+    .talls-back-preview .top-audios-track,
+    .talls-back-preview .talls-chips {
+      -webkit-overflow-scrolling: auto;
+    }
+
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
       box-shadow: -18px 0 42px rgba(0, 0, 0, calc(0.72 * (1 - var(--back-swipe-p, 0))));
@@ -13645,6 +13652,8 @@
       clone.style.paddingTop = `${headerH + 14}px`;
       clone.style.transform = `translateY(${-Math.round(savedBackScrollTop)}px)`;
       clone.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
+      clone.querySelectorAll("img[loading]").forEach((img) => img.removeAttribute("loading"));
+      clone.querySelectorAll(".view-enter").forEach((el) => el.classList.remove("view-enter"));
       tallsBackPreview.innerHTML = "";
       if (tallsHeader) {
         const headerClone = tallsHeader.cloneNode(true);
