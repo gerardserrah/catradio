@@ -2199,15 +2199,41 @@
 
     .program-header-actions {
       display: none;
-      margin-left: auto;
+      margin-left: 0;
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
+      position: relative;
       z-index: 3;
+      padding-left: 6px;
     }
 
-    .talls-header.is-program-header .program-header-actions {
+    .program-chips-row {
+      display: flex;
+      align-items: center;
+      position: relative;
+      margin: 0 0 14px;
+      min-width: 0;
+    }
+
+    .program-chips-row #programFilterChips {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0 -10px 0 -18px;
+      padding: 2px 34px 2px 18px;
+      -webkit-mask-image: linear-gradient(to right, #000000 0%, #000000 calc(100% - 34px), transparent 100%);
+      mask-image: linear-gradient(to right, #000000 0%, #000000 calc(100% - 34px), transparent 100%);
+    }
+
+    .program-chips-row .program-header-actions {
       display: inline-flex;
+    }
+
+    @media (min-width: 720px) {
+      .program-chips-row #programFilterChips {
+        margin: 0 -10px 0 0;
+        padding: 2px 34px 2px 0;
+      }
     }
 
     .program-header-fav,
@@ -2948,10 +2974,7 @@
         padding: max(calc(env(safe-area-inset-top, 0px) + 12px), 14px) max(env(safe-area-inset-right, 0px), 22px) 0 max(calc(env(safe-area-inset-left, 0px) + 14px), 18px) !important;
       }
 
-      .talls-page.is-program-view .talls-header.is-program-header .program-header-back,
-      .talls-page.is-program-view .talls-header.is-program-header .program-header-actions,
-      .talls-page.is-program-view .talls-header.is-program-header .program-header-fav,
-      .talls-page.is-program-view .talls-header.is-program-header .program-header-auto-dl {
+      .talls-page.is-program-view .talls-header.is-program-header .program-header-back {
         pointer-events: auto;
       }
 
@@ -3038,17 +3061,18 @@
       }
 
       .talls-page.is-program-view .program-hero-brand {
-        display: none !important;
+        position: absolute;
+        left: var(--hero-left);
+        right: 0;
+        top: 58%;
+        transform: translateY(-50%);
+        width: auto;
+        padding: 0 24px;
+        z-index: 3;
       }
 
       .talls-page.is-program-view .program-landscape-brand {
-        grid-column: 2;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-        margin: max(env(safe-area-inset-top, 0px), 16px) 0 14px;
-        min-width: 0;
+        display: none !important;
       }
 
       .talls-page.is-program-view .program-landscape-logo {
@@ -3070,8 +3094,8 @@
         color: #ffffff;
       }
 
+      .talls-page.is-program-view #programChipsRow,
       .talls-page.is-program-view #programFilterChips,
-      .talls-page.is-program-view #programTabViewport,
       .talls-page.is-program-view #programInfoPanel,
       .talls-page.is-program-view #tallsList,
       .talls-page.is-program-view #tallsStatus,
@@ -3080,9 +3104,14 @@
         min-width: 0;
       }
 
-      .talls-page.is-program-view #programFilterChips {
-        margin: 0 0 14px;
+      .talls-page.is-program-view #programChipsRow {
+        margin: max(env(safe-area-inset-top, 0px), 14px) 0 14px;
         padding: 0;
+      }
+
+      .talls-page.is-program-view #programChipsRow #programFilterChips {
+        margin: 0 -10px 0 0;
+        padding: 2px 34px 2px 0;
       }
     }
 
@@ -6735,20 +6764,6 @@
           <img id="programStickyLogo" alt="" style="display:none;" />
           <span id="programStickyTitle" style="display:none;"></span>
         </div>
-        <div class="program-header-actions">
-          <button type="button" class="program-header-auto-dl" id="programHeaderAutoDl" aria-label="Descàrrega automàtica" aria-pressed="false" title="Descàrrega automàtica">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <path d="M4 19h16"></path>
-            </svg>
-          </button>
-          <button type="button" class="program-header-fav" id="programHeaderFav" aria-label="Afegeix als favorits" aria-pressed="false" title="Favorit">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-            </svg>
-          </button>
-        </div>
         <div class="talls-logo-wrap" id="tallsLogoWrap">
           <img class="talls-logo" id="tallsLogoImg" src="/logos/catradio-horizontal.svg" alt="CatRàdio" />
         </div>
@@ -6871,12 +6886,28 @@
         <img class="program-landscape-logo" id="programLandscapeLogo" alt="" style="display:none;" />
         <h2 class="program-landscape-title" id="programLandscapeTitle" style="display:none;"></h2>
       </div>
-      <div class="talls-chips" id="programFilterChips" style="display:none;">
-        <button type="button" class="talls-chip" data-filter="sencers">Programes sencers</button>
-        <button type="button" class="talls-chip" data-filter="moments">Millors moments</button>
-        <button type="button" class="talls-chip" data-filter="videos">Vídeos</button>
-        <button type="button" class="talls-chip" data-filter="upcoming">Properes emissions</button>
-        <button type="button" class="talls-chip" data-filter="info">Més info</button>
+      <div class="program-chips-row" id="programChipsRow" style="display:none;">
+        <div class="talls-chips" id="programFilterChips" style="display:none;">
+          <button type="button" class="talls-chip" data-filter="sencers">Programes sencers</button>
+          <button type="button" class="talls-chip" data-filter="moments">Millors moments</button>
+          <button type="button" class="talls-chip" data-filter="videos">Vídeos</button>
+          <button type="button" class="talls-chip" data-filter="upcoming">Properes emissions</button>
+          <button type="button" class="talls-chip" data-filter="info">Més info</button>
+        </div>
+        <div class="program-header-actions" id="programHeaderActions">
+          <button type="button" class="program-header-auto-dl" id="programHeaderAutoDl" aria-label="Descàrrega automàtica" aria-pressed="false" title="Descàrrega automàtica">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <path d="M4 19h16"></path>
+            </svg>
+          </button>
+          <button type="button" class="program-header-fav" id="programHeaderFav" aria-label="Afegeix als favorits" aria-pressed="false" title="Favorit">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+          </button>
+        </div>
       </div>
       <div class="talls-chips" id="tallsChips">
         <button class="talls-chip" data-emissora="PUC_CR">CatRàdio</button>
@@ -10504,6 +10535,7 @@
     const downloadsBulkBar = document.getElementById("downloadsBulkBar");
     const downloadsSelectAllBtn = document.getElementById("downloadsSelectAllBtn");
     const downloadsBulkDeleteBtn = document.getElementById("downloadsBulkDeleteBtn");
+    const programChipsRow = document.getElementById("programChipsRow");
     const programFilterChips = document.getElementById("programFilterChips");
     const tallsList = document.getElementById("tallsList");
     const tallsStatus = document.getElementById("tallsStatus");
@@ -11588,6 +11620,7 @@
       const prog = searchState.selectedProgram;
       const cats = searchState.programCategories || { sencers: false, moments: false, videos: false };
       const visible = !!prog;
+      if (programChipsRow) programChipsRow.style.display = visible ? "flex" : "none";
       programFilterChips.style.display = visible ? "flex" : "none";
       if (!visible) return;
       const station = EMISSORA_INFO[prog.emissora]?.station || "catradio";
@@ -15773,7 +15806,9 @@
       if (searchState.selectedProgram && (programNavNeedsUserScroll || Date.now() < programAutoScrollGuardUntil)) {
         return;
       }
-      const y = tallsPage.scrollTop || 0;
+      const y = (searchState.selectedProgram && landscapeProgramMq.matches && tallsInner)
+        ? (tallsInner.scrollTop || 0)
+        : (tallsPage.scrollTop || 0);
       if (y <= 24) {
         document.body.classList.remove("nav-collapsed");
       } else if (y > 54 && Date.now() > navManualExpandUntil) {
@@ -15794,6 +15829,10 @@
       };
       tallsPage.addEventListener("touchmove", markUserScrolled, { passive: true });
       tallsPage.addEventListener("wheel", markUserScrolled, { passive: true });
+      if (tallsInner) {
+        tallsInner.addEventListener("touchmove", markUserScrolled, { passive: true });
+        tallsInner.addEventListener("wheel", markUserScrolled, { passive: true });
+      }
     }
 
     if (tallsInner) {
@@ -15803,6 +15842,7 @@
         innerScrollRaf = requestAnimationFrame(() => {
           innerScrollRaf = 0;
           if (!searchState.selectedProgram || !landscapeProgramMq.matches) return;
+          updateCollapsedNavOnScroll();
           if (searchState.programFilter === "upcoming" || searchState.programFilter === "info") return;
           if (tallsInner.scrollTop + tallsInner.clientHeight > tallsInner.scrollHeight - 400) {
             loadProgramClips(searchState.selectedProgram, false);
