@@ -12080,8 +12080,17 @@
         tallsStatus.style.display = "none";
         tallsMore.style.display = "none";
         const shouldScrollLive = !suppressNextGraellaAutoScroll;
+        const skipRender = suppressNextGraellaRender;
         suppressNextGraellaAutoScroll = false;
-        renderGraella(shouldScrollLive);
+        suppressNextGraellaRender = false;
+        if (skipRender) {
+          syncGraellaStickyTop();
+          if (graellaDayChips) {
+            try { graellaDayChips.scrollTo({ left: getGraellaDayScrollLeft(Number(graellaState.dayOffset) || 0), behavior: "auto" }); } catch (e) {}
+          }
+        } else {
+          renderGraella(shouldScrollLive);
+        }
         return;
       }
 
@@ -14100,6 +14109,7 @@
     const tallsBackPreview = document.getElementById("tallsBackPreview");
     let savedBackScrollTop = 0;
     let suppressNextGraellaAutoScroll = false;
+    let suppressNextGraellaRender = false;
     let savedBackHorizontalScrolls = [];
     let savedHomeTallsListHtml = "";
     function captureBackPreviewSnapshot() {
@@ -14206,17 +14216,21 @@
       const prevMode = searchState.prevBrowseMode;
       if (!keepPreviewUntilNextFrame) clearBackPreviewSnapshot();
       if (prevMode === "graella") {
+        const hasRenderedGraella = !!(graellaList && graellaList.children.length > 0);
         searchState.open = false;
         searchState.browseMode = "graella";
         searchState.prevBrowseMode = "home";
         searchState.selectedProgram = null;
         searchState.programs = [];
         suppressNextGraellaAutoScroll = true;
+        suppressNextGraellaRender = hasRenderedGraella;
         updateSearchChrome();
-        renderGraella(false).then(() => {
-          restoreTallsScrollPosition(restoreScroll);
-          restoreRealHorizontalScrolls(scrollsToRestore);
-        });
+        if (!hasRenderedGraella) {
+          renderGraella(false).then(() => {
+            restoreTallsScrollPosition(restoreScroll);
+            restoreRealHorizontalScrolls(scrollsToRestore);
+          });
+        }
       } else if (searchState.open) {
         if (searchState.query && searchState.query.length >= 2) {
           Promise.resolve(loadSearch(searchState.query, true)).then(() => {
