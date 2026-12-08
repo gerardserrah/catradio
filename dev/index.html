@@ -1979,20 +1979,9 @@
       overflow: hidden;
     }
 
-    body.is-ios-webapp .talls-page.is-back-swiping .program-hero-blur-top {
-      display: none !important;
-    }
-
     body.is-ios-webapp .talls-page.is-back-swiping .program-hero {
       border-top-left-radius: 46px;
       border-top-right-radius: 46px;
-    }
-
-    body.is-ios-webapp .talls-page.is-back-swiping .program-hero-bg {
-      top: 0;
-      height: 100%;
-      -webkit-mask-image: none;
-      mask-image: none;
     }
 
     .talls-page.is-back-swiping .talls-inner {
@@ -14069,6 +14058,20 @@
         tallsBackPreview.appendChild(headerClone);
       }
       tallsBackPreview.appendChild(clone);
+      if (!searchState.open && searchState.browseMode === "graella") {
+        const stickyInClone = clone.querySelector(".graella-sticky-bar");
+        if (stickyInClone) {
+          const stickyPinned = stickyInClone.cloneNode(true);
+          stickyInClone.style.visibility = "hidden";
+          stickyPinned.style.position = "absolute";
+          stickyPinned.style.top = `${headerH}px`;
+          stickyPinned.style.left = "0";
+          stickyPinned.style.right = "0";
+          stickyPinned.style.margin = "0";
+          stickyPinned.style.zIndex = "3";
+          tallsBackPreview.appendChild(stickyPinned);
+        }
+      }
     }
 
     function syncBackPreviewHorizontalScrolls() {
