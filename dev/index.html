@@ -4519,6 +4519,11 @@
       animation-delay: calc(min(var(--stagger-i, 0), 15) * 42ms);
     }
 
+    .graella-hours-drawer.is-settled:not(.is-closing) .graella-hour-btn,
+    .graella-hours-drawer.is-settled:not(.is-closing) .graella-av-row {
+      animation: none;
+    }
+
     .graella-hours-drawer.is-closing {
       pointer-events: none;
       transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, padding 0.28s ease, margin 0.28s ease;
@@ -13799,6 +13804,7 @@
             drawer.style.opacity = "1";
             setTimeout(() => {
               if (!drawer.classList.contains("is-closing")) {
+                drawer.classList.add("is-settled");
                 drawer.style.height = "";
                 drawer.style.transition = "";
               }
@@ -14140,6 +14146,7 @@
       clone.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
       clone.querySelectorAll("img[loading]").forEach((img) => img.removeAttribute("loading"));
       clone.querySelectorAll(".view-enter").forEach((el) => el.classList.remove("view-enter"));
+      clone.querySelectorAll(".graella-hours-drawer").forEach((d) => d.classList.add("is-settled"));
       tallsBackPreview.innerHTML = "";
       if (tallsHeader) {
         const headerClone = tallsHeader.cloneNode(true);
@@ -14215,6 +14222,14 @@
       const scrollsToRestore = savedBackHorizontalScrolls.slice();
       const prevMode = searchState.prevBrowseMode;
       if (!keepPreviewUntilNextFrame) clearBackPreviewSnapshot();
+      if (fromSwipe) {
+        [graellaSection, graellaList, sonsSection, homeProgramsSection, topAudiosSection, tallsList].forEach((el) => {
+          if (el) el.classList.remove("view-enter", "is-cascading");
+        });
+        if (graellaList) {
+          graellaList.querySelectorAll(".graella-hours-drawer").forEach((d) => d.classList.add("is-settled"));
+        }
+      }
       if (prevMode === "graella") {
         const hasRenderedGraella = !!(graellaList && graellaList.children.length > 0);
         searchState.open = false;
