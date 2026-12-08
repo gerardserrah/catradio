@@ -14365,7 +14365,7 @@
         tallsPage.style.setProperty("--swipe-h", `${Math.round(tallsPage.clientHeight || window.innerHeight)}px`);
       }
       tallsPage.classList.add("is-back-swiping");
-      tallsPage.style.setProperty("--back-swipe-p", "0");
+      tallsPage.style.setProperty("--back-swipe-p", isLandscapeExit ? "1" : "0");
       syncBackPreviewHorizontalScrolls();
       requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
       exitEls.forEach((el) => {
@@ -14383,9 +14383,9 @@
         tallsPage.style.setProperty("--back-swipe-p", "1");
         exitEls.forEach((el) => {
           if (isLandscapeExit) {
-            el.style.transition = "opacity 0.24s ease, filter 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+            el.style.transition = "opacity 0.18s ease-out, filter 0.18s ease-out, transform 0.18s ease-out";
             el.style.opacity = "0";
-            el.style.filter = "blur(10px)";
+            el.style.filter = "blur(8px)";
             el.style.transform = "scale(0.985)";
           } else {
             el.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
@@ -14414,7 +14414,7 @@
               clearBackPreviewSnapshot();
             });
           });
-        }, 265);
+        }, isLandscapeExit ? 185 : 265);
       });
     }
 
