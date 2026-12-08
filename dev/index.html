@@ -1971,6 +1971,7 @@
     .talls-back-preview .top-audios-track,
     .talls-back-preview .talls-chips {
       -webkit-overflow-scrolling: auto;
+      scroll-snap-type: none !important;
     }
 
     body.is-ios-webapp .talls-page.is-back-swiping .talls-header {
@@ -14087,7 +14088,7 @@
       const realScrollers = inner.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
       realScrollers.forEach((el, idx) => {
         const sl = scrolls[idx] || 0;
-        if (sl > 0) el.scrollLeft = sl;
+        el.scrollLeft = sl;
       });
     }
 
@@ -14364,6 +14365,8 @@
           tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
         }
         setTimeout(() => {
+          const restoreScroll = savedBackScrollTop || 0;
+          const scrollsToRestore = savedBackHorizontalScrolls.slice();
           if (searchState.selectedProgram) goBackFromProgramView(true, true);
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
@@ -14384,6 +14387,8 @@
               tallsPage.style.removeProperty("--swipe-h");
               if (tallsHeader) tallsHeader.style.transition = "";
               if (tallsInnerEl) tallsInnerEl.style.transition = "";
+              restoreTallsScrollPosition(restoreScroll);
+              restoreRealHorizontalScrolls(scrollsToRestore);
               clearBackPreviewSnapshot();
             });
           });
@@ -14552,6 +14557,8 @@
             tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
           }
           setTimeout(() => {
+            const restoreScroll = savedBackScrollTop || 0;
+            const scrollsToRestore = savedBackHorizontalScrolls.slice();
             if (searchState.selectedProgram) goBackFromProgramView(true, true);
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
@@ -14572,6 +14579,8 @@
                 tallsPage.style.removeProperty("--swipe-h");
                 if (tallsHeader) tallsHeader.style.transition = "";
                 if (tallsInnerEl) tallsInnerEl.style.transition = "";
+                restoreTallsScrollPosition(restoreScroll);
+                restoreRealHorizontalScrolls(scrollsToRestore);
                 clearBackPreviewSnapshot();
               });
             });
