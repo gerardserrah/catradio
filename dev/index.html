@@ -13264,7 +13264,10 @@
       const channelsForDay = await fetchGraellaDayData(dayOffset);
       if (graellaState.dayOffset !== dayOffset || graellaState.station !== station) return;
 
-      graellaList.innerHTML = renderGraellaSlotsHtml(station, dayOffset, channelsForDay?.[station]);
+      const nextGraellaHtml = renderGraellaSlotsHtml(station, dayOffset, channelsForDay?.[station]);
+      if (graellaList.innerHTML !== nextGraellaHtml) {
+        graellaList.innerHTML = nextGraellaHtml;
+      }
 
       // Precarreguem els dies veïns perquè l'slide lateral sigui instantani i fluid, i els programes d'avui/ahir/dies passats
       if (dayOffset - 1 >= -7) fetchGraellaDayData(dayOffset - 1);
