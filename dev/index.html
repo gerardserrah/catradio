@@ -2055,6 +2055,19 @@
       min-height: 46px;
     }
 
+    /* A iPadOS en mode webapp (standalone), baixem la capçalera per sota del desenfocament superior del sistema */
+    @media (min-width: 600px) {
+      body.is-ios-webapp .talls-header-inner {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 22px), 38px);
+      }
+      body.is-ios-webapp .app-shell {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 22px), 38px) !important;
+      }
+      body.is-ios-webapp .talls-page.is-program-view .talls-header.is-program-header .talls-header-inner {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 22px), 38px) !important;
+      }
+    }
+
     .talls-logo-wrap {
       display: inline-flex;
       align-items: center;
