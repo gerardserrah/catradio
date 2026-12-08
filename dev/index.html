@@ -1948,8 +1948,12 @@
       will-change: transform, opacity, filter;
     }
 
+    .talls-back-preview.is-visible,
     .talls-page.is-back-swiping .talls-back-preview {
       display: block;
+    }
+
+    .talls-page.is-back-swiping .talls-back-preview {
       transform: scale(calc(0.93 + 0.07 * var(--back-swipe-p, 0)));
       opacity: calc(0.4 + 0.6 * var(--back-swipe-p, 0));
       filter: blur(calc((1 - var(--back-swipe-p, 0)) * 5.5px));
@@ -14357,67 +14361,105 @@
       }
       if (tallsPage.classList.contains("is-back-swiping") || tallsPage.classList.contains("is-back-settling")) return;
       const tallsInnerEl = tallsPage.querySelector(".talls-inner");
-      const isLandscapeExit = landscapeProgramMq.matches;
-      const landscapeHero = (isLandscapeExit && typeof programHero !== "undefined" && programHero && programHero.parentElement === tallsPage)
-        ? programHero
-        : null;
-      const exitEls = [tallsHeader, tallsInnerEl, landscapeHero].filter(Boolean);
-      if (!isLandscapeExit) {
-        const swipeTop = Math.round((tallsPage.scrollTop || 0) - (tallsInnerEl ? tallsInnerEl.offsetTop : 0));
-        tallsPage.style.setProperty("--swipe-top", `${swipeTop}px`);
-        tallsPage.style.setProperty("--swipe-h", `${Math.round(tallsPage.clientHeight || window.innerHeight)}px`);
+      if (landscapeProgramMq.matches) {
+        tallsPage.classList.add("is-back-settling");
+        if (tallsBackPreview && tallsPage.parentElement) {
+          tallsPage.parentElement.insertBefore(tallsBackPreview, tallsPage);
+          tallsBackPreview.classList.add("is-visible");
+        }
+        syncBackPreviewHorizontalScrolls();
+        requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
+        tallsPage.style.transition = "none";
+        tallsPage.style.opacity = "1";
+        tallsPage.style.filter = "blur(0px)";
+        tallsPage.style.transform = "scale(1)";
+        requestAnimationFrame(() => {
+          tallsPage.style.transition = "opacity 0.2s ease-out, filter 0.2s ease-out, transform 0.2s ease-out";
+          tallsPage.style.opacity = "0";
+          tallsPage.style.filter = "blur(8px)";
+          tallsPage.style.transform = "scale(0.985)";
+          setTimeout(() => {
+            const restoreScroll = savedBackScrollTop || 0;
+            const scrollsToRestore = savedBackHorizontalScrolls.slice();
+            if (searchState.selectedProgram) goBackFromProgramView(true, true);
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                tallsPage.style.transition = "none";
+                tallsPage.style.opacity = "";
+                tallsPage.style.filter = "";
+                tallsPage.style.transform = "";
+                tallsPage.classList.remove("is-back-settling");
+                tallsPage.style.transition = "";
+                if (tallsBackPreview) {
+                  tallsBackPreview.classList.remove("is-visible");
+                  if (tallsBackPreview.parentElement !== tallsPage) {
+                    tallsPage.insertBefore(tallsBackPreview, tallsPage.firstChild);
+                  }
+                }
+                restoreTallsScrollPosition(restoreScroll);
+                restoreRealHorizontalScrolls(scrollsToRestore);
+                clearBackPreviewSnapshot();
+              });
+            });
+          }, 205);
+        });
+        return;
       }
+      const swipeTop = Math.round((tallsPage.scrollTop || 0) - (tallsInnerEl ? tallsInnerEl.offsetTop : 0));
+      tallsPage.style.setProperty("--swipe-top", `${swipeTop}px`);
+      tallsPage.style.setProperty("--swipe-h", `${Math.round(tallsPage.clientHeight || window.innerHeight)}px`);
       tallsPage.classList.add("is-back-swiping");
-      tallsPage.style.setProperty("--back-swipe-p", isLandscapeExit ? "1" : "0");
+      tallsPage.style.setProperty("--back-swipe-p", "0");
       syncBackPreviewHorizontalScrolls();
       requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
-      exitEls.forEach((el) => {
-        el.style.transition = "none";
-        if (isLandscapeExit) {
-          el.style.opacity = "1";
-          el.style.filter = "blur(0px)";
-          el.style.transform = "scale(1)";
-        } else {
-          el.style.transform = "translate3d(0, 0, 0)";
-        }
-      });
+      if (tallsHeader) {
+        tallsHeader.style.transition = "none";
+        tallsHeader.style.transform = "translate3d(0, 0, 0)";
+      }
+      if (tallsInnerEl) {
+        tallsInnerEl.style.transition = "none";
+        tallsInnerEl.style.transform = "translate3d(0, 0, 0)";
+      }
       requestAnimationFrame(() => {
         tallsPage.classList.add("is-back-settling");
         tallsPage.style.setProperty("--back-swipe-p", "1");
-        exitEls.forEach((el) => {
-          if (isLandscapeExit) {
-            el.style.transition = "opacity 0.18s ease-out, filter 0.18s ease-out, transform 0.18s ease-out";
-            el.style.opacity = "0";
-            el.style.filter = "blur(8px)";
-            el.style.transform = "scale(0.985)";
-          } else {
-            el.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
-            el.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
-          }
-        });
+        if (tallsHeader) {
+          tallsHeader.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+          tallsHeader.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
+        }
+        if (tallsInnerEl) {
+          tallsInnerEl.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)";
+          tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
+        }
         setTimeout(() => {
           const restoreScroll = savedBackScrollTop || 0;
           const scrollsToRestore = savedBackHorizontalScrolls.slice();
           if (searchState.selectedProgram) goBackFromProgramView(true, true);
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-              exitEls.forEach((el) => {
-                el.style.transition = "none";
-                el.style.transform = "";
-                el.style.opacity = "";
-                el.style.filter = "";
-              });
+              if (tallsHeader) {
+                tallsHeader.style.transition = "none";
+                tallsHeader.style.transform = "";
+                tallsHeader.style.opacity = "";
+              }
+              if (tallsInnerEl) {
+                tallsInnerEl.style.transition = "none";
+                tallsInnerEl.style.transform = "";
+                tallsInnerEl.style.opacity = "";
+                tallsInnerEl.style.filter = "";
+              }
               tallsPage.classList.remove("is-back-swiping", "is-back-settling");
               tallsPage.style.removeProperty("--back-swipe-p");
               tallsPage.style.removeProperty("--swipe-top");
               tallsPage.style.removeProperty("--swipe-h");
-              exitEls.forEach((el) => { el.style.transition = ""; });
+              if (tallsHeader) tallsHeader.style.transition = "";
+              if (tallsInnerEl) tallsInnerEl.style.transition = "";
               restoreTallsScrollPosition(restoreScroll);
               restoreRealHorizontalScrolls(scrollsToRestore);
               clearBackPreviewSnapshot();
             });
           });
-        }, isLandscapeExit ? 185 : 265);
+        }, 265);
       });
     }
 
