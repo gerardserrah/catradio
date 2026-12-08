@@ -14323,7 +14323,8 @@
       }
       if (tallsPage.classList.contains("is-back-swiping") || tallsPage.classList.contains("is-back-settling")) return;
       const tallsInnerEl = tallsPage.querySelector(".talls-inner");
-      tallsPage.style.setProperty("--swipe-top", `${Math.round(tallsPage.scrollTop || 0)}px`);
+      const swipeTop = Math.round((tallsPage.scrollTop || 0) - (tallsInnerEl ? tallsInnerEl.offsetTop : 0));
+      tallsPage.style.setProperty("--swipe-top", `${swipeTop}px`);
       tallsPage.style.setProperty("--swipe-h", `${Math.round(tallsPage.clientHeight || window.innerHeight)}px`);
       tallsPage.classList.add("is-back-swiping");
       tallsPage.style.setProperty("--back-swipe-p", "0");
@@ -14416,7 +14417,8 @@
             const wantsBack = dx > 0 && (fromLeftEdge || curIdx <= 0 || tabs.length <= 1);
             if (wantsBack) {
               backSwipe.mode = "back";
-              tallsPage.style.setProperty("--swipe-top", `${Math.round(tallsPage.scrollTop || 0)}px`);
+              const swipeTop = Math.round((tallsPage.scrollTop || 0) - (tallsInnerEl ? tallsInnerEl.offsetTop : 0));
+              tallsPage.style.setProperty("--swipe-top", `${swipeTop}px`);
               tallsPage.style.setProperty("--swipe-h", `${Math.round(tallsPage.clientHeight || window.innerHeight)}px`);
               tallsPage.classList.add("is-back-swiping");
               syncBackPreviewHorizontalScrolls();
