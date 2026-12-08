@@ -13386,6 +13386,26 @@
       });
     }
 
+    function getGraellaDayScrollLeft(dayOffset) {
+      if (!graellaDayChips) return 0;
+      const chip = graellaDayChips.querySelector(`.talls-chip[data-day="${dayOffset}"]`);
+      if (!chip) return graellaDayChips.scrollLeft || 0;
+      return Math.max(0, chip.offsetLeft - (graellaDayChips.clientWidth - chip.offsetWidth) / 2);
+    }
+
+    function syncGraellaDayChipsDrag(damped, width, curDay) {
+      if (!graellaDayChips) return;
+      const base = getGraellaDayScrollLeft(curDay);
+      const frac = Math.min(1, Math.abs(damped) / Math.max(120, width));
+      if (damped < 0 && curDay < 2) {
+        const target = getGraellaDayScrollLeft(curDay + 1);
+        graellaDayChips.scrollLeft = base + (target - base) * frac;
+      } else if (damped > 0 && curDay > -7) {
+        const target = getGraellaDayScrollLeft(curDay - 1);
+        graellaDayChips.scrollLeft = base + (target - base) * frac;
+      }
+    }
+
     // Slide lateral LITERAL sobre la Graella: arrossega el dia actual i mostra el dia anterior/següent al costat
     if (graellaViewport && graellaTrack) {
       let gSwipe = null;
@@ -13450,6 +13470,7 @@
         }
         gSwipe.dx = damped;
         graellaTrack.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+        syncGraellaDayChipsDrag(damped, gSwipe.width, curDay);
       }, { passive: true });
 
       const finishGraellaSwipe = () => {
@@ -13468,6 +13489,9 @@
         if (dir !== 0) {
           const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
           graellaTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+          if (graellaDayChips) {
+            try { graellaDayChips.scrollTo({ left: getGraellaDayScrollLeft(curDay + dir), behavior: "smooth" }); } catch (e) {}
+          }
           setTimeout(() => {
             const targetPane = dir > 0 ? graellaPaneNext : graellaPanePrev;
             graellaState.dayOffset = curDay + dir;
@@ -13483,6 +13507,9 @@
           }, 240);
         } else {
           graellaTrack.style.transform = "translate3d(0, 0, 0)";
+          if (graellaDayChips) {
+            try { graellaDayChips.scrollTo({ left: getGraellaDayScrollLeft(curDay), behavior: "smooth" }); } catch (e) {}
+          }
           setTimeout(() => {
             graellaViewport.classList.remove("is-swiping");
             graellaTrack.style.transition = "";
@@ -13537,6 +13564,7 @@
         const damped = ((rawDx > 0 && curDay <= -7) || (rawDx < 0 && curDay >= 2)) ? rawDx * 0.25 : rawDx;
         graellaWheel.dx = damped;
         graellaTrack.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+        syncGraellaDayChipsDrag(damped, graellaWheel.width, curDay);
 
         const settleGraellaWheel = () => {
           if (!graellaWheel) return;
@@ -13550,6 +13578,9 @@
             graellaWheelLockUntil = performance.now() + 360;
             const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
             graellaTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+            if (graellaDayChips) {
+              try { graellaDayChips.scrollTo({ left: getGraellaDayScrollLeft(curDay + dir), behavior: "smooth" }); } catch (e) {}
+            }
             graellaDayAnimTimer = setTimeout(() => {
               graellaDayAnimTimer = null;
               const targetPane = dir > 0 ? graellaPaneNext : graellaPanePrev;
@@ -14075,7 +14106,11 @@
       savedBackScrollTop = tallsPage.scrollTop || 0;
       savedHomeTallsListHtml = (!searchState.open && searchState.browseMode === "home" && tallsList) ? tallsList.innerHTML : "";
       const origScrollers = inner.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
-      savedBackHorizontalScrolls = Array.from(origScrollers, (el) => el.scrollLeft || 0);
+      savedBackHorizontalScrolls = Array.from(origScrollers, (el) => {
+        const sl = el.scrollLeft || 0;
+        el.dataset.backSl = String(Math.round(sl));
+        return sl;
+      });
       const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
       const isGraellaVisible = !!(graellaSection && graellaSection.style.display !== "none");
       const graellaStickyEl = isGraellaVisible
@@ -14127,12 +14162,10 @@
     }
 
     function syncBackPreviewHorizontalScrolls() {
-      if (!tallsBackPreview || !savedBackHorizontalScrolls.length) return;
+      if (!tallsBackPreview) return;
       void tallsBackPreview.offsetWidth;
-      const cloneScrollers = tallsBackPreview.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
-      cloneScrollers.forEach((el, idx) => {
-        const sl = savedBackHorizontalScrolls[idx] || 0;
-        if (sl > 0) el.scrollLeft = sl;
+      tallsBackPreview.querySelectorAll("[data-back-sl]").forEach((el) => {
+        el.scrollLeft = Number(el.dataset.backSl || 0);
       });
     }
 
