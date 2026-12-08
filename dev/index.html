@@ -4203,6 +4203,13 @@
       display: inline-block;
     }
 
+    .bottom-nav-badge.is-error {
+      background: #ef4444;
+      color: #ffffff;
+      min-width: 15px;
+      font-size: 10px;
+    }
+
     /* Secció Graella (programació per emissores) */
     .graella-section,
     .directes-section {
@@ -12378,9 +12385,18 @@
         tallsDownloadsBadge.textContent = activePctText || String(count);
       }
       if (bottomNavDownloadsBadge) {
-        // Al menú inferior només mostrem el % mentre hi ha una descàrrega en curs
-        bottomNavDownloadsBadge.textContent = activePctText;
-        bottomNavDownloadsBadge.classList.toggle("is-visible", activeArr.length > 0);
+        const failedCount = Object.keys(failedDownloadsMap || {}).length;
+        if (activeArr.length > 0) {
+          bottomNavDownloadsBadge.textContent = activePctText;
+          bottomNavDownloadsBadge.classList.remove("is-error");
+          bottomNavDownloadsBadge.classList.add("is-visible");
+        } else if (failedCount > 0) {
+          bottomNavDownloadsBadge.textContent = "!";
+          bottomNavDownloadsBadge.classList.add("is-error", "is-visible");
+        } else {
+          bottomNavDownloadsBadge.textContent = "";
+          bottomNavDownloadsBadge.classList.remove("is-visible", "is-error");
+        }
       }
     }
 
@@ -12734,6 +12750,7 @@
 
     function saveFailedDownloads() {
       try { localStorage.setItem(FAILED_DOWNLOADS_KEY, JSON.stringify(failedDownloadsMap)); } catch (e) {}
+      if (typeof updateDownloadsHeaderIcon === "function") updateDownloadsHeaderIcon();
     }
 
     function retryFailedDownload(idKey) {
