@@ -583,10 +583,12 @@ async function handleProgramAudios(req, res) {
     ? cachedHeroEntry.data
     : null;
 
+  const PROGRAM_PAGE_SIZE = 25;
+
   if (requestedFilter === "auto" && pagina === 1) {
-    const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=15&pagina=1&master=yes`;
-    const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=15&pagina=1&master=yes`;
-    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=12&pagina=1`;
+    const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=1&master=yes`;
+    const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=1&master=yes`;
+    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=1`;
 
     [sencersData, momentsData, videosData] = await Promise.all([
       probe(sencersUrl, 3800),
@@ -622,12 +624,12 @@ async function handleProgramAudios(req, res) {
   } else {
     let mainUrl;
     if (filter === "videos") {
-      mainUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=25&pagina=${pagina}`;
+      mainUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=${pagina}`;
     } else {
       let tipusParam = "";
       if (filter === "sencers") tipusParam = "&tipus_audio=CRTAPROG";
       else if (filter === "moments") tipusParam = "&tipus_audio=CRTATALL,CRTASEC";
-      mainUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=25&pagina=${pagina}&master=yes`;
+      mainUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}${tipusParam}&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=${pagina}&master=yes`;
     }
 
     const needProbes = pagina === 1 && !skipMeta;
