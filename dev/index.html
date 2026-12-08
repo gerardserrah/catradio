@@ -14138,6 +14138,7 @@
       const graellaStickyTop = graellaStickyEl
         ? Math.round(graellaStickyEl.getBoundingClientRect().top - tallsPage.getBoundingClientRect().top)
         : headerH;
+      const graellaStickyH = graellaStickyEl ? graellaStickyEl.offsetHeight : 0;
       const clone = inner.cloneNode(true);
       clone.removeAttribute("id");
       clone.className = "talls-back-preview-content";
@@ -14164,10 +14165,11 @@
       if (isGraellaVisible) {
         const stickyInClone = clone.querySelector(".graella-sticky-bar");
         if (stickyInClone) {
-          const stickyH = stickyInClone.offsetHeight || 110;
+          const stickyH = graellaStickyH || 110;
           const stickyPinned = stickyInClone.cloneNode(true);
           const spacer = document.createElement("div");
           spacer.style.height = `${stickyH}px`;
+          spacer.style.margin = "-14px 0 10px";
           stickyInClone.replaceWith(spacer);
           stickyPinned.style.position = "absolute";
           stickyPinned.style.top = `${graellaStickyTop}px`;
@@ -14386,6 +14388,7 @@
       const graellaStickyTop = graellaStickyEl
         ? Math.round(graellaStickyEl.getBoundingClientRect().top - tallsPage.getBoundingClientRect().top)
         : headerH;
+      const graellaStickyH = graellaStickyEl ? graellaStickyEl.offsetHeight : 0;
       const rect = programTabTrack.getBoundingClientRect();
       return Math.max(0, Math.round(headerH - rect.top));
     }
