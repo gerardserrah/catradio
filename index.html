@@ -1671,6 +1671,20 @@
       }
     }
 
+    @media (orientation: portrait) and (min-width: 600px) and (max-width: 959px) {
+      .app-shell {
+        overflow-x: visible;
+      }
+      .artwork-wrapper {
+        width: clamp(280px, min(580px, 72vw, calc(100cqh - 150px)), 580px);
+        height: clamp(280px, min(580px, 72vw, calc(100cqh - 150px)), 580px);
+        align-self: center;
+        margin-left: 0;
+        margin-right: 0;
+        border-radius: 22px;
+      }
+    }
+
     /* Adaptació per a Safari o pantalles compactes en vertical per evitar solapaments */
     @media (max-height: 760px) and (orientation: portrait) {
       .center-stage {
@@ -2036,6 +2050,30 @@
       justify-content: center;
       gap: 0;
       min-height: 46px;
+    }
+
+    /* A iPadOS en mode webapp (standalone), baixem la capçalera per sota del desenfocament superior del sistema */
+    @media (min-width: 600px) {
+      body.is-ios-webapp .talls-header-inner {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px);
+      }
+      body.is-ios-webapp .app-shell {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px) !important;
+      }
+      body.is-ios-webapp .talls-page.is-program-view .talls-header.is-program-header .talls-header-inner {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px) !important;
+      }
+    }
+    @media (display-mode: standalone) and (pointer: coarse) and (min-width: 600px) {
+      .talls-header-inner {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px);
+      }
+      .app-shell {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px) !important;
+      }
+      .talls-page.is-program-view .talls-header.is-program-header .talls-header-inner {
+        padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px) !important;
+      }
     }
 
     .talls-logo-wrap {
@@ -5285,6 +5323,22 @@
       body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
         width: clamp(180px, min(370px, 90vw, calc((100cqh - 134px) * 16 / 9)), 370px);
         height: auto;
+      }
+    }
+    @media (orientation: portrait) and (min-width: 600px) and (max-width: 959px) {
+      .clip-stage .artwork-wrapper {
+        width: clamp(320px, min(640px, 84vw, calc((100cqh - 150px) * 16 / 9)), 640px);
+        align-self: center;
+        margin-left: 0;
+        margin-right: 0;
+      }
+      body.clip-square-art .clip-stage .artwork-wrapper {
+        width: clamp(280px, min(580px, 72vw, calc(100cqh - 150px)), 580px);
+        height: clamp(280px, min(580px, 72vw, calc(100cqh - 150px)), 580px);
+        align-self: center;
+        margin-left: 0;
+        margin-right: 0;
+        border-radius: 22px;
       }
     }
     .clip-stage .artwork-wrapper.is-shrunk { transform: scale(0.92); }
