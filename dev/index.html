@@ -14036,6 +14036,12 @@
       const origScrollers = inner.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
       savedBackHorizontalScrolls = Array.from(origScrollers, (el) => el.scrollLeft || 0);
       const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
+      const graellaStickyEl = (!searchState.open && searchState.browseMode === "graella")
+        ? tallsPage.querySelector(".graella-sticky-bar")
+        : null;
+      const graellaStickyTop = graellaStickyEl
+        ? Math.round(graellaStickyEl.getBoundingClientRect().top - tallsPage.getBoundingClientRect().top)
+        : headerH;
       const clone = inner.cloneNode(true);
       clone.removeAttribute("id");
       clone.className = "talls-back-preview-content";
@@ -14064,10 +14070,11 @@
           const stickyPinned = stickyInClone.cloneNode(true);
           stickyInClone.style.visibility = "hidden";
           stickyPinned.style.position = "absolute";
-          stickyPinned.style.top = `${headerH}px`;
+          stickyPinned.style.top = `${graellaStickyTop}px`;
           stickyPinned.style.left = "0";
           stickyPinned.style.right = "0";
           stickyPinned.style.margin = "0";
+          stickyPinned.style.overflow = "hidden";
           stickyPinned.style.zIndex = "3";
           tallsBackPreview.appendChild(stickyPinned);
         }
@@ -14262,6 +14269,12 @@
     function getProgramTabScrollOffset() {
       if (!programTabTrack || !tallsPage) return 0;
       const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
+      const graellaStickyEl = (!searchState.open && searchState.browseMode === "graella")
+        ? tallsPage.querySelector(".graella-sticky-bar")
+        : null;
+      const graellaStickyTop = graellaStickyEl
+        ? Math.round(graellaStickyEl.getBoundingClientRect().top - tallsPage.getBoundingClientRect().top)
+        : headerH;
       const rect = programTabTrack.getBoundingClientRect();
       return Math.max(0, Math.round(headerH - rect.top));
     }
