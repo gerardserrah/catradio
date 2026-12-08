@@ -198,7 +198,6 @@
       }
 
       .center-stage {
-        container-type: normal;
         grid-column: 1;
         grid-row: 1 / span 2;
         display: flex;
@@ -813,10 +812,8 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      flex: 1 1 0;
-      width: 100%;
+      flex: 1 1 auto;
       min-height: 0;
-      container-type: size;
       justify-content: center;
       padding-top: 0;
       padding-bottom: clamp(14px, 2.4vh, 24px);
@@ -921,8 +918,8 @@
     .artwork-wrapper {
       position: relative;
       z-index: 1;
-      width: clamp(136px, min(345px, 86vw, calc(100cqh - 122px)), 345px);
-      height: clamp(136px, min(345px, 86vw, calc(100cqh - 122px)), 345px);
+      width: min(345px, 86vw, 39dvh);
+      height: min(345px, 86vw, 39dvh);
       aspect-ratio: 1 / 1 !important;
       flex-shrink: 0 !important;
       border-radius: 18px;
@@ -1662,6 +1659,19 @@
       position: relative;
       width: 100%;
       margin-bottom: 0;
+    }
+
+    @media (orientation: portrait) and (max-width: 959px) {
+      .center-stage {
+        flex: 1 1 0;
+        width: 100%;
+        min-height: 0;
+        container-type: size;
+      }
+      .artwork-wrapper {
+        width: clamp(136px, min(345px, 86vw, calc(100cqh - 122px)), 345px);
+        height: clamp(136px, min(345px, 86vw, calc(100cqh - 122px)), 345px);
+      }
     }
 
     /* Adaptació per a Safari o pantalles compactes en vertical per evitar solapaments */
@@ -5248,7 +5258,7 @@
     }
 
     .clip-stage .artwork-wrapper {
-      width: clamp(180px, min(370px, 90vw, calc((100cqh - 134px) * 16 / 9)), 370px);
+      width: min(370px, 90vw);
       height: auto;
       aspect-ratio: 16 / 9 !important;
       border-radius: 16px;
@@ -5256,16 +5266,29 @@
       transform: scale(1);
     }
     body.clip-square-art .clip-stage .artwork-wrapper {
-      width: clamp(136px, min(345px, 86vw, calc(100cqh - 134px)), 345px);
-      height: clamp(136px, min(345px, 86vw, calc(100cqh - 134px)), 345px);
+      width: min(345px, 86vw, 39dvh);
+      height: min(345px, 86vw, 39dvh);
       aspect-ratio: 1 / 1 !important;
       border-radius: 18px;
     }
     body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
-      width: clamp(180px, min(370px, 90vw, calc((100cqh - 134px) * 16 / 9)), 370px);
+      width: min(370px, 90vw);
       height: auto;
       aspect-ratio: 16 / 9 !important;
       border-radius: 16px;
+    }
+    @media (orientation: portrait) and (max-width: 959px) {
+      .clip-stage .artwork-wrapper {
+        width: clamp(180px, min(370px, 90vw, calc((100cqh - 134px) * 16 / 9)), 370px);
+      }
+      body.clip-square-art .clip-stage .artwork-wrapper {
+        width: clamp(136px, min(345px, 86vw, calc(100cqh - 134px)), 345px);
+        height: clamp(136px, min(345px, 86vw, calc(100cqh - 134px)), 345px);
+      }
+      body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
+        width: clamp(180px, min(370px, 90vw, calc((100cqh - 134px) * 16 / 9)), 370px);
+        height: auto;
+      }
     }
     .clip-stage .artwork-wrapper.is-shrunk { transform: scale(0.92); }
     .clip-stage .artwork {
