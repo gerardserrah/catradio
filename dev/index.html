@@ -1804,7 +1804,7 @@
 
     .player-sheet.is-dragging,
     .player-sheet.is-collapsed {
-      border-radius: 22px 22px 0 0;
+      border-radius: 46px 46px 0 0;
       box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
     }
 
@@ -1964,9 +1964,15 @@
       -webkit-overflow-scrolling: auto;
     }
 
+    .talls-page.is-back-swiping .talls-header {
+      border-radius: 46px 46px 0 0;
+      overflow: hidden;
+    }
+
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
       box-shadow: -18px 0 42px rgba(0, 0, 0, calc(0.72 * (1 - var(--back-swipe-p, 0))));
+      clip-path: inset(var(--swipe-top, 0px) 0px calc(100% - var(--swipe-top, 0px) - var(--swipe-h, 100vh)) 0px round 46px);
       will-change: transform;
     }
 
@@ -4621,78 +4627,213 @@
       display: inline;
     }
 
-    .snooze-menu {
-      position: absolute;
-      bottom: calc(100% + 10px);
-      right: 0;
-      min-width: 168px;
-      padding: 6px;
-      border-radius: 16px;
-      background: rgba(28, 28, 28, 0.94);
-      -webkit-backdrop-filter: blur(22px) saturate(1.6);
-      backdrop-filter: blur(22px) saturate(1.6);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+    .snooze-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      opacity: 0;
-      filter: blur(8px);
-      transform: translateY(6px) scale(0.96);
-      transform-origin: bottom right;
-      pointer-events: none;
-      transition: opacity 0.2s ease, filter 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .snooze-menu.is-open {
-      opacity: 1;
-      filter: blur(0px);
-      transform: translateY(0) scale(1);
-      pointer-events: auto;
-    }
-
-    .snooze-menu-title {
-      padding: 5px 10px 4px;
-      font-size: 11px;
-      font-family: var(--font-bold);
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.45);
-    }
-
-    .snooze-option {
-      display: flex;
       align-items: center;
       justify-content: space-between;
+      padding: max(calc(env(safe-area-inset-top, 0px) + 28px), 44px) 24px max(calc(env(safe-area-inset-bottom, 0px) + 28px), 38px);
+      background: rgba(6, 6, 8, 0.94);
+      -webkit-backdrop-filter: blur(28px) saturate(1.4);
+      backdrop-filter: blur(28px) saturate(1.4);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.97);
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .snooze-modal.is-open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .snooze-modal-top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      text-align: center;
+    }
+
+    .snooze-modal-kicker {
+      font-size: 13px;
+      font-family: var(--font-medium, var(--font-bold));
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.65);
+    }
+
+    .snooze-modal-subtitle {
+      font-size: 17px;
+      font-family: var(--font-bold);
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    .snooze-wheel-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
       width: 100%;
-      padding: 8px 10px;
-      border: none;
-      border-radius: 10px;
-      background: transparent;
-      color: #f3f4f6;
+      max-width: 340px;
+    }
+
+    .snooze-wheel-stage {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
+    }
+
+    .snooze-wheel-highlight {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 44px;
+      transform: translateY(-50%);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.085);
+      pointer-events: none;
+    }
+
+    .snooze-wheel-col {
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 220px;
+    }
+
+    .snooze-wheel-scroll {
+      width: 58px;
+      height: 220px;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding: 88px 0;
+      box-sizing: border-box;
+    }
+
+    .snooze-wheel-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .snooze-wheel-item {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 6px;
+      scroll-snap-align: center;
+      font-family: var(--font-bold);
+      font-size: 24px;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 0.08s linear, transform 0.08s linear;
+    }
+
+    .snooze-wheel-unit {
+      font-size: 16px;
+      font-family: var(--font-bold);
+      color: #ffffff;
+      padding-left: 2px;
+      min-width: 44px;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .snooze-extra-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .snooze-pill-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      color: rgba(255, 255, 255, 0.9);
       font-family: var(--font-bold);
       font-size: 13px;
-      text-align: left;
       cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
     }
 
-    .snooze-option:hover,
-    .snooze-option:active {
-      background: rgba(255, 255, 255, 0.1);
+    .snooze-pill-btn:active {
+      transform: scale(0.95);
     }
 
-    .snooze-option.is-selected {
-      color: var(--clip-accent, var(--accent-color));
-      background: rgba(255, 255, 255, 0.08);
+    .snooze-pill-btn.is-selected {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--clip-accent, var(--accent-color, #ffd100));
+      color: var(--clip-accent, var(--accent-color, #ffd100));
     }
 
-    .snooze-option.is-cancel {
+    .snooze-pill-btn.is-cancel {
       color: #fca5a5;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      margin-top: 2px;
-      padding-top: 9px;
-      border-radius: 0 0 10px 10px;
+      border-color: rgba(252, 165, 165, 0.25);
+    }
+
+    .snooze-modal-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .snooze-activate-btn {
+      min-width: 120px;
+      padding: 11px 28px;
+      border-radius: 8px;
+      border: none;
+      background: var(--clip-accent, var(--accent-color, #ffd100));
+      color: #111111;
+      font-family: var(--font-bold);
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .snooze-activate-btn:active {
+      transform: scale(0.95);
+      opacity: 0.9;
+    }
+
+    .snooze-close-btn {
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.6);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 0.15s ease, transform 0.15s ease;
+    }
+
+    .snooze-close-btn:active {
+      color: #ffffff;
+      transform: scale(0.9);
     }
 
     .icat-music-wrap {
@@ -5505,6 +5646,20 @@
     .dl-active-card,
     .dl-failed-card {
       margin: 0 2px 10px;
+    }
+
+    .dl-foreground-notice {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 2px 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 209, 0, 0.08);
+      border: 1px solid rgba(255, 209, 0, 0.2);
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12.5px;
+      line-height: 1.35;
     }
 
     .dl-failed-card {
@@ -7319,20 +7474,43 @@
             </svg>
             <span class="snooze-label" id="clipSnoozeLabel"></span>
           </button>
-          <div class="snooze-menu" id="snoozeMenu" aria-hidden="true">
-            <div class="snooze-menu-title">Apagar en</div>
-            <button type="button" class="snooze-option" data-snooze="5">5 minuts</button>
-            <button type="button" class="snooze-option" data-snooze="15">15 minuts</button>
-            <button type="button" class="snooze-option" data-snooze="30">30 minuts</button>
-            <button type="button" class="snooze-option" data-snooze="45">45 minuts</button>
-            <button type="button" class="snooze-option" data-snooze="60">1 hora</button>
-            <button type="button" class="snooze-option" data-snooze="end" id="snoozeEndOption">Final del tall</button>
-            <button type="button" class="snooze-option is-cancel" data-snooze="0" id="snoozeCancelOption" style="display:none;">Desactiva</button>
-          </div>
         </div>
       </div>
     </div>
   </div>
+  </div>
+
+  <div class="snooze-modal" id="snoozeMenu" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Temporitzador">
+    <div class="snooze-modal-top">
+      <div class="snooze-modal-kicker">TEMPORITZADOR</div>
+      <div class="snooze-modal-subtitle">Atura l'àudio automàticament en:</div>
+    </div>
+    <div class="snooze-wheel-area">
+      <div class="snooze-wheel-stage">
+        <div class="snooze-wheel-highlight" aria-hidden="true"></div>
+        <div class="snooze-wheel-col">
+          <div class="snooze-wheel-scroll" id="snoozeHoursWheel" aria-label="Hores"></div>
+          <span class="snooze-wheel-unit" id="snoozeHoursUnit">hores</span>
+        </div>
+        <div class="snooze-wheel-col">
+          <div class="snooze-wheel-scroll" id="snoozeMinsWheel" aria-label="Minuts"></div>
+          <span class="snooze-wheel-unit">min</span>
+        </div>
+      </div>
+      <div class="snooze-extra-actions">
+        <button type="button" class="snooze-pill-btn" data-snooze="end" id="snoozeEndOption">Final del tall</button>
+        <button type="button" class="snooze-pill-btn is-cancel" data-snooze="0" id="snoozeCancelOption" style="display:none;">Desactiva</button>
+      </div>
+    </div>
+    <div class="snooze-modal-bottom">
+      <button type="button" class="snooze-activate-btn" id="snoozeActivateBtn">ACTIVA</button>
+      <button type="button" class="snooze-close-btn" id="snoozeCloseBtn" aria-label="Tanca">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
   </div>
 
   <!-- Mini reproductor (quan la caixeta està abaixada) -->
@@ -11903,7 +12081,9 @@
         tallsList.innerHTML = "";
         tallsStatus.style.display = "none";
         tallsMore.style.display = "none";
-        renderGraella();
+        const shouldScrollLive = !suppressNextGraellaAutoScroll;
+        suppressNextGraellaAutoScroll = false;
+        renderGraella(shouldScrollLive);
         return;
       }
 
@@ -12392,7 +12572,10 @@
       tallsStatus.style.display = "none";
       tallsMore.style.display = "none";
 
-      const activeHtml = activeArr.map(([idKey, entry]) => {
+      const activeNoticeHtml = activeArr.length
+        ? `<div class="dl-foreground-notice">Mantén l'app oberta en primer pla mentre es completen les descàrregues.</div>`
+        : "";
+      const activeHtml = activeNoticeHtml + activeArr.map(([idKey, entry]) => {
         const it = entry.item || {};
         const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
@@ -12462,7 +12645,7 @@
           const videoBadge = it.isVideo
             ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
             : "";
-          const metaParts = [it.quality, formatBytes(it.bytes)].filter(Boolean).join(" · ");
+          const metaParts = [formatTallDate(it.data), it.quality, formatBytes(it.bytes)].filter(Boolean).join(" · ");
           const isSel = downloadsEditMode && selectedDownloadIds.has(idKey);
           const checkHtml = downloadsEditMode
             ? `<span class="dl-select-check" aria-hidden="true">${isSel ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>` : ""}</span>`
@@ -13837,6 +14020,7 @@
 
     const tallsBackPreview = document.getElementById("tallsBackPreview");
     let savedBackScrollTop = 0;
+    let suppressNextGraellaAutoScroll = false;
     let savedBackHorizontalScrolls = [];
     let savedHomeTallsListHtml = "";
     function captureBackPreviewSnapshot() {
@@ -13921,6 +14105,7 @@
         searchState.prevBrowseMode = "home";
         searchState.selectedProgram = null;
         searchState.programs = [];
+        suppressNextGraellaAutoScroll = true;
         updateSearchChrome();
         renderGraella(false).then(() => {
           restoreTallsScrollPosition(restoreScroll);
@@ -14138,6 +14323,8 @@
       }
       if (tallsPage.classList.contains("is-back-swiping") || tallsPage.classList.contains("is-back-settling")) return;
       const tallsInnerEl = tallsPage.querySelector(".talls-inner");
+      tallsPage.style.setProperty("--swipe-top", `${Math.round(tallsPage.scrollTop || 0)}px`);
+      tallsPage.style.setProperty("--swipe-h", `${Math.round(tallsPage.clientHeight || window.innerHeight)}px`);
       tallsPage.classList.add("is-back-swiping");
       tallsPage.style.setProperty("--back-swipe-p", "0");
       syncBackPreviewHorizontalScrolls();
@@ -14178,6 +14365,8 @@
               }
               tallsPage.classList.remove("is-back-swiping", "is-back-settling");
               tallsPage.style.removeProperty("--back-swipe-p");
+              tallsPage.style.removeProperty("--swipe-top");
+              tallsPage.style.removeProperty("--swipe-h");
               if (tallsHeader) tallsHeader.style.transition = "";
               if (tallsInnerEl) tallsInnerEl.style.transition = "";
               clearBackPreviewSnapshot();
@@ -14227,6 +14416,8 @@
             const wantsBack = dx > 0 && (fromLeftEdge || curIdx <= 0 || tabs.length <= 1);
             if (wantsBack) {
               backSwipe.mode = "back";
+              tallsPage.style.setProperty("--swipe-top", `${Math.round(tallsPage.scrollTop || 0)}px`);
+              tallsPage.style.setProperty("--swipe-h", `${Math.round(tallsPage.clientHeight || window.innerHeight)}px`);
               tallsPage.classList.add("is-back-swiping");
               syncBackPreviewHorizontalScrolls();
               requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
@@ -14361,6 +14552,8 @@
                 }
                 tallsPage.classList.remove("is-back-swiping", "is-back-settling");
                 tallsPage.style.removeProperty("--back-swipe-p");
+                tallsPage.style.removeProperty("--swipe-top");
+                tallsPage.style.removeProperty("--swipe-h");
                 if (tallsHeader) tallsHeader.style.transition = "";
                 if (tallsInnerEl) tallsInnerEl.style.transition = "";
                 clearBackPreviewSnapshot();
@@ -14382,6 +14575,8 @@
             if (tallsHeader) tallsHeader.style.transition = "";
             tallsPage.classList.remove("is-back-swiping", "is-back-settling");
             tallsPage.style.removeProperty("--back-swipe-p");
+            tallsPage.style.removeProperty("--swipe-top");
+            tallsPage.style.removeProperty("--swipe-h");
             if (tallsInnerEl) tallsInnerEl.style.transition = "";
           }, 280);
         }
@@ -17680,17 +17875,88 @@
     const clipSnoozeBtn = document.getElementById("clipSnoozeBtn");
     const clipSnoozeLabel = document.getElementById("clipSnoozeLabel");
     const snoozeMenu = document.getElementById("snoozeMenu");
+    const snoozeHoursWheel = document.getElementById("snoozeHoursWheel");
+    const snoozeMinsWheel = document.getElementById("snoozeMinsWheel");
+    const snoozeHoursUnit = document.getElementById("snoozeHoursUnit");
+    const snoozeActivateBtn = document.getElementById("snoozeActivateBtn");
+    const snoozeCloseBtn = document.getElementById("snoozeCloseBtn");
     const snoozeEndOption = document.getElementById("snoozeEndOption");
     const snoozeCancelOption = document.getElementById("snoozeCancelOption");
     let sleepTimerMode = null; // null | "duration" | "end"
-    let sleepTimerSelected = null; // 5 | 15 | 30 | 45 | 60 | "end"
+    let sleepTimerSelected = null; // mins | "end"
     let sleepTimerEndMs = 0;
     let sleepTimerInterval = null;
+    let snoozeWheelH = 0;
+    let snoozeWheelM = 15;
 
     function formatSnoozeRemaining(ms) {
       const totalSec = Math.max(0, Math.ceil(ms / 1000));
       if (totalSec <= 60) return `${totalSec}s`;
-      return `${Math.ceil(totalSec / 60)}m`;
+      const totalMin = Math.ceil(totalSec / 60);
+      if (totalMin >= 60) {
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return m > 0 ? `${h}h ${m}m` : `${h}h`;
+      }
+      return `${totalMin}m`;
+    }
+
+    function updateWheelAppearance(wheelEl) {
+      if (!wheelEl) return 0;
+      const itemH = 44;
+      const idx = Math.round(wheelEl.scrollTop / itemH);
+      const items = wheelEl.children;
+      for (let i = 0; i < items.length; i++) {
+        const dist = Math.abs((i * itemH - wheelEl.scrollTop) / itemH);
+        const op = Math.max(0.16, 1 - dist * 0.34);
+        const sc = Math.max(0.76, 1 - dist * 0.11);
+        items[i].style.opacity = op.toFixed(2);
+        items[i].style.transform = `scale(${sc.toFixed(3)})`;
+      }
+      return Math.max(0, Math.min(items.length - 1, idx));
+    }
+
+    function initSnoozeWheel(wheelEl, maxVal, onChange) {
+      if (!wheelEl) return;
+      wheelEl.innerHTML = Array.from({ length: maxVal + 1 }, (_, n) =>
+        `<div class="snooze-wheel-item" data-val="${n}">${n}</div>`
+      ).join("");
+      wheelEl.addEventListener("scroll", () => {
+        const val = updateWheelAppearance(wheelEl);
+        onChange(val);
+      }, { passive: true });
+      wheelEl.addEventListener("click", (e) => {
+        const item = e.target.closest(".snooze-wheel-item");
+        if (!item) return;
+        const val = Number(item.dataset.val || 0);
+        wheelEl.scrollTo({ top: val * 44, behavior: "smooth" });
+      });
+      updateWheelAppearance(wheelEl);
+    }
+
+    initSnoozeWheel(snoozeHoursWheel, 12, (v) => {
+      snoozeWheelH = v;
+      if (snoozeHoursUnit) snoozeHoursUnit.textContent = v === 1 ? "hora" : "hores";
+      if (v === 0 && snoozeWheelM === 0 && snoozeMinsWheel) {
+        snoozeMinsWheel.scrollTo({ top: 44, behavior: "smooth" });
+      }
+    });
+    initSnoozeWheel(snoozeMinsWheel, 59, (v) => {
+      snoozeWheelM = v;
+    });
+
+    function setSnoozeWheelValues(hours, mins) {
+      snoozeWheelH = Math.max(0, Math.min(12, hours));
+      snoozeWheelM = Math.max(0, Math.min(59, mins));
+      if (snoozeHoursWheel) {
+        snoozeHoursWheel.scrollTop = snoozeWheelH * 44;
+        updateWheelAppearance(snoozeHoursWheel);
+      }
+      if (snoozeMinsWheel) {
+        snoozeMinsWheel.scrollTop = snoozeWheelM * 44;
+        updateWheelAppearance(snoozeMinsWheel);
+      }
+      if (snoozeHoursUnit) snoozeHoursUnit.textContent = snoozeWheelH === 1 ? "hora" : "hores";
     }
 
     function updateSnoozeUI() {
@@ -17705,15 +17971,10 @@
         if (btn) btn.classList.toggle("is-active", active);
         if (lbl) lbl.textContent = text;
       });
-      if (snoozeMenu) {
-        snoozeMenu.querySelectorAll(".snooze-option").forEach((opt) => {
-          const val = opt.dataset.snooze;
-          opt.classList.toggle("is-selected", active && String(sleepTimerSelected) === val);
-        });
-      }
-      if (snoozeCancelOption) snoozeCancelOption.style.display = active ? "flex" : "none";
+      if (snoozeCancelOption) snoozeCancelOption.style.display = active ? "inline-flex" : "none";
       if (snoozeEndOption) {
-        snoozeEndOption.style.display = clipMode ? "flex" : "none";
+        snoozeEndOption.style.display = clipMode ? "inline-flex" : "none";
+        snoozeEndOption.classList.toggle("is-selected", sleepTimerMode === "end");
         const isFullProg = String(currentClip?.tipus || "").toUpperCase() === "CRTAPROG";
         snoozeEndOption.textContent = isFullProg ? "Final del programa" : "Final del tall";
       }
@@ -17792,19 +18053,24 @@
     }
 
     function toggleSnoozeMenu(wrap, btn) {
-      if (!snoozeMenu || !wrap) return;
-      const wasOpenHere = snoozeMenu.classList.contains("is-open") && snoozeMenu.parentElement === wrap;
-      if (wasOpenHere) {
+      if (!snoozeMenu) return;
+      if (snoozeMenu.classList.contains("is-open")) {
         closeSnoozeMenu();
         return;
       }
-      if (snoozeMenu.parentElement !== wrap) {
-        wrap.appendChild(snoozeMenu);
+      if (sleepTimerMode === "duration") {
+        const remMins = Math.max(1, Math.ceil((sleepTimerEndMs - Date.now()) / 60000));
+        setSnoozeWheelValues(Math.floor(remMins / 60), remMins % 60);
+      } else {
+        setSnoozeWheelValues(0, 15);
       }
       updateSnoozeUI();
       snoozeMenu.classList.add("is-open");
       snoozeMenu.setAttribute("aria-hidden", "false");
       if (btn) btn.setAttribute("aria-expanded", "true");
+      requestAnimationFrame(() => {
+        setSnoozeWheelValues(snoozeWheelH, snoozeWheelM);
+      });
     }
 
     if (liveSnoozeBtn && liveSnoozeWrap) {
@@ -17819,22 +18085,39 @@
         toggleSnoozeMenu(clipSnoozeWrap, clipSnoozeBtn);
       });
     }
-    if (snoozeMenu) {
-      snoozeMenu.addEventListener("click", (e) => {
+    if (snoozeActivateBtn) {
+      snoozeActivateBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const opt = e.target.closest(".snooze-option");
-        if (!opt) return;
-        setSleepTimer(opt.dataset.snooze);
+        const totalMins = snoozeWheelH * 60 + snoozeWheelM;
+        setSleepTimer(totalMins > 0 ? totalMins : 1);
         closeSnoozeMenu();
       });
     }
-    const closeSnoozeOnOutsidePointer = (e) => {
-      if (snoozeMenu && snoozeMenu.classList.contains("is-open") && !e.target.closest(".snooze-wrap")) {
+    if (snoozeCloseBtn) {
+      snoozeCloseBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
         closeSnoozeMenu();
-      }
-    };
-    document.addEventListener("pointerdown", closeSnoozeOnOutsidePointer, true);
-    document.addEventListener("click", closeSnoozeOnOutsidePointer, true);
+      });
+    }
+    if (snoozeEndOption) {
+      snoozeEndOption.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setSleepTimer("end");
+        closeSnoozeMenu();
+      });
+    }
+    if (snoozeCancelOption) {
+      snoozeCancelOption.addEventListener("click", (e) => {
+        e.stopPropagation();
+        clearSleepTimer();
+        closeSnoozeMenu();
+      });
+    }
+    if (snoozeMenu) {
+      snoozeMenu.addEventListener("click", (e) => {
+        if (e.target === snoozeMenu) closeSnoozeMenu();
+      });
+    }
 
     [clipAudio, clipVideo].filter(Boolean).forEach((el) => {
       el.addEventListener("ended", () => {
