@@ -1799,10 +1799,19 @@
         --ambient-color 0.6s ease;
     }
 
+    body.snooze-open .player-sheet {
+      touch-action: pan-y;
+    }
+
     .player-sheet.is-dragging,
     .player-sheet.is-collapsed {
       border-radius: 22px 22px 0 0;
       box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    body.is-ios-webapp .player-sheet.is-dragging,
+    body.is-ios-webapp .player-sheet.is-collapsed {
+      border-radius: 46px 46px 0 0;
     }
 
     .player-sheet.is-collapsed {
@@ -1936,8 +1945,12 @@
       will-change: transform, opacity, filter;
     }
 
+    .talls-back-preview.is-visible,
     .talls-page.is-back-swiping .talls-back-preview {
       display: block;
+    }
+
+    .talls-page.is-back-swiping .talls-back-preview {
       transform: scale(calc(0.93 + 0.07 * var(--back-swipe-p, 0)));
       opacity: calc(0.4 + 0.6 * var(--back-swipe-p, 0));
       filter: blur(calc((1 - var(--back-swipe-p, 0)) * 5.5px));
@@ -1959,12 +1972,27 @@
     .talls-back-preview .top-audios-track,
     .talls-back-preview .talls-chips {
       -webkit-overflow-scrolling: auto;
+      scroll-snap-type: none !important;
+    }
+
+    body.is-ios-webapp .talls-page.is-back-swiping .talls-header {
+      border-radius: 46px 46px 0 0;
+      overflow: hidden;
+    }
+
+    body.is-ios-webapp .talls-page.is-back-swiping .program-hero {
+      border-top-left-radius: 46px;
+      border-top-right-radius: 46px;
     }
 
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
       box-shadow: -18px 0 42px rgba(0, 0, 0, calc(0.72 * (1 - var(--back-swipe-p, 0))));
       will-change: transform;
+    }
+
+    body.is-ios-webapp .talls-page.is-back-swiping .talls-inner {
+      clip-path: inset(var(--swipe-top, 0px) 0px calc(100% - var(--swipe-top, 0px) - var(--swipe-h, 100vh)) 0px round 46px);
     }
 
     .talls-header {
@@ -4166,6 +4194,13 @@
       display: inline-block;
     }
 
+    .bottom-nav-badge.is-error {
+      background: #ef4444;
+      color: #ffffff;
+      min-width: 15px;
+      font-size: 10px;
+    }
+
     /* Secció Graella (programació per emissores) */
     .graella-section,
     .directes-section {
@@ -4481,6 +4516,11 @@
       animation-delay: calc(min(var(--stagger-i, 0), 15) * 42ms);
     }
 
+    .graella-hours-drawer.is-settled:not(.is-closing) .graella-hour-btn,
+    .graella-hours-drawer.is-settled:not(.is-closing) .graella-av-row {
+      animation: none;
+    }
+
     .graella-hours-drawer.is-closing {
       pointer-events: none;
       transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, padding 0.28s ease, margin 0.28s ease;
@@ -4587,13 +4627,15 @@
       font-family: var(--font-bold);
       font-size: 13px;
       letter-spacing: -0.01em;
-      min-width: 42px;
-      height: 36px;
-      padding: 4px 6px;
+      width: 44px;
+      min-width: 44px;
+      min-height: 36px;
+      padding: 2px;
       display: inline-flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 2px;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       font-variant-numeric: tabular-nums;
@@ -4606,39 +4648,53 @@
     }
 
     .snooze-btn.is-active {
+      color: var(--accent-color);
+    }
+
+    body.clip-mode .snooze-btn.is-active {
       color: var(--clip-accent, var(--accent-color));
+    }
+
+    .snooze-btn.is-active svg {
+      width: 17px;
+      height: 17px;
     }
 
     .snooze-label {
       display: none;
-      font-size: 12.5px;
+      font-size: 10px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
     }
 
     .snooze-btn.is-active .snooze-label {
-      display: inline;
+      display: block;
     }
 
     .snooze-menu {
       position: absolute;
       bottom: calc(100% + 10px);
       right: 0;
-      min-width: 168px;
-      padding: 6px;
-      border-radius: 16px;
-      background: rgba(28, 28, 28, 0.94);
+      width: 236px;
+      padding: 13px;
+      border-radius: 24px;
+      background: rgba(28, 28, 28, 0.92);
       -webkit-backdrop-filter: blur(22px) saturate(1.6);
       backdrop-filter: blur(22px) saturate(1.6);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 10px;
       opacity: 0;
       filter: blur(8px);
-      transform: translateY(6px) scale(0.96);
+      transform: translateY(6px) scale(0.98);
       transform-origin: bottom right;
       pointer-events: none;
-      transition: opacity 0.2s ease, filter 0.24s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: pan-y;
+      transition: opacity 0.22s ease, filter 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 20;
     }
 
     .snooze-menu.is-open {
@@ -4649,47 +4705,143 @@
     }
 
     .snooze-menu-title {
-      padding: 5px 10px 4px;
+      padding: 0 2px;
       font-size: 11px;
       font-family: var(--font-bold);
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.45);
+      color: rgba(255, 255, 255, 0.5);
     }
 
-    .snooze-option {
+    .snooze-wheel-stage {
+      position: relative;
+      width: 100%;
+      height: 120px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      width: 100%;
-      padding: 8px 10px;
-      border: none;
+      justify-content: center;
+      gap: 10px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
+    }
+
+    .snooze-wheel-highlight {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 36px;
+      transform: translateY(-50%);
       border-radius: 10px;
-      background: transparent;
+      background: rgba(255, 255, 255, 0.09);
+      pointer-events: none;
+    }
+
+    .snooze-wheel-col {
+      position: relative;
+      flex: 1 1 0;
+      display: flex;
+      align-items: center;
+      height: 120px;
+    }
+
+    .snooze-wheel-scroll {
+      width: 100%;
+      height: 120px;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding: 42px 0;
+      box-sizing: border-box;
+    }
+
+    .snooze-wheel-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .snooze-wheel-item {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 52px;
+      scroll-snap-align: center;
+      font-family: var(--font-bold);
+      font-size: 19px;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      cursor: pointer;
+      user-select: none;
+      transition: opacity 0.08s linear, transform 0.08s linear;
+    }
+
+    .snooze-wheel-unit {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 13px;
+      font-family: var(--font-bold);
+      color: rgba(255, 255, 255, 0.72);
+      min-width: 38px;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .snooze-extra-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .snooze-pill-btn {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(255, 255, 255, 0.06);
       color: #f3f4f6;
       font-family: var(--font-bold);
-      font-size: 13px;
-      text-align: left;
+      font-size: 12.5px;
+      text-align: center;
       cursor: pointer;
-      transition: background 0.14s ease, color 0.14s ease;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
     }
 
-    .snooze-option:hover,
-    .snooze-option:active {
-      background: rgba(255, 255, 255, 0.1);
+    .snooze-pill-btn:hover,
+    .snooze-pill-btn:active {
+      background: rgba(255, 255, 255, 0.12);
     }
 
-    .snooze-option.is-selected {
-      color: var(--clip-accent, var(--accent-color));
-      background: rgba(255, 255, 255, 0.08);
+    .snooze-pill-btn.is-selected {
+      color: var(--clip-accent, var(--accent-color, #ffd100));
+      background: rgba(255, 255, 255, 0.11);
     }
 
-    .snooze-option.is-cancel {
+    .snooze-pill-btn.is-cancel {
       color: #fca5a5;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      margin-top: 2px;
-      padding-top: 9px;
-      border-radius: 0 0 10px 10px;
+      background: rgba(252, 165, 165, 0.08);
+    }
+
+    .snooze-activate-btn {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent-color, #ffd100);
+      color: #111111;
+      font-family: var(--font-bold);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+
+    .snooze-activate-btn:active {
+      transform: scale(0.96);
+      opacity: 0.9;
     }
 
     .icat-music-wrap {
@@ -4712,8 +4864,8 @@
       left: 50%;
       transform: translateX(-50%) scale(0.98);
       min-width: 170px;
-      padding: 6px;
-      border-radius: 16px;
+      padding: 7px;
+      border-radius: 24px;
       background: rgba(28, 28, 28, 0.92);
       -webkit-backdrop-filter: blur(22px) saturate(1.6);
       backdrop-filter: blur(22px) saturate(1.6);
@@ -4740,7 +4892,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 9px 12px;
-      border-radius: 10px;
+      border-radius: 14px;
       color: #f3f4f6;
       text-decoration: none;
       font-family: var(--font-bold);
@@ -5502,6 +5654,20 @@
     .dl-active-card,
     .dl-failed-card {
       margin: 0 2px 10px;
+    }
+
+    .dl-foreground-notice {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 2px 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: rgba(255, 209, 0, 0.08);
+      border: 1px solid rgba(255, 209, 0, 0.2);
+      color: rgba(255, 255, 255, 0.86);
+      font-size: 12.5px;
+      line-height: 1.35;
     }
 
     .dl-failed-card {
@@ -7316,15 +7482,24 @@
             </svg>
             <span class="snooze-label" id="clipSnoozeLabel"></span>
           </button>
-          <div class="snooze-menu" id="snoozeMenu" aria-hidden="true">
-            <div class="snooze-menu-title">Apagar en</div>
-            <button type="button" class="snooze-option" data-snooze="5">5 minuts</button>
-            <button type="button" class="snooze-option" data-snooze="15">15 minuts</button>
-            <button type="button" class="snooze-option" data-snooze="30">30 minuts</button>
-            <button type="button" class="snooze-option" data-snooze="45">45 minuts</button>
-            <button type="button" class="snooze-option" data-snooze="60">1 hora</button>
-            <button type="button" class="snooze-option" data-snooze="end" id="snoozeEndOption">Final del tall</button>
-            <button type="button" class="snooze-option is-cancel" data-snooze="0" id="snoozeCancelOption" style="display:none;">Desactiva</button>
+          <div class="snooze-menu" id="snoozeMenu" aria-hidden="true" role="dialog" aria-label="Temporitzador">
+            <div class="snooze-menu-title">Temporitzador</div>
+            <div class="snooze-wheel-stage">
+              <div class="snooze-wheel-highlight" aria-hidden="true"></div>
+              <div class="snooze-wheel-col">
+                <div class="snooze-wheel-scroll" id="snoozeHoursWheel" aria-label="Hores"></div>
+                <span class="snooze-wheel-unit" id="snoozeHoursUnit">hores</span>
+              </div>
+              <div class="snooze-wheel-col">
+                <div class="snooze-wheel-scroll" id="snoozeMinsWheel" aria-label="Minuts"></div>
+                <span class="snooze-wheel-unit">min</span>
+              </div>
+            </div>
+            <button type="button" class="snooze-activate-btn" id="snoozeActivateBtn">Activa</button>
+            <div class="snooze-extra-actions">
+              <button type="button" class="snooze-pill-btn" data-snooze="end" id="snoozeEndOption">Final del tall</button>
+              <button type="button" class="snooze-pill-btn is-cancel" data-snooze="0" id="snoozeCancelOption" style="display:none;">Desactiva</button>
+            </div>
           </div>
         </div>
       </div>
@@ -10367,6 +10542,9 @@
       clipPipBtn.classList.toggle("is-supported", !!supported);
     }
     syncClipPipButtonSupport();
+    if (isIOSDevice && (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches)) {
+      document.body.classList.add("is-ios-webapp");
+    }
     function enterVideoPiP() {
       if (!clipMode || !clipIsVideo || !clipVideo || clipVideo.ended) return false;
       // Safari / iOS WebKit: crida síncrona dins del mateix tick
@@ -10500,6 +10678,9 @@
     if (clipVideo) {
       clipVideo.addEventListener("loadedmetadata", () => {
         syncClipPipButtonSupport();
+    if (isIOSDevice && (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches)) {
+      document.body.classList.add("is-ios-webapp");
+    }
       });
       clipVideo.addEventListener("webkitbeginfullscreen", () => {
         videoWasPlayingInFs = !clipVideo.paused && !clipVideo.ended;
@@ -11900,7 +12081,18 @@
         tallsList.innerHTML = "";
         tallsStatus.style.display = "none";
         tallsMore.style.display = "none";
-        renderGraella();
+        const shouldScrollLive = !suppressNextGraellaAutoScroll;
+        const skipRender = suppressNextGraellaRender;
+        suppressNextGraellaAutoScroll = false;
+        suppressNextGraellaRender = false;
+        if (skipRender) {
+          syncGraellaStickyTop();
+          if (graellaDayChips) {
+            try { graellaDayChips.scrollTo({ left: getGraellaDayScrollLeft(Number(graellaState.dayOffset) || 0), behavior: "auto" }); } catch (e) {}
+          }
+        } else {
+          renderGraella(shouldScrollLive);
+        }
         return;
       }
 
@@ -12198,9 +12390,18 @@
         tallsDownloadsBadge.textContent = activePctText || String(count);
       }
       if (bottomNavDownloadsBadge) {
-        // Al menú inferior només mostrem el % mentre hi ha una descàrrega en curs
-        bottomNavDownloadsBadge.textContent = activePctText;
-        bottomNavDownloadsBadge.classList.toggle("is-visible", activeArr.length > 0);
+        const failedCount = Object.keys(failedDownloadsMap || {}).length;
+        if (activeArr.length > 0) {
+          bottomNavDownloadsBadge.textContent = activePctText;
+          bottomNavDownloadsBadge.classList.remove("is-error");
+          bottomNavDownloadsBadge.classList.add("is-visible");
+        } else if (failedCount > 0) {
+          bottomNavDownloadsBadge.textContent = "!";
+          bottomNavDownloadsBadge.classList.add("is-error", "is-visible");
+        } else {
+          bottomNavDownloadsBadge.textContent = "";
+          bottomNavDownloadsBadge.classList.remove("is-visible", "is-error");
+        }
       }
     }
 
@@ -12389,7 +12590,10 @@
       tallsStatus.style.display = "none";
       tallsMore.style.display = "none";
 
-      const activeHtml = activeArr.map(([idKey, entry]) => {
+      const activeNoticeHtml = activeArr.length
+        ? `<div class="dl-foreground-notice">Mantén l'app oberta en primer pla mentre es completen les descàrregues.</div>`
+        : "";
+      const activeHtml = activeNoticeHtml + activeArr.map(([idKey, entry]) => {
         const it = entry.item || {};
         const st = EMISSORA_INFO[it.emissora]?.station || "catradio";
         const accent = STREAMS[st]?.accent || "#ffd100";
@@ -12459,7 +12663,7 @@
           const videoBadge = it.isVideo
             ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
             : "";
-          const metaParts = [it.quality, formatBytes(it.bytes)].filter(Boolean).join(" · ");
+          const metaParts = [formatTallDate(it.data), it.quality, formatBytes(it.bytes)].filter(Boolean).join(" · ");
           const isSel = downloadsEditMode && selectedDownloadIds.has(idKey);
           const checkHtml = downloadsEditMode
             ? `<span class="dl-select-check" aria-hidden="true">${isSel ? `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>` : ""}</span>`
@@ -12551,6 +12755,7 @@
 
     function saveFailedDownloads() {
       try { localStorage.setItem(FAILED_DOWNLOADS_KEY, JSON.stringify(failedDownloadsMap)); } catch (e) {}
+      if (typeof updateDownloadsHeaderIcon === "function") updateDownloadsHeaderIcon();
     }
 
     function retryFailedDownload(idKey) {
@@ -13057,7 +13262,7 @@
         if (activeDayChip) {
           const targetLeft = activeDayChip.offsetLeft - (graellaDayChips.clientWidth - activeDayChip.offsetWidth) / 2;
           try {
-            graellaDayChips.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+            graellaDayChips.scrollTo({ left: Math.max(0, targetLeft), behavior: scrollToLive ? "smooth" : "auto" });
           } catch (e) {
             graellaDayChips.scrollLeft = Math.max(0, targetLeft);
           }
@@ -13070,7 +13275,10 @@
       const channelsForDay = await fetchGraellaDayData(dayOffset);
       if (graellaState.dayOffset !== dayOffset || graellaState.station !== station) return;
 
-      graellaList.innerHTML = renderGraellaSlotsHtml(station, dayOffset, channelsForDay?.[station]);
+      const nextGraellaHtml = renderGraellaSlotsHtml(station, dayOffset, channelsForDay?.[station]);
+      if (graellaList.innerHTML !== nextGraellaHtml) {
+        graellaList.innerHTML = nextGraellaHtml;
+      }
 
       // Precarreguem els dies veïns perquè l'slide lateral sigui instantani i fluid, i els programes d'avui/ahir/dies passats
       if (dayOffset - 1 >= -7) fetchGraellaDayData(dayOffset - 1);
@@ -13192,6 +13400,26 @@
       });
     }
 
+    function getGraellaDayScrollLeft(dayOffset) {
+      if (!graellaDayChips) return 0;
+      const chip = graellaDayChips.querySelector(`.talls-chip[data-day="${dayOffset}"]`);
+      if (!chip) return graellaDayChips.scrollLeft || 0;
+      return Math.max(0, chip.offsetLeft - (graellaDayChips.clientWidth - chip.offsetWidth) / 2);
+    }
+
+    function syncGraellaDayChipsDrag(damped, width, curDay) {
+      if (!graellaDayChips) return;
+      const base = getGraellaDayScrollLeft(curDay);
+      const frac = Math.min(1, Math.abs(damped) / Math.max(120, width));
+      if (damped < 0 && curDay < 2) {
+        const target = getGraellaDayScrollLeft(curDay + 1);
+        graellaDayChips.scrollLeft = base + (target - base) * frac;
+      } else if (damped > 0 && curDay > -7) {
+        const target = getGraellaDayScrollLeft(curDay - 1);
+        graellaDayChips.scrollLeft = base + (target - base) * frac;
+      }
+    }
+
     // Slide lateral LITERAL sobre la Graella: arrossega el dia actual i mostra el dia anterior/següent al costat
     if (graellaViewport && graellaTrack) {
       let gSwipe = null;
@@ -13256,6 +13484,7 @@
         }
         gSwipe.dx = damped;
         graellaTrack.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+        syncGraellaDayChipsDrag(damped, gSwipe.width, curDay);
       }, { passive: true });
 
       const finishGraellaSwipe = () => {
@@ -13274,6 +13503,9 @@
         if (dir !== 0) {
           const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
           graellaTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+          if (graellaDayChips) {
+            try { graellaDayChips.scrollTo({ left: getGraellaDayScrollLeft(curDay + dir), behavior: "smooth" }); } catch (e) {}
+          }
           setTimeout(() => {
             const targetPane = dir > 0 ? graellaPaneNext : graellaPanePrev;
             graellaState.dayOffset = curDay + dir;
@@ -13289,6 +13521,9 @@
           }, 240);
         } else {
           graellaTrack.style.transform = "translate3d(0, 0, 0)";
+          if (graellaDayChips) {
+            try { graellaDayChips.scrollTo({ left: getGraellaDayScrollLeft(curDay), behavior: "smooth" }); } catch (e) {}
+          }
           setTimeout(() => {
             graellaViewport.classList.remove("is-swiping");
             graellaTrack.style.transition = "";
@@ -13343,6 +13578,7 @@
         const damped = ((rawDx > 0 && curDay <= -7) || (rawDx < 0 && curDay >= 2)) ? rawDx * 0.25 : rawDx;
         graellaWheel.dx = damped;
         graellaTrack.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
+        syncGraellaDayChipsDrag(damped, graellaWheel.width, curDay);
 
         const settleGraellaWheel = () => {
           if (!graellaWheel) return;
@@ -13356,6 +13592,9 @@
             graellaWheelLockUntil = performance.now() + 360;
             const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
             graellaTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
+            if (graellaDayChips) {
+              try { graellaDayChips.scrollTo({ left: getGraellaDayScrollLeft(curDay + dir), behavior: "smooth" }); } catch (e) {}
+            }
             graellaDayAnimTimer = setTimeout(() => {
               graellaDayAnimTimer = null;
               const targetPane = dir > 0 ? graellaPaneNext : graellaPanePrev;
@@ -13562,6 +13801,7 @@
             drawer.style.opacity = "1";
             setTimeout(() => {
               if (!drawer.classList.contains("is-closing")) {
+                drawer.classList.add("is-settled");
                 drawer.style.height = "";
                 drawer.style.transition = "";
               }
@@ -13571,26 +13811,6 @@
         }
 
         let prog = findProgramInList(suggestedProgramsState?.items, progIdHint || null, title);
-        if (!prog) {
-          try {
-            const resp = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(title)}&pagina=1`);
-            const data = await resp.json();
-            prog = findProgramInList(data?.programs, progIdHint || null, title);
-            if (!prog && Array.isArray(data?.items) && data.items.length) {
-              const norm = normalizeProgramMatchName(title);
-              const it = data.items.find((x) => x?.programaId && normalizeProgramMatchName(x.programa) === norm)
-                || data.items.find((x) => x?.programaId);
-              if (it?.programaId) {
-                prog = {
-                  id: String(it.programaId),
-                  titol: it.programa || title,
-                  imatge: it.quadrada || it.imatge || "",
-                  emissora: it.emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR"
-                };
-              }
-            }
-          } catch (err) {}
-        }
         if (!prog && progIdHint) {
           prog = {
             id: String(progIdHint),
@@ -13604,6 +13824,63 @@
           searchState.browseMode = "program";
           searchState.programs = [prog];
           loadProgramClips(prog, true);
+          return;
+        }
+        // Entrem immediatament a la vista de programa mostrant "Carregant…" mentre es resol l'ID
+        const resolveToken = ++searchState.token;
+        const placeholderProg = {
+          id: "__resolving__",
+          titol: title,
+          imatge: "",
+          emissora: STATION_TO_EMISSORA[stKey] || "PUC_CR"
+        };
+        captureBackPreviewSnapshot();
+        searchState.prevBrowseMode = "graella";
+        searchState.browseMode = "program";
+        searchState.selectedProgram = placeholderProg;
+        searchState.programHero = { titol: title };
+        searchState.programCategories = { sencers: false, moments: false, videos: false };
+        searchState.programFilter = "sencers";
+        searchState.programs = [placeholderProg];
+        searchState.items = [];
+        updateSearchChrome();
+        if (programHero || programChipsRow || programFilterChips) {
+          animateViewEnter(programHero, programChipsRow || programFilterChips);
+        }
+        tallsList.innerHTML = "";
+        tallsMore.style.display = "none";
+        tallsStatus.style.display = "block";
+        tallsStatus.textContent = "Carregant…";
+        try {
+          const resp = await fetch(`/api/talls?mode=search&q=${encodeURIComponent(title)}&pagina=1`);
+          const data = await resp.json();
+          if (searchState.token !== resolveToken || searchState.browseMode !== "program") return;
+          prog = findProgramInList(data?.programs, progIdHint || null, title);
+          if (!prog && Array.isArray(data?.items) && data.items.length) {
+            const norm = normalizeProgramMatchName(title);
+            const it = data.items.find((x) => x?.programaId && normalizeProgramMatchName(x.programa) === norm)
+              || data.items.find((x) => x?.programaId);
+            if (it?.programaId) {
+              prog = {
+                id: String(it.programaId),
+                titol: it.programa || title,
+                imatge: it.quadrada || it.imatge || "",
+                emissora: it.emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR"
+              };
+            }
+          }
+          if (prog) {
+            searchState.programs = [prog];
+            loadProgramClips(prog, true);
+          } else {
+            tallsStatus.style.display = "block";
+            tallsStatus.textContent = "No s'ha trobat aquest programa";
+          }
+        } catch (err) {
+          if (searchState.token === resolveToken && searchState.browseMode === "program") {
+            tallsStatus.style.display = "block";
+            tallsStatus.textContent = "No s'ha pogut carregar el programa";
+          }
         }
       });
     }
@@ -13834,6 +14111,8 @@
 
     const tallsBackPreview = document.getElementById("tallsBackPreview");
     let savedBackScrollTop = 0;
+    let suppressNextGraellaAutoScroll = false;
+    let suppressNextGraellaRender = false;
     let savedBackHorizontalScrolls = [];
     let savedHomeTallsListHtml = "";
     function captureBackPreviewSnapshot() {
@@ -13843,8 +14122,20 @@
       savedBackScrollTop = tallsPage.scrollTop || 0;
       savedHomeTallsListHtml = (!searchState.open && searchState.browseMode === "home" && tallsList) ? tallsList.innerHTML : "";
       const origScrollers = inner.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
-      savedBackHorizontalScrolls = Array.from(origScrollers, (el) => el.scrollLeft || 0);
+      savedBackHorizontalScrolls = Array.from(origScrollers, (el) => {
+        const sl = el.scrollLeft || 0;
+        el.dataset.backSl = String(Math.round(sl));
+        return sl;
+      });
       const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
+      const isGraellaVisible = !!(graellaSection && graellaSection.style.display !== "none");
+      const graellaStickyEl = isGraellaVisible
+        ? tallsPage.querySelector(".graella-sticky-bar")
+        : null;
+      const graellaStickyTop = graellaStickyEl
+        ? Math.round(graellaStickyEl.getBoundingClientRect().top - tallsPage.getBoundingClientRect().top)
+        : headerH;
+      const graellaStickyH = graellaStickyEl ? graellaStickyEl.offsetHeight : 0;
       const clone = inner.cloneNode(true);
       clone.removeAttribute("id");
       clone.className = "talls-back-preview-content";
@@ -13853,6 +14144,7 @@
       clone.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
       clone.querySelectorAll("img[loading]").forEach((img) => img.removeAttribute("loading"));
       clone.querySelectorAll(".view-enter").forEach((el) => el.classList.remove("view-enter"));
+      clone.querySelectorAll(".graella-hours-drawer").forEach((d) => d.classList.add("is-settled"));
       tallsBackPreview.innerHTML = "";
       if (tallsHeader) {
         const headerClone = tallsHeader.cloneNode(true);
@@ -13867,15 +14159,32 @@
         tallsBackPreview.appendChild(headerClone);
       }
       tallsBackPreview.appendChild(clone);
+      if (isGraellaVisible) {
+        const stickyInClone = clone.querySelector(".graella-sticky-bar");
+        if (stickyInClone) {
+          const stickyH = graellaStickyH || 110;
+          const stickyPinned = stickyInClone.cloneNode(true);
+          const spacer = document.createElement("div");
+          spacer.style.height = `${stickyH}px`;
+          spacer.style.margin = "-14px 0 10px";
+          stickyInClone.replaceWith(spacer);
+          stickyPinned.style.position = "absolute";
+          stickyPinned.style.top = `${graellaStickyTop}px`;
+          stickyPinned.style.left = "0";
+          stickyPinned.style.right = "0";
+          stickyPinned.style.margin = "0";
+          stickyPinned.style.overflow = "hidden";
+          stickyPinned.style.zIndex = "3";
+          tallsBackPreview.appendChild(stickyPinned);
+        }
+      }
     }
 
     function syncBackPreviewHorizontalScrolls() {
-      if (!tallsBackPreview || !savedBackHorizontalScrolls.length) return;
+      if (!tallsBackPreview) return;
       void tallsBackPreview.offsetWidth;
-      const cloneScrollers = tallsBackPreview.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
-      cloneScrollers.forEach((el, idx) => {
-        const sl = savedBackHorizontalScrolls[idx] || 0;
-        if (sl > 0) el.scrollLeft = sl;
+      tallsBackPreview.querySelectorAll("[data-back-sl]").forEach((el) => {
+        el.scrollLeft = Number(el.dataset.backSl || 0);
       });
     }
 
@@ -13886,7 +14195,7 @@
       const realScrollers = inner.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
       realScrollers.forEach((el, idx) => {
         const sl = scrolls[idx] || 0;
-        if (sl > 0) el.scrollLeft = sl;
+        el.scrollLeft = sl;
       });
     }
 
@@ -13912,17 +14221,30 @@
       const scrollsToRestore = savedBackHorizontalScrolls.slice();
       const prevMode = searchState.prevBrowseMode;
       if (!keepPreviewUntilNextFrame) clearBackPreviewSnapshot();
+      if (fromSwipe) {
+        [graellaSection, graellaList, sonsSection, homeProgramsSection, topAudiosSection, tallsList].forEach((el) => {
+          if (el) el.classList.remove("view-enter", "is-cascading");
+        });
+        if (graellaList) {
+          graellaList.querySelectorAll(".graella-hours-drawer").forEach((d) => d.classList.add("is-settled"));
+        }
+      }
       if (prevMode === "graella") {
+        const hasRenderedGraella = !!(graellaList && graellaList.children.length > 0);
         searchState.open = false;
         searchState.browseMode = "graella";
         searchState.prevBrowseMode = "home";
         searchState.selectedProgram = null;
         searchState.programs = [];
+        suppressNextGraellaAutoScroll = true;
+        suppressNextGraellaRender = hasRenderedGraella;
         updateSearchChrome();
-        renderGraella(false).then(() => {
-          restoreTallsScrollPosition(restoreScroll);
-          restoreRealHorizontalScrolls(scrollsToRestore);
-        });
+        if (!hasRenderedGraella) {
+          renderGraella(false).then(() => {
+            restoreTallsScrollPosition(restoreScroll);
+            restoreRealHorizontalScrolls(scrollsToRestore);
+          });
+        }
       } else if (searchState.open) {
         if (searchState.query && searchState.query.length >= 2) {
           Promise.resolve(loadSearch(searchState.query, true)).then(() => {
@@ -14056,6 +14378,14 @@
     function getProgramTabScrollOffset() {
       if (!programTabTrack || !tallsPage) return 0;
       const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
+      const isGraellaVisible = !!(graellaSection && graellaSection.style.display !== "none");
+      const graellaStickyEl = isGraellaVisible
+        ? tallsPage.querySelector(".graella-sticky-bar")
+        : null;
+      const graellaStickyTop = graellaStickyEl
+        ? Math.round(graellaStickyEl.getBoundingClientRect().top - tallsPage.getBoundingClientRect().top)
+        : headerH;
+      const graellaStickyH = graellaStickyEl ? graellaStickyEl.offsetHeight : 0;
       const rect = programTabTrack.getBoundingClientRect();
       return Math.max(0, Math.round(headerH - rect.top));
     }
@@ -14135,6 +14465,53 @@
       }
       if (tallsPage.classList.contains("is-back-swiping") || tallsPage.classList.contains("is-back-settling")) return;
       const tallsInnerEl = tallsPage.querySelector(".talls-inner");
+      if (landscapeProgramMq.matches) {
+        tallsPage.classList.add("is-back-settling");
+        if (tallsBackPreview && tallsPage.parentElement) {
+          tallsPage.parentElement.insertBefore(tallsBackPreview, tallsPage);
+          tallsBackPreview.classList.add("is-visible");
+        }
+        syncBackPreviewHorizontalScrolls();
+        requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
+        tallsPage.style.transition = "none";
+        tallsPage.style.opacity = "1";
+        tallsPage.style.filter = "blur(0px)";
+        tallsPage.style.transform = "scale(1)";
+        requestAnimationFrame(() => {
+          tallsPage.style.transition = "opacity 0.2s ease-out, filter 0.2s ease-out, transform 0.2s ease-out";
+          tallsPage.style.opacity = "0";
+          tallsPage.style.filter = "blur(8px)";
+          tallsPage.style.transform = "scale(0.985)";
+          setTimeout(() => {
+            const restoreScroll = savedBackScrollTop || 0;
+            const scrollsToRestore = savedBackHorizontalScrolls.slice();
+            if (searchState.selectedProgram) goBackFromProgramView(true, true);
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                tallsPage.style.transition = "none";
+                tallsPage.style.opacity = "";
+                tallsPage.style.filter = "";
+                tallsPage.style.transform = "";
+                tallsPage.classList.remove("is-back-settling");
+                tallsPage.style.transition = "";
+                if (tallsBackPreview) {
+                  tallsBackPreview.classList.remove("is-visible");
+                  if (tallsBackPreview.parentElement !== tallsPage) {
+                    tallsPage.insertBefore(tallsBackPreview, tallsPage.firstChild);
+                  }
+                }
+                restoreTallsScrollPosition(restoreScroll);
+                restoreRealHorizontalScrolls(scrollsToRestore);
+                clearBackPreviewSnapshot();
+              });
+            });
+          }, 205);
+        });
+        return;
+      }
+      const swipeTop = Math.round((tallsPage.scrollTop || 0) - (tallsInnerEl ? tallsInnerEl.offsetTop : 0));
+      tallsPage.style.setProperty("--swipe-top", `${swipeTop}px`);
+      tallsPage.style.setProperty("--swipe-h", `${Math.round(tallsPage.clientHeight || window.innerHeight)}px`);
       tallsPage.classList.add("is-back-swiping");
       tallsPage.style.setProperty("--back-swipe-p", "0");
       syncBackPreviewHorizontalScrolls();
@@ -14159,6 +14536,8 @@
           tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
         }
         setTimeout(() => {
+          const restoreScroll = savedBackScrollTop || 0;
+          const scrollsToRestore = savedBackHorizontalScrolls.slice();
           if (searchState.selectedProgram) goBackFromProgramView(true, true);
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
@@ -14175,8 +14554,12 @@
               }
               tallsPage.classList.remove("is-back-swiping", "is-back-settling");
               tallsPage.style.removeProperty("--back-swipe-p");
+              tallsPage.style.removeProperty("--swipe-top");
+              tallsPage.style.removeProperty("--swipe-h");
               if (tallsHeader) tallsHeader.style.transition = "";
               if (tallsInnerEl) tallsInnerEl.style.transition = "";
+              restoreTallsScrollPosition(restoreScroll);
+              restoreRealHorizontalScrolls(scrollsToRestore);
               clearBackPreviewSnapshot();
             });
           });
@@ -14221,9 +14604,12 @@
             const tabs = getVisibleProgramTabFilters();
             const curIdx = tabs.indexOf(searchState.programFilter);
             const fromLeftEdge = backSwipe.startX <= 36;
-            const wantsBack = dx > 0 && (fromLeftEdge || curIdx <= 0 || tabs.length <= 1);
+            const wantsBack = !landscapeProgramMq.matches && dx > 0 && (fromLeftEdge || curIdx <= 0 || tabs.length <= 1);
             if (wantsBack) {
               backSwipe.mode = "back";
+              const swipeTop = Math.round((tallsPage.scrollTop || 0) - (tallsInnerEl ? tallsInnerEl.offsetTop : 0));
+              tallsPage.style.setProperty("--swipe-top", `${swipeTop}px`);
+              tallsPage.style.setProperty("--swipe-h", `${Math.round(tallsPage.clientHeight || window.innerHeight)}px`);
               tallsPage.classList.add("is-back-swiping");
               syncBackPreviewHorizontalScrolls();
               requestAnimationFrame(() => syncBackPreviewHorizontalScrolls());
@@ -14342,6 +14728,8 @@
             tallsInnerEl.style.transform = "translate3d(calc(100% + 64px), 0, 0)";
           }
           setTimeout(() => {
+            const restoreScroll = savedBackScrollTop || 0;
+            const scrollsToRestore = savedBackHorizontalScrolls.slice();
             if (searchState.selectedProgram) goBackFromProgramView(true, true);
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
@@ -14358,8 +14746,12 @@
                 }
                 tallsPage.classList.remove("is-back-swiping", "is-back-settling");
                 tallsPage.style.removeProperty("--back-swipe-p");
+                tallsPage.style.removeProperty("--swipe-top");
+                tallsPage.style.removeProperty("--swipe-h");
                 if (tallsHeader) tallsHeader.style.transition = "";
                 if (tallsInnerEl) tallsInnerEl.style.transition = "";
+                restoreTallsScrollPosition(restoreScroll);
+                restoreRealHorizontalScrolls(scrollsToRestore);
                 clearBackPreviewSnapshot();
               });
             });
@@ -14379,6 +14771,8 @@
             if (tallsHeader) tallsHeader.style.transition = "";
             tallsPage.classList.remove("is-back-swiping", "is-back-settling");
             tallsPage.style.removeProperty("--back-swipe-p");
+            tallsPage.style.removeProperty("--swipe-top");
+            tallsPage.style.removeProperty("--swipe-h");
             if (tallsInnerEl) tallsInnerEl.style.transition = "";
           }, 280);
         }
@@ -17677,17 +18071,88 @@
     const clipSnoozeBtn = document.getElementById("clipSnoozeBtn");
     const clipSnoozeLabel = document.getElementById("clipSnoozeLabel");
     const snoozeMenu = document.getElementById("snoozeMenu");
+    const snoozeHoursWheel = document.getElementById("snoozeHoursWheel");
+    const snoozeMinsWheel = document.getElementById("snoozeMinsWheel");
+    const snoozeHoursUnit = document.getElementById("snoozeHoursUnit");
+    const snoozeActivateBtn = document.getElementById("snoozeActivateBtn");
+    const snoozeCloseBtn = document.getElementById("snoozeCloseBtn");
     const snoozeEndOption = document.getElementById("snoozeEndOption");
     const snoozeCancelOption = document.getElementById("snoozeCancelOption");
     let sleepTimerMode = null; // null | "duration" | "end"
-    let sleepTimerSelected = null; // 5 | 15 | 30 | 45 | 60 | "end"
+    let sleepTimerSelected = null; // mins | "end"
     let sleepTimerEndMs = 0;
     let sleepTimerInterval = null;
+    let snoozeWheelH = 0;
+    let snoozeWheelM = 15;
 
     function formatSnoozeRemaining(ms) {
       const totalSec = Math.max(0, Math.ceil(ms / 1000));
       if (totalSec <= 60) return `${totalSec}s`;
-      return `${Math.ceil(totalSec / 60)}m`;
+      const totalMin = Math.ceil(totalSec / 60);
+      if (totalMin >= 60) {
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return m > 0 ? `${h}h ${m}m` : `${h}h`;
+      }
+      return `${totalMin}m`;
+    }
+
+    function updateWheelAppearance(wheelEl) {
+      if (!wheelEl) return 0;
+      const itemH = 36;
+      const idx = Math.round(wheelEl.scrollTop / itemH);
+      const items = wheelEl.children;
+      for (let i = 0; i < items.length; i++) {
+        const dist = Math.abs((i * itemH - wheelEl.scrollTop) / itemH);
+        const op = Math.max(0.18, 1 - dist * 0.36);
+        const sc = Math.max(0.76, 1 - dist * 0.11);
+        items[i].style.opacity = op.toFixed(2);
+        items[i].style.transform = `scale(${sc.toFixed(3)})`;
+      }
+      return Math.max(0, Math.min(items.length - 1, idx));
+    }
+
+    function initSnoozeWheel(wheelEl, maxVal, onChange) {
+      if (!wheelEl) return;
+      wheelEl.innerHTML = Array.from({ length: maxVal + 1 }, (_, n) =>
+        `<div class="snooze-wheel-item" data-val="${n}">${n}</div>`
+      ).join("");
+      wheelEl.addEventListener("scroll", () => {
+        const val = updateWheelAppearance(wheelEl);
+        onChange(val);
+      }, { passive: true });
+      wheelEl.addEventListener("click", (e) => {
+        const item = e.target.closest(".snooze-wheel-item");
+        if (!item) return;
+        const val = Number(item.dataset.val || 0);
+        wheelEl.scrollTo({ top: val * 36, behavior: "smooth" });
+      });
+      updateWheelAppearance(wheelEl);
+    }
+
+    initSnoozeWheel(snoozeHoursWheel, 12, (v) => {
+      snoozeWheelH = v;
+      if (snoozeHoursUnit) snoozeHoursUnit.textContent = v === 1 ? "hora" : "hores";
+      if (v === 0 && snoozeWheelM === 0 && snoozeMinsWheel) {
+        snoozeMinsWheel.scrollTo({ top: 36, behavior: "smooth" });
+      }
+    });
+    initSnoozeWheel(snoozeMinsWheel, 59, (v) => {
+      snoozeWheelM = v;
+    });
+
+    function setSnoozeWheelValues(hours, mins) {
+      snoozeWheelH = Math.max(0, Math.min(12, hours));
+      snoozeWheelM = Math.max(0, Math.min(59, mins));
+      if (snoozeHoursWheel) {
+        snoozeHoursWheel.scrollTop = snoozeWheelH * 36;
+        updateWheelAppearance(snoozeHoursWheel);
+      }
+      if (snoozeMinsWheel) {
+        snoozeMinsWheel.scrollTop = snoozeWheelM * 36;
+        updateWheelAppearance(snoozeMinsWheel);
+      }
+      if (snoozeHoursUnit) snoozeHoursUnit.textContent = snoozeWheelH === 1 ? "hora" : "hores";
     }
 
     function updateSnoozeUI() {
@@ -17702,15 +18167,19 @@
         if (btn) btn.classList.toggle("is-active", active);
         if (lbl) lbl.textContent = text;
       });
-      if (snoozeMenu) {
-        snoozeMenu.querySelectorAll(".snooze-option").forEach((opt) => {
-          const val = opt.dataset.snooze;
-          opt.classList.toggle("is-selected", active && String(sleepTimerSelected) === val);
-        });
+      const activeSt = clipMode ? (currentClip?.station || "catradio") : currentStation;
+      const activeAccent = clipMode
+        ? (currentClip?.accent || STREAMS[activeSt]?.accent || "#ffd100")
+        : (STREAMS[activeSt]?.accent || "#ffd100");
+      const isLightBtn = LIGHT_ICON_STATIONS.includes(activeSt);
+      if (snoozeActivateBtn) {
+        snoozeActivateBtn.style.background = activeAccent;
+        snoozeActivateBtn.style.color = isLightBtn ? "#ffffff" : "#111111";
       }
-      if (snoozeCancelOption) snoozeCancelOption.style.display = active ? "flex" : "none";
+      if (snoozeCancelOption) snoozeCancelOption.style.display = active ? "inline-flex" : "none";
       if (snoozeEndOption) {
-        snoozeEndOption.style.display = clipMode ? "flex" : "none";
+        snoozeEndOption.style.display = clipMode ? "inline-flex" : "none";
+        snoozeEndOption.classList.toggle("is-selected", sleepTimerMode === "end");
         const isFullProg = String(currentClip?.tipus || "").toUpperCase() === "CRTAPROG";
         snoozeEndOption.textContent = isFullProg ? "Final del programa" : "Final del tall";
       }
@@ -17780,6 +18249,7 @@
     }
 
     function closeSnoozeMenu() {
+      document.body.classList.remove("snooze-open");
       if (snoozeMenu) {
         snoozeMenu.classList.remove("is-open");
         snoozeMenu.setAttribute("aria-hidden", "true");
@@ -17798,10 +18268,20 @@
       if (snoozeMenu.parentElement !== wrap) {
         wrap.appendChild(snoozeMenu);
       }
+      if (sleepTimerMode === "duration") {
+        const remMins = Math.max(1, Math.ceil((sleepTimerEndMs - Date.now()) / 60000));
+        setSnoozeWheelValues(Math.floor(remMins / 60), remMins % 60);
+      } else {
+        setSnoozeWheelValues(0, 15);
+      }
       updateSnoozeUI();
+      document.body.classList.add("snooze-open");
       snoozeMenu.classList.add("is-open");
       snoozeMenu.setAttribute("aria-hidden", "false");
       if (btn) btn.setAttribute("aria-expanded", "true");
+      requestAnimationFrame(() => {
+        setSnoozeWheelValues(snoozeWheelH, snoozeWheelM);
+      });
     }
 
     if (liveSnoozeBtn && liveSnoozeWrap) {
@@ -17816,13 +18296,32 @@
         toggleSnoozeMenu(clipSnoozeWrap, clipSnoozeBtn);
       });
     }
-    if (snoozeMenu) {
-      snoozeMenu.addEventListener("click", (e) => {
+    if (snoozeActivateBtn) {
+      snoozeActivateBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const opt = e.target.closest(".snooze-option");
-        if (!opt) return;
-        setSleepTimer(opt.dataset.snooze);
+        const totalMins = snoozeWheelH * 60 + snoozeWheelM;
+        setSleepTimer(totalMins > 0 ? totalMins : 1);
         closeSnoozeMenu();
+      });
+    }
+    if (snoozeEndOption) {
+      snoozeEndOption.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setSleepTimer("end");
+        closeSnoozeMenu();
+      });
+    }
+    if (snoozeCancelOption) {
+      snoozeCancelOption.addEventListener("click", (e) => {
+        e.stopPropagation();
+        clearSleepTimer();
+        closeSnoozeMenu();
+      });
+    }
+    if (snoozeMenu) {
+      snoozeMenu.addEventListener("click", (e) => e.stopPropagation());
+      ["touchstart", "touchmove", "pointerdown", "pointermove", "wheel"].forEach((evt) => {
+        snoozeMenu.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
       });
     }
     const closeSnoozeOnOutsidePointer = (e) => {
