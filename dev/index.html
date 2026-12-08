@@ -8970,7 +8970,6 @@
     }
 
     function seekToLiveEdge() {
-      initialLiveCushionApplied = true;
       currentLagSeconds = 0;
       pausedAtEmissionMs = null;
       pausedAudioCurrentTime = null;
@@ -8982,11 +8981,13 @@
       } catch (e) {}
       const range = getSeekableRange();
       if (range) {
+        initialLiveCushionApplied = true;
         const safeLive = getSafeLiveTarget(range);
         if (safeLive !== null) {
           try { audio.currentTime = safeLive; } catch (e) {}
         }
       } else if (hlsInstance && hlsInstance.liveSyncPosition) {
+        initialLiveCushionApplied = true;
         try { audio.currentTime = hlsInstance.liveSyncPosition; } catch (e) {}
       }
       updateDvrClockUI();
@@ -9851,11 +9852,11 @@
       if (range && range.end - range.start > 10) {
         initialLiveCushionApplied = true;
         const safeLiveEnd = getSafeLiveTarget(range);
-        // Si el playhead s'ha quedat clavat a l'inici absolut (com passa a Chrome després d'autoplay bloquejat) o massa a prop del límit viu:
-        if (audio.currentTime < (range.start + 4) || (range.end - audio.currentTime) < (LIVE_EDGE_CUSHION_SECONDS - 2)) {
-          if (safeLiveEnd !== null) {
-            try { audio.currentTime = safeLiveEnd; } catch (e) {}
-          }
+        // Si el playhead s'ha quedat clavat a l'inici absolut (com passa a Chrome després d'autoplay bloquejat), o encara no ha començat a sonar i està massa a prop del límit viu (mai saltem enrere un cop ja sona):
+        const stuckAtStart = audio.currentTime < (range.start + 4);
+        const tooCloseBeforePlay = audio.paused && (range.end - audio.currentTime) < (LIVE_EDGE_CUSHION_SECONDS - 2);
+        if ((stuckAtStart || tooCloseBeforePlay) && safeLiveEnd !== null) {
+          try { audio.currentTime = safeLiveEnd; } catch (e) {}
         }
       }
     }
@@ -18913,10 +18914,18 @@
       Object.keys(STREAMS).forEach((k) => localStorage.removeItem("catradio_timeshift_" + k));
     } catch (e) {}
 
-    // Intenta reproduir automàticament en entrar a la webapp
-    startPlayback(false).then(() => {
-      if (isPlaying) autoplayPending = false;
-    });
+    // Intenta reproduir automàticament en entrar a la webapp (esperem DOMContentLoaded perquè hls.min.js amb defer ja estigui carregat)
+    const bootInitialPlayback = () => {
+      if (clipMode) return;
+      startPlayback(false).then(() => {
+        if (isPlaying) autoplayPending = false;
+      });
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootInitialPlayback, { once: true });
+    } else {
+      bootInitialPlayback();
+    }
 
     // Pre-carrega la home A la carta en segon pla perquè en baixar la caixeta ja estigui 100% llesta
     setTimeout(() => {
