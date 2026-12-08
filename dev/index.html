@@ -4627,72 +4627,56 @@
       display: inline;
     }
 
-    .snooze-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 70;
+    .snooze-menu {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      right: 0;
+      width: 236px;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(28, 28, 28, 0.92);
+      -webkit-backdrop-filter: blur(22px) saturate(1.6);
+      backdrop-filter: blur(22px) saturate(1.6);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: max(calc(env(safe-area-inset-top, 0px) + 28px), 44px) 24px max(calc(env(safe-area-inset-bottom, 0px) + 28px), 38px);
-      background: rgba(6, 6, 8, 0.94);
-      -webkit-backdrop-filter: blur(28px) saturate(1.4);
-      backdrop-filter: blur(28px) saturate(1.4);
+      gap: 10px;
       opacity: 0;
+      filter: blur(8px);
+      transform: translateY(6px) scale(0.98);
+      transform-origin: bottom right;
       pointer-events: none;
-      transform: scale(0.97);
-      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.22s ease, filter 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 20;
     }
 
-    .snooze-modal.is-open {
+    .snooze-menu.is-open {
       opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0) scale(1);
       pointer-events: auto;
-      transform: scale(1);
     }
 
-    .snooze-modal-top {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 28px;
-      text-align: center;
-    }
-
-    .snooze-modal-kicker {
-      font-size: 13px;
-      font-family: var(--font-medium, var(--font-bold));
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.65);
-    }
-
-    .snooze-modal-subtitle {
-      font-size: 17px;
+    .snooze-menu-title {
+      padding: 0 2px;
+      font-size: 11px;
       font-family: var(--font-bold);
-      color: #ffffff;
-      letter-spacing: -0.01em;
-    }
-
-    .snooze-wheel-area {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 18px;
-      width: 100%;
-      max-width: 340px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.5);
     }
 
     .snooze-wheel-stage {
       position: relative;
       width: 100%;
-      height: 220px;
+      height: 120px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 18px;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 76%, transparent 100%);
+      gap: 10px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 26%, #000 74%, transparent 100%);
     }
 
     .snooze-wheel-highlight {
@@ -4700,10 +4684,10 @@
       left: 0;
       right: 0;
       top: 50%;
-      height: 44px;
+      height: 36px;
       transform: translateY(-50%);
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.085);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.09);
       pointer-events: none;
     }
 
@@ -4711,17 +4695,17 @@
       position: relative;
       display: flex;
       align-items: center;
-      height: 220px;
+      height: 120px;
     }
 
     .snooze-wheel-scroll {
-      width: 58px;
-      height: 220px;
+      width: 44px;
+      height: 120px;
       overflow-y: auto;
       scroll-snap-type: y mandatory;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
-      padding: 88px 0;
+      padding: 42px 0;
       box-sizing: border-box;
     }
 
@@ -4730,14 +4714,14 @@
     }
 
     .snooze-wheel-item {
-      height: 44px;
+      height: 36px;
       display: flex;
       align-items: center;
       justify-content: flex-end;
-      padding-right: 6px;
+      padding-right: 4px;
       scroll-snap-align: center;
       font-family: var(--font-bold);
-      font-size: 24px;
+      font-size: 19px;
       font-variant-numeric: tabular-nums;
       color: #ffffff;
       cursor: pointer;
@@ -4746,94 +4730,67 @@
     }
 
     .snooze-wheel-unit {
-      font-size: 16px;
+      font-size: 13px;
       font-family: var(--font-bold);
-      color: #ffffff;
+      color: rgba(255, 255, 255, 0.72);
       padding-left: 2px;
-      min-width: 44px;
+      min-width: 38px;
       pointer-events: none;
       user-select: none;
     }
 
     .snooze-extra-actions {
       display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 4px;
     }
 
     .snooze-pill-btn {
-      padding: 8px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.07);
-      color: rgba(255, 255, 255, 0.9);
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(255, 255, 255, 0.06);
+      color: #f3f4f6;
       font-family: var(--font-bold);
-      font-size: 13px;
+      font-size: 12.5px;
+      text-align: center;
       cursor: pointer;
-      transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
     }
 
+    .snooze-pill-btn:hover,
     .snooze-pill-btn:active {
-      transform: scale(0.95);
+      background: rgba(255, 255, 255, 0.12);
     }
 
     .snooze-pill-btn.is-selected {
-      background: rgba(255, 255, 255, 0.16);
-      border-color: var(--clip-accent, var(--accent-color, #ffd100));
       color: var(--clip-accent, var(--accent-color, #ffd100));
+      background: rgba(255, 255, 255, 0.11);
     }
 
     .snooze-pill-btn.is-cancel {
       color: #fca5a5;
-      border-color: rgba(252, 165, 165, 0.25);
-    }
-
-    .snooze-modal-bottom {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
+      background: rgba(252, 165, 165, 0.08);
     }
 
     .snooze-activate-btn {
-      min-width: 120px;
-      padding: 11px 28px;
-      border-radius: 8px;
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 11px;
       border: none;
       background: var(--clip-accent, var(--accent-color, #ffd100));
       color: #111111;
       font-family: var(--font-bold);
-      font-size: 15px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 0.02em;
       cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.15s ease;
+      transition: transform 0.14s ease, opacity 0.14s ease;
     }
 
     .snooze-activate-btn:active {
-      transform: scale(0.95);
+      transform: scale(0.96);
       opacity: 0.9;
-    }
-
-    .snooze-close-btn {
-      width: 40px;
-      height: 40px;
-      border: none;
-      border-radius: 50%;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.6);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: color 0.15s ease, transform 0.15s ease;
-    }
-
-    .snooze-close-btn:active {
-      color: #ffffff;
-      transform: scale(0.9);
     }
 
     .icat-music-wrap {
@@ -7474,43 +7431,29 @@
             </svg>
             <span class="snooze-label" id="clipSnoozeLabel"></span>
           </button>
+          <div class="snooze-menu" id="snoozeMenu" aria-hidden="true" role="dialog" aria-label="Temporitzador">
+            <div class="snooze-menu-title">Temporitzador</div>
+            <div class="snooze-wheel-stage">
+              <div class="snooze-wheel-highlight" aria-hidden="true"></div>
+              <div class="snooze-wheel-col">
+                <div class="snooze-wheel-scroll" id="snoozeHoursWheel" aria-label="Hores"></div>
+                <span class="snooze-wheel-unit" id="snoozeHoursUnit">hores</span>
+              </div>
+              <div class="snooze-wheel-col">
+                <div class="snooze-wheel-scroll" id="snoozeMinsWheel" aria-label="Minuts"></div>
+                <span class="snooze-wheel-unit">min</span>
+              </div>
+            </div>
+            <button type="button" class="snooze-activate-btn" id="snoozeActivateBtn">Activa</button>
+            <div class="snooze-extra-actions">
+              <button type="button" class="snooze-pill-btn" data-snooze="end" id="snoozeEndOption">Final del tall</button>
+              <button type="button" class="snooze-pill-btn is-cancel" data-snooze="0" id="snoozeCancelOption" style="display:none;">Desactiva</button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
-  </div>
-
-  <div class="snooze-modal" id="snoozeMenu" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Temporitzador">
-    <div class="snooze-modal-top">
-      <div class="snooze-modal-kicker">TEMPORITZADOR</div>
-      <div class="snooze-modal-subtitle">Atura l'àudio automàticament en:</div>
-    </div>
-    <div class="snooze-wheel-area">
-      <div class="snooze-wheel-stage">
-        <div class="snooze-wheel-highlight" aria-hidden="true"></div>
-        <div class="snooze-wheel-col">
-          <div class="snooze-wheel-scroll" id="snoozeHoursWheel" aria-label="Hores"></div>
-          <span class="snooze-wheel-unit" id="snoozeHoursUnit">hores</span>
-        </div>
-        <div class="snooze-wheel-col">
-          <div class="snooze-wheel-scroll" id="snoozeMinsWheel" aria-label="Minuts"></div>
-          <span class="snooze-wheel-unit">min</span>
-        </div>
-      </div>
-      <div class="snooze-extra-actions">
-        <button type="button" class="snooze-pill-btn" data-snooze="end" id="snoozeEndOption">Final del tall</button>
-        <button type="button" class="snooze-pill-btn is-cancel" data-snooze="0" id="snoozeCancelOption" style="display:none;">Desactiva</button>
-      </div>
-    </div>
-    <div class="snooze-modal-bottom">
-      <button type="button" class="snooze-activate-btn" id="snoozeActivateBtn">ACTIVA</button>
-      <button type="button" class="snooze-close-btn" id="snoozeCloseBtn" aria-label="Tanca">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
-    </div>
   </div>
 
   <!-- Mini reproductor (quan la caixeta està abaixada) -->
@@ -17905,12 +17848,12 @@
 
     function updateWheelAppearance(wheelEl) {
       if (!wheelEl) return 0;
-      const itemH = 44;
+      const itemH = 36;
       const idx = Math.round(wheelEl.scrollTop / itemH);
       const items = wheelEl.children;
       for (let i = 0; i < items.length; i++) {
         const dist = Math.abs((i * itemH - wheelEl.scrollTop) / itemH);
-        const op = Math.max(0.16, 1 - dist * 0.34);
+        const op = Math.max(0.18, 1 - dist * 0.36);
         const sc = Math.max(0.76, 1 - dist * 0.11);
         items[i].style.opacity = op.toFixed(2);
         items[i].style.transform = `scale(${sc.toFixed(3)})`;
@@ -17931,7 +17874,7 @@
         const item = e.target.closest(".snooze-wheel-item");
         if (!item) return;
         const val = Number(item.dataset.val || 0);
-        wheelEl.scrollTo({ top: val * 44, behavior: "smooth" });
+        wheelEl.scrollTo({ top: val * 36, behavior: "smooth" });
       });
       updateWheelAppearance(wheelEl);
     }
@@ -17940,7 +17883,7 @@
       snoozeWheelH = v;
       if (snoozeHoursUnit) snoozeHoursUnit.textContent = v === 1 ? "hora" : "hores";
       if (v === 0 && snoozeWheelM === 0 && snoozeMinsWheel) {
-        snoozeMinsWheel.scrollTo({ top: 44, behavior: "smooth" });
+        snoozeMinsWheel.scrollTo({ top: 36, behavior: "smooth" });
       }
     });
     initSnoozeWheel(snoozeMinsWheel, 59, (v) => {
@@ -17951,11 +17894,11 @@
       snoozeWheelH = Math.max(0, Math.min(12, hours));
       snoozeWheelM = Math.max(0, Math.min(59, mins));
       if (snoozeHoursWheel) {
-        snoozeHoursWheel.scrollTop = snoozeWheelH * 44;
+        snoozeHoursWheel.scrollTop = snoozeWheelH * 36;
         updateWheelAppearance(snoozeHoursWheel);
       }
       if (snoozeMinsWheel) {
-        snoozeMinsWheel.scrollTop = snoozeWheelM * 44;
+        snoozeMinsWheel.scrollTop = snoozeWheelM * 36;
         updateWheelAppearance(snoozeMinsWheel);
       }
       if (snoozeHoursUnit) snoozeHoursUnit.textContent = snoozeWheelH === 1 ? "hora" : "hores";
@@ -18055,10 +17998,14 @@
     }
 
     function toggleSnoozeMenu(wrap, btn) {
-      if (!snoozeMenu) return;
-      if (snoozeMenu.classList.contains("is-open")) {
+      if (!snoozeMenu || !wrap) return;
+      const wasOpenHere = snoozeMenu.classList.contains("is-open") && snoozeMenu.parentElement === wrap;
+      if (wasOpenHere) {
         closeSnoozeMenu();
         return;
+      }
+      if (snoozeMenu.parentElement !== wrap) {
+        wrap.appendChild(snoozeMenu);
       }
       if (sleepTimerMode === "duration") {
         const remMins = Math.max(1, Math.ceil((sleepTimerEndMs - Date.now()) / 60000));
@@ -18095,12 +18042,6 @@
         closeSnoozeMenu();
       });
     }
-    if (snoozeCloseBtn) {
-      snoozeCloseBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        closeSnoozeMenu();
-      });
-    }
     if (snoozeEndOption) {
       snoozeEndOption.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -18116,10 +18057,15 @@
       });
     }
     if (snoozeMenu) {
-      snoozeMenu.addEventListener("click", (e) => {
-        if (e.target === snoozeMenu) closeSnoozeMenu();
-      });
+      snoozeMenu.addEventListener("click", (e) => e.stopPropagation());
     }
+    const closeSnoozeOnOutsidePointer = (e) => {
+      if (snoozeMenu && snoozeMenu.classList.contains("is-open") && !e.target.closest(".snooze-wrap")) {
+        closeSnoozeMenu();
+      }
+    };
+    document.addEventListener("pointerdown", closeSnoozeOnOutsidePointer, true);
+    document.addEventListener("click", closeSnoozeOnOutsidePointer, true);
 
     [clipAudio, clipVideo].filter(Boolean).forEach((el) => {
       el.addEventListener("ended", () => {
