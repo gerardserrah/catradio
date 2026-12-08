@@ -149,12 +149,19 @@
       overflow-x: clip;
     }
 
+    .app-shell > .top-bar,
+    .app-shell > .bottom-controls {
+      flex-shrink: 0;
+      position: relative;
+      z-index: 3;
+    }
+
     /* A navegadors d'escriptori (macOS Chrome, Safari, etc.) donem respiració inferior en mode retrat perquè els controls no quedin enganxats a baix */
     @media (hover: hover) and (pointer: fine) and (orientation: portrait) {
       body.is-desktop .app-shell,
       .app-shell {
-        padding-top: max(env(safe-area-inset-top, 0px), 20px) !important;
-        padding-bottom: clamp(28px, 4.5vh, 48px) !important;
+        padding-top: max(env(safe-area-inset-top, 0px), 16px) !important;
+        padding-bottom: clamp(18px, 3.2vh, 38px) !important;
       }
     }
 
@@ -1651,17 +1658,28 @@
       margin-bottom: 0;
     }
 
-    /* Adaptació per a Safari o pantalles compactes en vertical per evitar solapaments */
-    @media (max-height: 720px) and (orientation: portrait) {
-      .artwork-wrapper {
-        width: min(250px, 72vw, 31dvh) !important;
-        height: min(250px, 72vw, 31dvh) !important;
-        margin-bottom: 6px !important;
-      }
+    @media (orientation: portrait) and (max-width: 959px) {
       .center-stage {
-        padding-top: 4px !important;
-        padding-bottom: 2px !important;
+        flex: 1 1 0;
+        width: 100%;
+        min-height: 0;
+        container-type: size;
+      }
+      .artwork-wrapper {
+        width: clamp(136px, min(345px, 86vw, calc(100cqh - 122px)), 345px);
+        height: clamp(136px, min(345px, 86vw, calc(100cqh - 122px)), 345px);
+      }
+    }
+
+    /* Adaptació per a Safari o pantalles compactes en vertical per evitar solapaments */
+    @media (max-height: 760px) and (orientation: portrait) {
+      .center-stage {
+        padding-top: 2px !important;
+        padding-bottom: 4px !important;
         margin: 0 !important;
+      }
+      .artwork-wrapper {
+        margin-bottom: 8px !important;
       }
       .program-meta-box {
         margin-bottom: 4px !important;
@@ -5241,7 +5259,7 @@
       height: auto;
       aspect-ratio: 16 / 9 !important;
       border-radius: 16px;
-      margin-bottom: clamp(14px, 2vh, 20px);
+      margin-bottom: clamp(10px, 1.8vh, 20px);
       transform: scale(1);
     }
     body.clip-square-art .clip-stage .artwork-wrapper {
@@ -5249,6 +5267,25 @@
       height: min(345px, 86vw, 39dvh);
       aspect-ratio: 1 / 1 !important;
       border-radius: 18px;
+    }
+    body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
+      width: min(370px, 90vw);
+      height: auto;
+      aspect-ratio: 16 / 9 !important;
+      border-radius: 16px;
+    }
+    @media (orientation: portrait) and (max-width: 959px) {
+      .clip-stage .artwork-wrapper {
+        width: clamp(180px, min(370px, 90vw, calc((100cqh - 134px) * 16 / 9)), 370px);
+      }
+      body.clip-square-art .clip-stage .artwork-wrapper {
+        width: clamp(136px, min(345px, 86vw, calc(100cqh - 134px)), 345px);
+        height: clamp(136px, min(345px, 86vw, calc(100cqh - 134px)), 345px);
+      }
+      body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
+        width: clamp(180px, min(370px, 90vw, calc((100cqh - 134px) * 16 / 9)), 370px);
+        height: auto;
+      }
     }
     .clip-stage .artwork-wrapper.is-shrunk { transform: scale(0.92); }
     .clip-stage .artwork {
@@ -5262,7 +5299,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       background: #000000;
       z-index: 3;
       border-radius: inherit;
@@ -5973,12 +6010,19 @@
     }
 
     @media (orientation: portrait) and (max-width: 959px) {
-      body.clip-video-mode .clip-stage .artwork-wrapper {
-        width: 100vw !important;
-        max-width: 100vw !important;
-        margin-left: calc(50% - 50vw);
-        margin-right: calc(50% - 50vw);
-        border-radius: 0 !important;
+      body.clip-video-mode .app-shell {
+        overflow-x: visible;
+      }
+      body.clip-video-mode .clip-stage .artwork-wrapper,
+      body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
+        width: min(calc(100vw - 40px), calc((100cqh - 134px) * 16 / 9)) !important;
+        max-width: calc(100vw - 40px) !important;
+        height: auto !important;
+        aspect-ratio: 16 / 9 !important;
+        align-self: center !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        border-radius: 16px !important;
         transform: none !important;
       }
       body.clip-video-mode .clip-stage .artwork-wrapper.is-shrunk {
@@ -5987,7 +6031,8 @@
     }
 
     @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
-      .clip-stage .artwork-wrapper {
+      .clip-stage .artwork-wrapper,
+      body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
         width: min(100%, clamp(280px, 42vw, 480px)) !important;
         height: auto !important;
         aspect-ratio: 16 / 9 !important;
@@ -8926,7 +8971,6 @@
     }
 
     function seekToLiveEdge() {
-      initialLiveCushionApplied = true;
       currentLagSeconds = 0;
       pausedAtEmissionMs = null;
       pausedAudioCurrentTime = null;
@@ -8938,11 +8982,13 @@
       } catch (e) {}
       const range = getSeekableRange();
       if (range) {
+        initialLiveCushionApplied = true;
         const safeLive = getSafeLiveTarget(range);
         if (safeLive !== null) {
           try { audio.currentTime = safeLive; } catch (e) {}
         }
       } else if (hlsInstance && hlsInstance.liveSyncPosition) {
+        initialLiveCushionApplied = true;
         try { audio.currentTime = hlsInstance.liveSyncPosition; } catch (e) {}
       }
       updateDvrClockUI();
@@ -9807,11 +9853,11 @@
       if (range && range.end - range.start > 10) {
         initialLiveCushionApplied = true;
         const safeLiveEnd = getSafeLiveTarget(range);
-        // Si el playhead s'ha quedat clavat a l'inici absolut (com passa a Chrome després d'autoplay bloquejat) o massa a prop del límit viu:
-        if (audio.currentTime < (range.start + 4) || (range.end - audio.currentTime) < (LIVE_EDGE_CUSHION_SECONDS - 2)) {
-          if (safeLiveEnd !== null) {
-            try { audio.currentTime = safeLiveEnd; } catch (e) {}
-          }
+        // Si el playhead s'ha quedat clavat a l'inici absolut (com passa a Chrome després d'autoplay bloquejat), o encara no ha començat a sonar i està massa a prop del límit viu (mai saltem enrere un cop ja sona):
+        const stuckAtStart = audio.currentTime < (range.start + 4);
+        const tooCloseBeforePlay = audio.paused && (range.end - audio.currentTime) < (LIVE_EDGE_CUSHION_SECONDS - 2);
+        if ((stuckAtStart || tooCloseBeforePlay) && safeLiveEnd !== null) {
+          try { audio.currentTime = safeLiveEnd; } catch (e) {}
         }
       }
     }
@@ -17311,7 +17357,7 @@
       clipMode = true;
       clipIsVideo = isVideo;
       currentClip = Object.assign({}, item, { emissora, accent, station: info.station, isVideo });
-      const isFullProgArt = isFullProgramAudioClip(item);
+      const isFullProgArt = !isVideo && isFullProgramAudioClip(item);
       document.body.classList.add("clip-mode");
       document.body.classList.toggle("clip-video-mode", isVideo);
       document.body.classList.toggle("clip-square-art", isFullProgArt);
@@ -18869,10 +18915,18 @@
       Object.keys(STREAMS).forEach((k) => localStorage.removeItem("catradio_timeshift_" + k));
     } catch (e) {}
 
-    // Intenta reproduir automàticament en entrar a la webapp
-    startPlayback(false).then(() => {
-      if (isPlaying) autoplayPending = false;
-    });
+    // Intenta reproduir automàticament en entrar a la webapp (esperem DOMContentLoaded perquè hls.min.js amb defer ja estigui carregat)
+    const bootInitialPlayback = () => {
+      if (clipMode) return;
+      startPlayback(false).then(() => {
+        if (isPlaying) autoplayPending = false;
+      });
+    };
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootInitialPlayback, { once: true });
+    } else {
+      bootInitialPlayback();
+    }
 
     // Pre-carrega la home A la carta en segon pla perquè en baixar la caixeta ja estigui 100% llesta
     setTimeout(() => {
