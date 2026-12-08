@@ -17355,7 +17355,7 @@
       clipMode = true;
       clipIsVideo = isVideo;
       currentClip = Object.assign({}, item, { emissora, accent, station: info.station, isVideo });
-      const isFullProgArt = isFullProgramAudioClip(item);
+      const isFullProgArt = !isVideo && isFullProgramAudioClip(item);
       document.body.classList.add("clip-mode");
       document.body.classList.toggle("clip-video-mode", isVideo);
       document.body.classList.toggle("clip-square-art", isFullProgArt);
