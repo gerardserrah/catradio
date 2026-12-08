@@ -14428,7 +14428,7 @@
             const tabs = getVisibleProgramTabFilters();
             const curIdx = tabs.indexOf(searchState.programFilter);
             const fromLeftEdge = backSwipe.startX <= 36;
-            const wantsBack = dx > 0 && (fromLeftEdge || curIdx <= 0 || tabs.length <= 1);
+            const wantsBack = !landscapeProgramMq.matches && dx > 0 && (fromLeftEdge || curIdx <= 0 || tabs.length <= 1);
             if (wantsBack) {
               backSwipe.mode = "back";
               const swipeTop = Math.round((tallsPage.scrollTop || 0) - (tallsInnerEl ? tallsInnerEl.offsetTop : 0));
