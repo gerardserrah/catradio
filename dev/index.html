@@ -152,12 +152,19 @@
       overflow-x: clip;
     }
 
+    .app-shell > .top-bar,
+    .app-shell > .bottom-controls {
+      flex-shrink: 0;
+      position: relative;
+      z-index: 3;
+    }
+
     /* A navegadors d'escriptori (macOS Chrome, Safari, etc.) donem respiració inferior en mode retrat perquè els controls no quedin enganxats a baix */
     @media (hover: hover) and (pointer: fine) and (orientation: portrait) {
       body.is-desktop .app-shell,
       .app-shell {
-        padding-top: max(env(safe-area-inset-top, 0px), 20px) !important;
-        padding-bottom: clamp(28px, 4.5vh, 48px) !important;
+        padding-top: max(env(safe-area-inset-top, 0px), 16px) !important;
+        padding-bottom: clamp(18px, 3.2vh, 38px) !important;
       }
     }
 
@@ -191,6 +198,7 @@
       }
 
       .center-stage {
+        container-type: normal;
         grid-column: 1;
         grid-row: 1 / span 2;
         display: flex;
@@ -805,8 +813,10 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      flex: 1 1 auto;
+      flex: 1 1 0;
+      width: 100%;
       min-height: 0;
+      container-type: size;
       justify-content: center;
       padding-top: 0;
       padding-bottom: clamp(14px, 2.4vh, 24px);
@@ -911,8 +921,8 @@
     .artwork-wrapper {
       position: relative;
       z-index: 1;
-      width: min(345px, 86vw, 39dvh);
-      height: min(345px, 86vw, 39dvh);
+      width: clamp(136px, min(345px, 86vw, calc(100cqh - 122px)), 345px);
+      height: clamp(136px, min(345px, 86vw, calc(100cqh - 122px)), 345px);
       aspect-ratio: 1 / 1 !important;
       flex-shrink: 0 !important;
       border-radius: 18px;
@@ -1655,16 +1665,14 @@
     }
 
     /* Adaptació per a Safari o pantalles compactes en vertical per evitar solapaments */
-    @media (max-height: 720px) and (orientation: portrait) {
-      .artwork-wrapper {
-        width: min(250px, 72vw, 31dvh) !important;
-        height: min(250px, 72vw, 31dvh) !important;
-        margin-bottom: 6px !important;
-      }
+    @media (max-height: 760px) and (orientation: portrait) {
       .center-stage {
-        padding-top: 4px !important;
-        padding-bottom: 2px !important;
+        padding-top: 2px !important;
+        padding-bottom: 4px !important;
         margin: 0 !important;
+      }
+      .artwork-wrapper {
+        margin-bottom: 8px !important;
       }
       .program-meta-box {
         margin-bottom: 4px !important;
@@ -5240,16 +5248,16 @@
     }
 
     .clip-stage .artwork-wrapper {
-      width: min(370px, 90vw);
+      width: clamp(180px, min(370px, 90vw, calc((100cqh - 134px) * 16 / 9)), 370px);
       height: auto;
       aspect-ratio: 16 / 9 !important;
       border-radius: 16px;
-      margin-bottom: clamp(14px, 2vh, 20px);
+      margin-bottom: clamp(10px, 1.8vh, 20px);
       transform: scale(1);
     }
     body.clip-square-art .clip-stage .artwork-wrapper {
-      width: min(345px, 86vw, 39dvh);
-      height: min(345px, 86vw, 39dvh);
+      width: clamp(136px, min(345px, 86vw, calc(100cqh - 134px)), 345px);
+      height: clamp(136px, min(345px, 86vw, calc(100cqh - 134px)), 345px);
       aspect-ratio: 1 / 1 !important;
       border-radius: 18px;
     }
