@@ -13760,7 +13760,16 @@
           }
         }
 
-        let prog = findProgramInList(suggestedProgramsState?.items, progIdHint || null, title);
+        let prog = findProgramInList(suggestedProgramsState?.items, progIdHint || null, title)
+          || findProgramInList(allProgramsState?.items, progIdHint || null, title);
+        if (!prog && progIdHint) {
+          prog = {
+            id: String(progIdHint),
+            titol: title,
+            imatge: "",
+            emissora: STATION_TO_EMISSORA[stKey] || "PUC_CR"
+          };
+        }
         if (!prog) {
           try {
             const resp = await fetch(`/api/dev/talls?mode=search&q=${encodeURIComponent(title)}&pagina=1`);
@@ -13780,14 +13789,6 @@
               }
             }
           } catch (err) {}
-        }
-        if (!prog && progIdHint) {
-          prog = {
-            id: String(progIdHint),
-            titol: title,
-            imatge: "",
-            emissora: STATION_TO_EMISSORA[stKey] || "PUC_CR"
-          };
         }
         if (prog) {
           searchState.prevBrowseMode = "graella";
@@ -14036,7 +14037,8 @@
       const origScrollers = inner.querySelectorAll(".programs-grid.is-strip, .sons-track, .top-audios-track, .talls-chips");
       savedBackHorizontalScrolls = Array.from(origScrollers, (el) => el.scrollLeft || 0);
       const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
-      const graellaStickyEl = (!searchState.open && searchState.browseMode === "graella")
+      const isGraellaVisible = !!(graellaSection && graellaSection.style.display !== "none");
+      const graellaStickyEl = isGraellaVisible
         ? tallsPage.querySelector(".graella-sticky-bar")
         : null;
       const graellaStickyTop = graellaStickyEl
@@ -14064,7 +14066,7 @@
         tallsBackPreview.appendChild(headerClone);
       }
       tallsBackPreview.appendChild(clone);
-      if (!searchState.open && searchState.browseMode === "graella") {
+      if (isGraellaVisible) {
         const stickyInClone = clone.querySelector(".graella-sticky-bar");
         if (stickyInClone) {
           const stickyPinned = stickyInClone.cloneNode(true);
@@ -14269,7 +14271,8 @@
     function getProgramTabScrollOffset() {
       if (!programTabTrack || !tallsPage) return 0;
       const headerH = tallsHeader ? tallsHeader.offsetHeight : 0;
-      const graellaStickyEl = (!searchState.open && searchState.browseMode === "graella")
+      const isGraellaVisible = !!(graellaSection && graellaSection.style.display !== "none");
+      const graellaStickyEl = isGraellaVisible
         ? tallsPage.querySelector(".graella-sticky-bar")
         : null;
       const graellaStickyTop = graellaStickyEl
