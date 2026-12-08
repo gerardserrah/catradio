@@ -13773,31 +13773,68 @@
             emissora: STATION_TO_EMISSORA[stKey] || "PUC_CR"
           };
         }
-        if (!prog) {
-          try {
-            const resp = await fetch(`/api/dev/talls?mode=search&q=${encodeURIComponent(title)}&pagina=1`);
-            const data = await resp.json();
-            prog = findProgramInList(data?.programs, progIdHint || null, title);
-            if (!prog && Array.isArray(data?.items) && data.items.length) {
-              const norm = normalizeProgramMatchName(title);
-              const it = data.items.find((x) => x?.programaId && normalizeProgramMatchName(x.programa) === norm)
-                || data.items.find((x) => x?.programaId);
-              if (it?.programaId) {
-                prog = {
-                  id: String(it.programaId),
-                  titol: it.programa || title,
-                  imatge: it.quadrada || it.imatge || "",
-                  emissora: it.emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR"
-                };
-              }
-            }
-          } catch (err) {}
-        }
         if (prog) {
           searchState.prevBrowseMode = "graella";
           searchState.browseMode = "program";
           searchState.programs = [prog];
           loadProgramClips(prog, true);
+          return;
+        }
+        // Entrem immediatament a la vista de programa mostrant "Carregant…" mentre es resol l'ID
+        const resolveToken = ++searchState.token;
+        const placeholderProg = {
+          id: "__resolving__",
+          titol: title,
+          imatge: "",
+          emissora: STATION_TO_EMISSORA[stKey] || "PUC_CR"
+        };
+        captureBackPreviewSnapshot();
+        searchState.prevBrowseMode = "graella";
+        searchState.browseMode = "program";
+        searchState.selectedProgram = placeholderProg;
+        searchState.programHero = { titol: title };
+        searchState.programCategories = { sencers: false, moments: false, videos: false };
+        searchState.programFilter = "sencers";
+        searchState.programs = [placeholderProg];
+        searchState.items = [];
+        updateSearchChrome();
+        if (programHero || programChipsRow || programFilterChips) {
+          animateViewEnter(programHero, programChipsRow || programFilterChips);
+        }
+        tallsList.innerHTML = "";
+        tallsMore.style.display = "none";
+        tallsStatus.style.display = "block";
+        tallsStatus.textContent = "Carregant…";
+        try {
+          const resp = await fetch(`/api/dev/talls?mode=search&q=${encodeURIComponent(title)}&pagina=1`);
+          const data = await resp.json();
+          if (searchState.token !== resolveToken || searchState.browseMode !== "program") return;
+          prog = findProgramInList(data?.programs, progIdHint || null, title);
+          if (!prog && Array.isArray(data?.items) && data.items.length) {
+            const norm = normalizeProgramMatchName(title);
+            const it = data.items.find((x) => x?.programaId && normalizeProgramMatchName(x.programa) === norm)
+              || data.items.find((x) => x?.programaId);
+            if (it?.programaId) {
+              prog = {
+                id: String(it.programaId),
+                titol: it.programa || title,
+                imatge: it.quadrada || it.imatge || "",
+                emissora: it.emissora || STATION_TO_EMISSORA[stKey] || "PUC_CR"
+              };
+            }
+          }
+          if (prog) {
+            searchState.programs = [prog];
+            loadProgramClips(prog, true);
+          } else {
+            tallsStatus.style.display = "block";
+            tallsStatus.textContent = "No s'ha trobat aquest programa";
+          }
+        } catch (err) {
+          if (searchState.token === resolveToken && searchState.browseMode === "program") {
+            tallsStatus.style.display = "block";
+            tallsStatus.textContent = "No s'ha pogut carregar el programa";
+          }
         }
       });
     }
