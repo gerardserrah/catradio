@@ -6013,10 +6013,13 @@
     }
 
     @media (orientation: portrait) and (max-width: 959px) {
+      body.clip-video-mode .app-shell {
+        overflow-x: visible;
+      }
       body.clip-video-mode .clip-stage .artwork-wrapper,
       body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
-        width: min(100%, calc((100cqh - 134px) * 16 / 9)) !important;
-        max-width: 100% !important;
+        width: min(calc(100vw - 40px), calc((100cqh - 134px) * 16 / 9)) !important;
+        max-width: calc(100vw - 40px) !important;
         height: auto !important;
         aspect-ratio: 16 / 9 !important;
         margin-left: auto;
