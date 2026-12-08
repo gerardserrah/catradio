@@ -13251,7 +13251,7 @@
         if (activeDayChip) {
           const targetLeft = activeDayChip.offsetLeft - (graellaDayChips.clientWidth - activeDayChip.offsetWidth) / 2;
           try {
-            graellaDayChips.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
+            graellaDayChips.scrollTo({ left: Math.max(0, targetLeft), behavior: scrollToLive ? "smooth" : "auto" });
           } catch (e) {
             graellaDayChips.scrollLeft = Math.max(0, targetLeft);
           }
@@ -13764,8 +13764,7 @@
           }
         }
 
-        let prog = findProgramInList(suggestedProgramsState?.items, progIdHint || null, title)
-          || findProgramInList(allProgramsState?.items, progIdHint || null, title);
+        let prog = findProgramInList(suggestedProgramsState?.items, progIdHint || null, title);
         if (!prog && progIdHint) {
           prog = {
             id: String(progIdHint),
@@ -14073,8 +14072,11 @@
       if (isGraellaVisible) {
         const stickyInClone = clone.querySelector(".graella-sticky-bar");
         if (stickyInClone) {
+          const stickyH = stickyInClone.offsetHeight || 110;
           const stickyPinned = stickyInClone.cloneNode(true);
-          stickyInClone.style.visibility = "hidden";
+          const spacer = document.createElement("div");
+          spacer.style.height = `${stickyH}px`;
+          stickyInClone.replaceWith(spacer);
           stickyPinned.style.position = "absolute";
           stickyPinned.style.top = `${graellaStickyTop}px`;
           stickyPinned.style.left = "0";
