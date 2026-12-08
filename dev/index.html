@@ -1808,8 +1808,13 @@
 
     .player-sheet.is-dragging,
     .player-sheet.is-collapsed {
-      border-radius: 46px 46px 0 0;
+      border-radius: 22px 22px 0 0;
       box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    body.is-ios-webapp .player-sheet.is-dragging,
+    body.is-ios-webapp .player-sheet.is-collapsed {
+      border-radius: 46px 46px 0 0;
     }
 
     .player-sheet.is-collapsed {
@@ -1968,21 +1973,21 @@
       -webkit-overflow-scrolling: auto;
     }
 
-    .talls-page.is-back-swiping .talls-header {
+    body.is-ios-webapp .talls-page.is-back-swiping .talls-header {
       border-radius: 46px 46px 0 0;
       overflow: hidden;
     }
 
-    .talls-page.is-back-swiping .program-hero-blur-top {
+    body.is-ios-webapp .talls-page.is-back-swiping .program-hero-blur-top {
       display: none !important;
     }
 
-    .talls-page.is-back-swiping .program-hero {
+    body.is-ios-webapp .talls-page.is-back-swiping .program-hero {
       border-top-left-radius: 46px;
       border-top-right-radius: 46px;
     }
 
-    .talls-page.is-back-swiping .program-hero-bg {
+    body.is-ios-webapp .talls-page.is-back-swiping .program-hero-bg {
       top: 0;
       height: 100%;
       -webkit-mask-image: none;
@@ -1992,8 +1997,11 @@
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
       box-shadow: -18px 0 42px rgba(0, 0, 0, calc(0.72 * (1 - var(--back-swipe-p, 0))));
-      clip-path: inset(var(--swipe-top, 0px) 0px calc(100% - var(--swipe-top, 0px) - var(--swipe-h, 100vh)) 0px round 46px);
       will-change: transform;
+    }
+
+    body.is-ios-webapp .talls-page.is-back-swiping .talls-inner {
+      clip-path: inset(var(--swipe-top, 0px) 0px calc(100% - var(--swipe-top, 0px) - var(--swipe-h, 100vh)) 0px round 46px);
     }
 
     .talls-header {
@@ -10513,6 +10521,9 @@
       clipPipBtn.classList.toggle("is-supported", !!supported);
     }
     syncClipPipButtonSupport();
+    if (isIOSDevice && (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches)) {
+      document.body.classList.add("is-ios-webapp");
+    }
     function enterVideoPiP() {
       if (!clipMode || !clipIsVideo || !clipVideo || clipVideo.ended) return false;
       // Safari / iOS WebKit: crida síncrona dins del mateix tick
@@ -10646,6 +10657,9 @@
     if (clipVideo) {
       clipVideo.addEventListener("loadedmetadata", () => {
         syncClipPipButtonSupport();
+    if (isIOSDevice && (window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches)) {
+      document.body.classList.add("is-ios-webapp");
+    }
       });
       clipVideo.addEventListener("webkitbeginfullscreen", () => {
         videoWasPlayingInFs = !clipVideo.paused && !clipVideo.ended;
