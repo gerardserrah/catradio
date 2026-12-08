@@ -1969,6 +1969,17 @@
       overflow: hidden;
     }
 
+    .talls-page.is-back-swiping .program-hero-blur-top {
+      opacity: 0 !important;
+    }
+
+    .talls-page.is-back-swiping .program-hero-bg {
+      top: 0;
+      height: 100%;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+
     .talls-page.is-back-swiping .talls-inner {
       background: #0a0a0a;
       box-shadow: -18px 0 42px rgba(0, 0, 0, calc(0.72 * (1 - var(--back-swipe-p, 0))));
@@ -4632,8 +4643,8 @@
       bottom: calc(100% + 10px);
       right: 0;
       width: 236px;
-      padding: 12px;
-      border-radius: 18px;
+      padding: 13px;
+      border-radius: 24px;
       background: rgba(28, 28, 28, 0.92);
       -webkit-backdrop-filter: blur(22px) saturate(1.6);
       backdrop-filter: blur(22px) saturate(1.6);
@@ -4647,6 +4658,7 @@
       transform: translateY(6px) scale(0.98);
       transform-origin: bottom right;
       pointer-events: none;
+      touch-action: pan-y;
       transition: opacity 0.22s ease, filter 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
       z-index: 20;
     }
@@ -4705,6 +4717,7 @@
       scroll-snap-type: y mandatory;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
       padding: 42px 0;
       box-sizing: border-box;
     }
@@ -4747,8 +4760,8 @@
 
     .snooze-pill-btn {
       width: 100%;
-      padding: 7px 10px;
-      border-radius: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
       border: none;
       background: rgba(255, 255, 255, 0.06);
       color: #f3f4f6;
@@ -4776,10 +4789,10 @@
 
     .snooze-activate-btn {
       width: 100%;
-      padding: 9px 14px;
-      border-radius: 11px;
+      padding: 10px 16px;
+      border-radius: 999px;
       border: none;
-      background: var(--clip-accent, var(--accent-color, #ffd100));
+      background: var(--accent-color, #ffd100);
       color: #111111;
       font-family: var(--font-bold);
       font-size: 13px;
@@ -4813,8 +4826,8 @@
       left: 50%;
       transform: translateX(-50%) scale(0.98);
       min-width: 170px;
-      padding: 6px;
-      border-radius: 16px;
+      padding: 7px;
+      border-radius: 24px;
       background: rgba(28, 28, 28, 0.92);
       -webkit-backdrop-filter: blur(22px) saturate(1.6);
       backdrop-filter: blur(22px) saturate(1.6);
@@ -4841,7 +4854,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 9px 12px;
-      border-radius: 10px;
+      border-radius: 14px;
       color: #f3f4f6;
       text-decoration: none;
       font-family: var(--font-bold);
@@ -17916,6 +17929,15 @@
         if (btn) btn.classList.toggle("is-active", active);
         if (lbl) lbl.textContent = text;
       });
+      const activeSt = clipMode ? (currentClip?.station || "catradio") : currentStation;
+      const activeAccent = clipMode
+        ? (currentClip?.accent || STREAMS[activeSt]?.accent || "#ffd100")
+        : (STREAMS[activeSt]?.accent || "#ffd100");
+      const isLightBtn = LIGHT_ICON_STATIONS.includes(activeSt);
+      if (snoozeActivateBtn) {
+        snoozeActivateBtn.style.background = activeAccent;
+        snoozeActivateBtn.style.color = isLightBtn ? "#ffffff" : "#111111";
+      }
       if (snoozeCancelOption) snoozeCancelOption.style.display = active ? "inline-flex" : "none";
       if (snoozeEndOption) {
         snoozeEndOption.style.display = clipMode ? "inline-flex" : "none";
@@ -18058,6 +18080,9 @@
     }
     if (snoozeMenu) {
       snoozeMenu.addEventListener("click", (e) => e.stopPropagation());
+      ["touchstart", "touchmove", "pointerdown", "pointermove", "wheel"].forEach((evt) => {
+        snoozeMenu.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
+      });
     }
     const closeSnoozeOnOutsidePointer = (e) => {
       if (snoozeMenu && snoozeMenu.classList.contains("is-open") && !e.target.closest(".snooze-wrap")) {
