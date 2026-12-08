@@ -1802,6 +1802,10 @@
         --ambient-color 0.6s ease;
     }
 
+    body.snooze-open .player-sheet {
+      touch-action: pan-y;
+    }
+
     .player-sheet.is-dragging,
     .player-sheet.is-collapsed {
       border-radius: 46px 46px 0 0;
@@ -4711,7 +4715,7 @@
     }
 
     .snooze-wheel-scroll {
-      width: 44px;
+      width: 54px;
       height: 120px;
       overflow-y: auto;
       scroll-snap-type: y mandatory;
@@ -18011,6 +18015,7 @@
     }
 
     function closeSnoozeMenu() {
+      document.body.classList.remove("snooze-open");
       if (snoozeMenu) {
         snoozeMenu.classList.remove("is-open");
         snoozeMenu.setAttribute("aria-hidden", "true");
@@ -18036,6 +18041,7 @@
         setSnoozeWheelValues(0, 15);
       }
       updateSnoozeUI();
+      document.body.classList.add("snooze-open");
       snoozeMenu.classList.add("is-open");
       snoozeMenu.setAttribute("aria-hidden", "false");
       if (btn) btn.setAttribute("aria-expanded", "true");
