@@ -1364,54 +1364,83 @@ async function handleMatchAltMedia(req, res) {
   }
 
   const targetDay = dateIso.slice(0, 10); // YYYY-MM-DD
+  const targetDaySlash = /^\d{4}-\d{2}-\d{2}$/.test(targetDay)
+    ? `${targetDay.slice(8, 10)}/${targetDay.slice(5, 7)}/${targetDay.slice(0, 4)}`
+    : "";
   const targetTitleNorm = normalizeMatchText(title);
+
+  const pickBestMatch = (list) => {
+    const sameDay = targetDay ? list.filter((i) => String(i.data || "").startsWith(targetDay)) : [];
+    return (
+      sameDay.find((i) => targetTitleNorm && normalizeMatchText(i.titol).includes(targetTitleNorm.slice(0, 18))) ||
+      (sameDay.length === 1 ? sameDay[0] : null) ||
+      list.find((i) => targetTitleNorm && normalizeMatchText(i.titol) === targetTitleNorm) ||
+      sameDay[0] ||
+      null
+    );
+  };
 
   try {
     if (isVideo) {
-      // Estem mirant un vídeo -> busquem l'àudio sencer equivalent
-      const r = await fetch(
-        `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(programaId)}&tipus_audio=CRTAPROG&items_pagina=20&pagina=1`,
-        { headers: FETCH_HEADERS, signal: AbortSignal.timeout(3000) }
-      );
-      const j = await r.json();
-      const list = (j?.resposta?.items?.item || []).map((x) => mapAudioItem(x)).filter((i) => i.mp3);
-      const sameDay = targetDay ? list.filter((i) => String(i.data || "").startsWith(targetDay)) : [];
-      const match =
-        sameDay.find((i) => targetTitleNorm && normalizeMatchText(i.titol).includes(targetTitleNorm.slice(0, 18))) ||
-        (sameDay.length === 1 ? sameDay[0] : null) ||
-        list.find((i) => targetTitleNorm && normalizeMatchText(i.titol) === targetTitleNorm) ||
-        sameDay[0] ||
-        null;
+      // Estem mirant un vídeo -> busquem l'àudio sencer equivalent (primer per data exacta perquè funcioni amb capítols antics)
+      let match = null;
+      if (targetDaySlash) {
+        try {
+          const rd = await fetch(
+            `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(programaId)}&tipus_audio=CRTAPROG&data_publicacio=${encodeURIComponent(targetDaySlash)}&items_pagina=20&pagina=1`,
+            { headers: FETCH_HEADERS, signal: AbortSignal.timeout(2500) }
+          );
+          const jd = await rd.json();
+          const dayList = (jd?.resposta?.items?.item || []).map((x) => mapAudioItem(x)).filter((i) => i.mp3);
+          match = pickBestMatch(dayList);
+        } catch (e) {}
+      }
+      if (!match) {
+        const r = await fetch(
+          `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(programaId)}&tipus_audio=CRTAPROG&items_pagina=50&pagina=1`,
+          { headers: FETCH_HEADERS, signal: AbortSignal.timeout(3000) }
+        );
+        const j = await r.json();
+        const list = (j?.resposta?.items?.item || []).map((x) => mapAudioItem(x)).filter((i) => i.mp3);
+        match = pickBestMatch(list);
+      }
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
       return res.status(200).json({ alt: match });
     } else {
       // Estem escoltant un àudio -> busquem el vídeo de programa sencer (PPD) equivalent
-      const r = await fetch(
-        `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(programaId)}&tipus_contingut=PPD&ordre=-data_publicacio&items_pagina=20&pagina=1`,
-        { headers: FETCH_HEADERS, signal: AbortSignal.timeout(3000) }
-      );
-      const j = await r.json();
-      const raw = (j?.resposta?.items?.item || []).filter(
-        (x) => String(x.tipus_contingut || "").toUpperCase() === "PPD"
-      );
-      if (!raw.length) {
-        res.setHeader("Access-Control-Allow-Origin", "*");
-        res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=1800");
-        return res.status(200).json({ alt: null });
-      }
-      // Heretem l'emissora si la passen o la detectem
       const fallbackEm = EMISSORES.has(req.query.emissora) ? req.query.emissora : "PUC_CR";
-      const list = raw.map((x) => mapVideoItem(x, fallbackEm)).filter((i) => i.id && i.titol && (i.durada || 0) >= 600);
-      const sameDay = targetDay ? list.filter((i) => String(i.data || "").startsWith(targetDay)) : [];
-      const match =
-        sameDay.find((i) => targetTitleNorm && normalizeMatchText(i.titol).includes(targetTitleNorm.slice(0, 18))) ||
-        (sameDay.length === 1 ? sameDay[0] : null) ||
-        list.find((i) => targetTitleNorm && normalizeMatchText(i.titol) === targetTitleNorm) ||
-        sameDay[0] ||
-        null;
+      let match = null;
+      if (targetDaySlash) {
+        try {
+          const rd = await fetch(
+            `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(programaId)}&tipus_contingut=PPD&data_publicacio=${encodeURIComponent(targetDaySlash)}&items_pagina=20&pagina=1`,
+            { headers: FETCH_HEADERS, signal: AbortSignal.timeout(2500) }
+          );
+          const jd = await rd.json();
+          const rawDay = (jd?.resposta?.items?.item || []).filter(
+            (x) => String(x.tipus_contingut || "").toUpperCase() === "PPD"
+          );
+          const dayList = rawDay.map((x) => mapVideoItem(x, fallbackEm)).filter((i) => i.id && i.titol && (i.durada || 0) >= 600);
+          match = pickBestMatch(dayList);
+        } catch (e) {}
+      }
+      if (!match) {
+        const r = await fetch(
+          `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(programaId)}&tipus_contingut=PPD&ordre=-data_publicacio&items_pagina=50&pagina=1`,
+          { headers: FETCH_HEADERS, signal: AbortSignal.timeout(3000) }
+        );
+        const j = await r.json();
+        const raw = (j?.resposta?.items?.item || []).filter(
+          (x) => String(x.tipus_contingut || "").toUpperCase() === "PPD"
+        );
+        if (raw.length) {
+          const list = raw.map((x) => mapVideoItem(x, fallbackEm)).filter((i) => i.id && i.titol && (i.durada || 0) >= 600);
+          match = pickBestMatch(list);
+        }
+      }
       res.setHeader("Access-Control-Allow-Origin", "*");
-      res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
+      res.setHeader("Cache-Control", match ? "s-maxage=300, stale-while-revalidate=900" : "s-maxage=600, stale-while-revalidate=1800");
       return res.status(200).json({ alt: match });
     }
   } catch (e) {
