@@ -17235,6 +17235,9 @@
           const data = await resp.json();
           alt = data?.alt || null;
           altMediaCache.set(cacheKey, alt);
+          if (alt?.id) {
+            altMediaCache.set(`${alt.id}:${alt.isVideo ? 1 : 0}`, item);
+          }
         } catch (e) {
           alt = null;
         }
