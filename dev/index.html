@@ -6254,8 +6254,8 @@
 
     body.clip-video-mode .clip-stage .clip-video-prog-thumb {
       display: block;
-      width: 46px;
-      height: 46px;
+      width: 48px;
+      height: 48px;
       border-radius: 9px;
       object-fit: cover;
       flex-shrink: 0;
@@ -6272,7 +6272,7 @@
       text-align: left;
       min-width: 0;
       flex: 1;
-      height: 46px;
+      height: 48px;
       overflow: hidden;
     }
 
@@ -6282,12 +6282,17 @@
       text-align: left;
       margin: 0 !important;
       padding: 0 !important;
-      font-size: 16.5px !important;
-      line-height: 1.22 !important;
+      font-size: 19px !important;
+      line-height: 1.18 !important;
       white-space: nowrap;
       overflow: hidden;
       display: block !important;
       -webkit-line-clamp: unset !important;
+    }
+
+    body.clip-video-mode .clip-stage #clipTitle.is-marquee {
+      -webkit-mask-image: linear-gradient(to right, transparent 0px, #000000 12px, #000000 calc(100% - 18px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0px, #000000 12px, #000000 calc(100% - 18px), transparent 100%);
     }
 
     body.clip-video-mode .clip-stage #clipTitle .clip-title-marquee-span {
@@ -6297,6 +6302,8 @@
     }
 
     body.clip-video-mode .clip-stage #clipTitle.is-marquee .clip-title-marquee-span {
+      padding-left: 8px;
+      padding-right: 12px;
       animation: clipTitleMarquee var(--marquee-dur, 10s) linear infinite;
     }
 
@@ -6306,9 +6313,23 @@
       100% { transform: translateX(0); }
     }
 
-    body.clip-video-mode .clip-stage #clipTag {
+    .clip-video-prog-row {
+      display: contents;
+    }
+
+    body.clip-video-mode .clip-stage .clip-video-prog-row {
       order: 2;
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
       width: 100%;
+      min-width: 0;
+    }
+
+    body.clip-video-mode .clip-stage #clipTag {
+      width: auto;
+      flex: 0 1 auto;
+      min-width: 0;
       justify-content: flex-start !important;
       text-align: left;
       margin: 0 !important;
@@ -6320,32 +6341,28 @@
       text-overflow: ellipsis;
     }
 
+    .clip-video-subdate {
+      display: none;
+    }
+
+    body.clip-video-mode .clip-stage .clip-video-subdate {
+      display: inline-block;
+      flex-shrink: 0;
+      font-family: var(--font-main);
+      font-size: 11px;
+      font-weight: 400;
+      line-height: 1.2;
+      color: rgba(255, 255, 255, 0.5);
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+    }
+
     body.clip-video-mode .clip-stage #clipProgram {
       display: none;
     }
 
     .clip-video-desc {
-      display: none;
-    }
-
-    body.clip-video-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage .clip-video-desc {
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      width: 100%;
-      margin: 10px 0 0 0;
-      text-align: left;
-      font-size: 12.5px;
-      line-height: 1.38;
-      color: rgba(255, 255, 255, 0.72);
-      cursor: pointer;
-    }
-
-    .clip-video-desc-date {
-      color: rgba(255, 255, 255, 0.94);
-      font-family: var(--font-bold);
-      font-weight: 700;
+      display: none !important;
     }
 
     body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
@@ -7804,12 +7821,14 @@
       <div class="program-meta-box">
         <img class="clip-video-prog-thumb" id="clipVideoProgThumb" alt="" />
         <div class="clip-meta-text">
-          <p class="clip-tag" id="clipTag">A LA CARTA</p>
+          <div class="clip-video-prog-row">
+            <p class="clip-tag" id="clipTag">A LA CARTA</p>
+            <span class="clip-video-subdate" id="clipVideoSubDate"></span>
+          </div>
           <h1 class="program-title" id="clipTitle"></h1>
           <p class="program-host" id="clipProgram"></p>
         </div>
       </div>
-      <p class="clip-video-desc" id="clipVideoDesc"></p>
       <div class="clip-panel-brand" id="clipPanelBrand" role="button" tabindex="0" aria-label="Obrir pàgina del programa">
         <img class="clip-panel-logo" id="clipPanelLogo" alt="" style="display:none;" />
         <span class="clip-panel-prog-name" id="clipPanelProgName" style="display:none;"></span>
@@ -11195,7 +11214,7 @@
     const clipTag = document.getElementById("clipTag");
     const clipTitle = document.getElementById("clipTitle");
     const clipVideoProgThumb = document.getElementById("clipVideoProgThumb");
-    const clipVideoDesc = document.getElementById("clipVideoDesc");
+    const clipVideoSubDate = document.getElementById("clipVideoSubDate");
     const clipProgram = document.getElementById("clipProgram");
     const clipDescBtn = document.getElementById("clipDescBtn");
     const clipDescPanel = document.getElementById("clipDescPanel");
@@ -17843,12 +17862,6 @@
       loadProgramClips(prog, true);
     }
 
-    if (clipVideoDesc) {
-      clipVideoDesc.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (clipDescBtn && clipDescBtn.classList.contains("is-available")) clipDescBtn.click();
-      });
-    }
     if (clipVideoProgThumb) {
       clipVideoProgThumb.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -17967,15 +17980,8 @@
       }
       clipProgram.textContent = formatClipFullDate(item.data);
       const cleanDesc = String(item.entradeta || "").trim();
-      if (clipVideoDesc) {
-        if (isVideo) {
-          const shortDate = formatClipShortDate(item.data);
-          const dateSpan = shortDate ? `<span class="clip-video-desc-date">${escapeHtml(shortDate)}.</span>` : "";
-          const descBody = cleanDesc ? `${dateSpan ? " " : ""}${escapeHtml(cleanDesc)}` : "";
-          clipVideoDesc.innerHTML = `${dateSpan}${descBody}`;
-        } else {
-          clipVideoDesc.innerHTML = "";
-        }
+      if (clipVideoSubDate) {
+        clipVideoSubDate.textContent = isVideo ? formatClipShortDate(item.data) : "";
       }
       if (cleanDesc && clipDescPanel && clipDescBtn) {
         clipDescPanel.innerHTML =
@@ -17991,13 +17997,7 @@
         ? (getClipProgramArtwork(item) || item.quadrada || item.imatge || item.miniatura || STREAMS[info.station].logo)
         : (item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo);
       clipArtwork.src = artSrc;
-      if (clipVideoDesc) {
-      clipVideoDesc.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (clipDescBtn && clipDescBtn.classList.contains("is-available")) clipDescBtn.click();
-      });
-    }
-    if (clipVideoProgThumb) {
+      if (clipVideoProgThumb) {
         clipVideoProgThumb.src = isVideo
           ? (getClipProgramArtwork(item) || item.quadrada || item.imatge || item.miniatura || STREAMS[info.station].logo)
           : "";
