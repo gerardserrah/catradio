@@ -6272,9 +6272,24 @@
       -webkit-line-clamp: unset !important;
     }
 
+    @property --marquee-l {
+      syntax: "<color>";
+      inherits: false;
+      initial-value: #000000;
+    }
+
+    @property --marquee-r {
+      syntax: "<color>";
+      inherits: false;
+      initial-value: transparent;
+    }
+
     body.clip-video-mode .clip-stage #clipTitle.is-marquee {
-      -webkit-mask-image: linear-gradient(to right, transparent 0px, #000000 12px, #000000 calc(100% - 18px), transparent 100%);
-      mask-image: linear-gradient(to right, transparent 0px, #000000 12px, #000000 calc(100% - 18px), transparent 100%);
+      --marquee-l: #000000;
+      --marquee-r: transparent;
+      -webkit-mask-image: linear-gradient(to right, var(--marquee-l) 0px, #000000 16px, #000000 calc(100% - 16px), var(--marquee-r) 100%);
+      mask-image: linear-gradient(to right, var(--marquee-l) 0px, #000000 16px, #000000 calc(100% - 16px), var(--marquee-r) 100%);
+      animation: clipTitleMask var(--marquee-dur, 10s) linear infinite;
     }
 
     body.clip-video-mode .clip-stage #clipTitle .clip-title-marquee-span {
@@ -6284,15 +6299,30 @@
     }
 
     body.clip-video-mode .clip-stage #clipTitle.is-marquee .clip-title-marquee-span {
-      padding-left: 8px;
-      padding-right: 12px;
+      padding: 0;
       animation: clipTitleMarquee var(--marquee-dur, 10s) linear infinite;
     }
 
     @keyframes clipTitleMarquee {
-      0%, 15% { transform: translateX(0); }
-      70%, 85% { transform: translateX(var(--marquee-shift, 0px)); }
-      100% { transform: translateX(0); }
+      0%, 16% {
+        transform: translateX(0);
+        animation-timing-function: cubic-bezier(0.42, 0, 0.18, 1);
+      }
+      64%, 82% {
+        transform: translateX(var(--marquee-shift, 0px));
+        animation-timing-function: cubic-bezier(0.42, 0, 0.18, 1);
+      }
+      100% {
+        transform: translateX(0);
+      }
+    }
+
+    @keyframes clipTitleMask {
+      0%, 15% { --marquee-l: #000000; --marquee-r: transparent; }
+      20%, 58% { --marquee-l: transparent; --marquee-r: transparent; }
+      63%, 82% { --marquee-l: transparent; --marquee-r: #000000; }
+      87%, 96% { --marquee-l: transparent; --marquee-r: transparent; }
+      99%, 100% { --marquee-l: #000000; --marquee-r: transparent; }
     }
 
     .clip-video-prog-row {
@@ -17942,8 +17972,8 @@
           if (!clipMode || !clipIsVideo) return;
           const span = clipTitle.querySelector(".clip-title-marquee-span");
           if (span && span.scrollWidth > clipTitle.clientWidth + 2) {
-            const shift = -(span.scrollWidth - clipTitle.clientWidth + 8);
-            const dur = Math.max(6, Math.min(22, Math.abs(shift) / 18));
+            const shift = -(span.scrollWidth - clipTitle.clientWidth);
+            const dur = Math.max(7, Math.min(24, Math.abs(shift) / 16));
             clipTitle.style.setProperty("--marquee-shift", `${shift.toFixed(1)}px`);
             clipTitle.style.setProperty("--marquee-dur", `${dur.toFixed(1)}s`);
             clipTitle.classList.add("is-marquee");
