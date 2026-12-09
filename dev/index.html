@@ -6415,6 +6415,22 @@
       gap: 6px;
     }
 
+    @keyframes clipMediaSwitchIn {
+      0% {
+        opacity: 0.45;
+        filter: blur(8px);
+      }
+      100% {
+        opacity: 1;
+        filter: blur(0px);
+      }
+    }
+
+    .clip-stage.is-media-switching,
+    .clip-controls.is-media-switching {
+      animation: clipMediaSwitchIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
     body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
       padding-top: 0 !important;
       padding-bottom: 0 !important;
@@ -18017,7 +18033,17 @@
       checkAltMediaForClip(currentClip);
       if (!isVideo) loadTranscriptForClip(item.id, info.station);
       loadClipPanelBrand(item, info);
-      openSheet();
+      if (sheetCollapsed) {
+        openSheet();
+      } else {
+        const clipStageEl = document.querySelector(".clip-stage");
+        [clipStageEl, clipControlsEl].forEach((el) => {
+          if (!el) return;
+          el.classList.remove("is-media-switching");
+          void el.offsetWidth;
+          el.classList.add("is-media-switching");
+        });
+      }
       syncVideoLandscapeFullscreen(false);
 
       const startClipMedia = (mediaUrl) => {
