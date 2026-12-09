@@ -2636,6 +2636,13 @@
       pointer-events: auto;
     }
 
+    .talls-header.is-graella-header .talls-search-bar {
+      transition: none !important;
+      max-height: 0 !important;
+      margin-top: 0 !important;
+      opacity: 0 !important;
+    }
+
     .talls-search {
       position: relative;
       display: flex;
@@ -13432,14 +13439,18 @@
           const liveSlot = graellaList.querySelector(".graella-slot.is-live");
           if (!liveSlot) return;
           syncGraellaStickyTop();
-          const stickyBottom = graellaStickyBar
-            ? graellaStickyBar.getBoundingClientRect().bottom
-            : (tallsHeader ? tallsHeader.getBoundingClientRect().bottom : 0);
-          const slotTop = liveSlot.getBoundingClientRect().top;
-          const delta = slotTop - stickyBottom - 14;
+          const headerH = tallsHeader ? tallsHeader.offsetHeight : 60;
+          const stickyH = graellaStickyBar ? graellaStickyBar.offsetHeight : 0;
+          let slotLayoutY = 0;
+          let el = liveSlot;
+          while (el && el !== tallsPage && tallsPage.contains(el)) {
+            slotLayoutY += el.offsetTop;
+            el = el.offsetParent;
+          }
+          const targetTop = slotLayoutY - headerH - stickyH - 12;
           graellaNeedsUserScroll = true;
           graellaAutoScrollGuardUntil = Date.now() + 900;
-          tallsPage.scrollTop = Math.max(0, tallsPage.scrollTop + delta);
+          tallsPage.scrollTop = Math.max(0, targetTop);
         };
         snapGraellaToLive();
         requestAnimationFrame(snapGraellaToLive);
