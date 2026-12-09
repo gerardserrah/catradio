@@ -11411,7 +11411,9 @@
           <span class="son-dur">${formatClipTime(it.durada)}</span>
         </button>`;
       }).join("");
-      sonsSection.style.display = "block";
+      const isHome = !searchState.open && searchState.browseMode === "home" && !searchState.selectedProgram;
+      const isDefaultHome = (homeStation || "PUC_CR") === "PUC_CR";
+      sonsSection.style.display = (isHome && isDefaultHome) ? "block" : "none";
       markCurrentTall();
     }
 
