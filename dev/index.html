@@ -6307,13 +6307,13 @@
     }
 
     @keyframes clipTitleMarquee {
-      0%, 16% {
+      0%, 10% {
         transform: translateX(0);
-        animation-timing-function: cubic-bezier(0.42, 0, 0.18, 1);
+        animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
       }
-      64%, 82% {
+      50%, 60% {
         transform: translateX(var(--marquee-shift, 0px));
-        animation-timing-function: cubic-bezier(0.42, 0, 0.18, 1);
+        animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
       }
       100% {
         transform: translateX(0);
@@ -6321,10 +6321,10 @@
     }
 
     @keyframes clipTitleMask {
-      0%, 15% { --marquee-l: #000000; --marquee-r: transparent; }
-      20%, 58% { --marquee-l: transparent; --marquee-r: transparent; }
-      63%, 82% { --marquee-l: transparent; --marquee-r: #000000; }
-      87%, 96% { --marquee-l: transparent; --marquee-r: transparent; }
+      0%, 9% { --marquee-l: #000000; --marquee-r: transparent; }
+      14%, 46% { --marquee-l: transparent; --marquee-r: transparent; }
+      50%, 61% { --marquee-l: transparent; --marquee-r: #000000; }
+      65%, 95% { --marquee-l: transparent; --marquee-r: transparent; }
       99%, 100% { --marquee-l: #000000; --marquee-r: transparent; }
     }
 
@@ -17970,8 +17970,10 @@
         if (!clipMode) return;
         const span = clipTitle.querySelector(".clip-title-marquee-span");
         if (span && span.scrollWidth > clipTitle.clientWidth + 2) {
-          const shift = -(span.scrollWidth - clipTitle.clientWidth);
-          const dur = Math.max(7, Math.min(24, Math.abs(shift) / 16));
+          const dist = span.scrollWidth - clipTitle.clientWidth;
+          const shift = -dist;
+          // Velocitat constant (~24 px/s) tant d'anada (40%) com de tornada (40%), sense límit màxim
+          const dur = Math.max(6, dist / (0.4 * 24));
           clipTitle.style.setProperty("--marquee-shift", `${shift.toFixed(1)}px`);
           clipTitle.style.setProperty("--marquee-dur", `${dur.toFixed(1)}s`);
           clipTitle.classList.add("is-marquee");
