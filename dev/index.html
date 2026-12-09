@@ -18723,12 +18723,10 @@
       if (sheetAnimTimer) clearTimeout(sheetAnimTimer);
       cleanupFlipGhost();
 
-      const targetArt = clipMode
-        ? (clipIsVideo && clipVideoProgThumb ? clipVideoProgThumb : clipArtworkWrapper)
-        : artworkWrapper;
+      const targetArt = clipMode ? clipArtworkWrapper : artworkWrapper;
       const miniRect = miniArt ? miniArt.getBoundingClientRect() : null;
       const artImgSrc = miniArt?.getAttribute("src") || "";
-      const canFlip = flip && miniRect && miniRect.width > 10 && targetArt && artImgSrc && !document.body.classList.contains("video-landscape-fs");
+      const canFlip = flip && !(clipMode && clipIsVideo) && miniRect && miniRect.width > 10 && targetArt && artImgSrc && !document.body.classList.contains("video-landscape-fs");
 
       if (!canFlip) {
         setSheetAnimating(true);
