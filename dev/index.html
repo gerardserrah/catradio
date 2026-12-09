@@ -3437,6 +3437,7 @@
       overflow-y: hidden;
       margin: 0 -18px;
       padding: 2px 18px 6px;
+      scroll-padding-inline: 18px;
       scroll-snap-type: x proximity;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
@@ -11973,6 +11974,7 @@
         </div>`;
       }).join("");
       continueSection.style.display = (isHome && isDefaultHome) ? "block" : "none";
+      continueTrack.scrollLeft = 0;
     }
 
     if (continueTrack) {
