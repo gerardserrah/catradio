@@ -3544,51 +3544,7 @@
       color: rgba(255, 255, 255, 0.56);
     }
 
-    /* Marcar episodi com a escoltat dins de Programes */
-    .tall-listened-btn {
-      flex: 0 0 auto;
-      width: 28px;
-      height: 28px;
-      padding: 0;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.05);
-      color: rgba(209, 213, 219, 0.72);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
-    }
 
-    .tall-listened-btn:active {
-      transform: scale(0.9);
-    }
-
-    .tall-listened-btn.is-listened {
-      background: rgba(34, 197, 94, 0.18);
-      border-color: rgba(74, 222, 128, 0.5);
-      color: #4ade80;
-    }
-
-    .tall-item.is-listened {
-      opacity: 0.65;
-    }
-
-    .tall-listened-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      margin-left: 6px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(34, 197, 94, 0.16);
-      color: #4ade80;
-      font-family: var(--font-bold);
-      font-size: 10px;
-      font-weight: 700;
-      vertical-align: middle;
-    }
 
     .top-audios-head {
       display: flex;
@@ -5554,7 +5510,7 @@
     .tall-item-row {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 6px;
     }
 
     .tall-item-row .tall-item {
@@ -5656,9 +5612,9 @@
 
     .tall-dl-btn {
       flex: 0 0 auto;
-      min-width: 28px;
-      height: 28px;
-      padding: 0 5px;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 6px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.05);
@@ -12042,48 +11998,6 @@
       });
     }
 
-    function toggleEpisodeListened(idKey, itemObj = null) {
-      if (!idKey) return false;
-      const key = String(idKey);
-      const prev = clipProgressMap[key];
-      const nextDone = !(prev && prev.done);
-      clipProgressMap[key] = {
-        ...(prev || {}),
-        t: 0,
-        d: Math.round(itemObj?.durada || prev?.d || 0),
-        done: nextDone,
-        dismissed: nextDone ? true : false,
-        u: Date.now()
-      };
-      persistClipProgressMap();
-      if (tallsList) {
-        const escapedId = CSS.escape(key);
-        tallsList.querySelectorAll(`.tall-item[data-id="${escapedId}"]`).forEach((btn) => {
-          btn.classList.toggle("is-listened", nextDone);
-          const dateEl = btn.querySelector(".tall-date");
-          const existingBadge = btn.querySelector(".tall-listened-badge");
-          if (nextDone) {
-            btn.querySelectorAll(".tall-thumb-progress").forEach((el) => el.remove());
-            if (!existingBadge) {
-              const badgeHtml = `<span class="tall-listened-badge">✓ Escoltat</span>`;
-              if (dateEl) dateEl.insertAdjacentHTML("beforeend", badgeHtml);
-              else btn.querySelector(".tall-text")?.insertAdjacentHTML("beforeend", `<div class="tall-date">${badgeHtml}</div>`);
-            }
-          } else if (existingBadge) {
-            existingBadge.remove();
-          }
-        });
-        tallsList.querySelectorAll(`.tall-listened-btn[data-listened-id="${escapedId}"]`).forEach((btn) => {
-          btn.classList.toggle("is-listened", nextDone);
-          btn.setAttribute("aria-pressed", nextDone ? "true" : "false");
-          btn.setAttribute("aria-label", nextDone ? "Desmarca com a escoltat" : "Marca com a escoltat");
-          btn.setAttribute("title", nextDone ? "Desmarca com a escoltat" : "Marca com a escoltat");
-        });
-      }
-      renderContinueListening();
-      return nextDone;
-    }
-
     function saveClipProgress(force = false, markDone = false) {
       if (!clipMode || !currentClip?.id) return;
       const now = performance.now();
@@ -12212,37 +12126,25 @@
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
         const dateStr = formatTallDate(it.data, true, true);
-        const isListened = !!searchState.selectedProgram && !!getClipProgress(it.id)?.done;
-        const listenedBadgeHtml = isListened ? `<span class="tall-listened-badge">✓ Escoltat</span>` : "";
-        const subTextHtml = (!hideProgramLabel && it.programa)
+        const subHtml = (!hideProgramLabel && it.programa)
           ? `<span class="tall-prog-inline">${escapeHtml(it.programa)}</span>${dateStr ? ` · ${escapeHtml(dateStr)}` : ""}`
           : escapeHtml(dateStr);
-        const subHtml = `${subTextHtml}${listenedBadgeHtml}`;
-        const itemBtn = `<button class="tall-item${isListened ? " is-listened" : ""}" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}${showInlineDownload ? "" : `;--stagger-i:${i}`}">
+        const itemBtn = `<button class="tall-item" data-idx="${idx}" data-id="${escapeHtml(it.id)}" style="--item-accent:${accent}${showInlineDownload ? "" : `;--stagger-i:${i}`}">
           <div class="tall-thumb">${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}${videoBadge}<span class="tall-dur">${formatClipTime(it.durada)}</span>${getThumbProgressHtml(it.id)}</div>
           <div class="tall-text">
             <div class="tall-title">${escapeHtml(it.titol)}</div>
             ${subHtml ? `<div class="tall-date">${subHtml}</div>` : ""}
           </div>
         </button>`;
-        const listenedBtnHtml = searchState.selectedProgram
-          ? `<button type="button" class="tall-listened-btn${isListened ? " is-listened" : ""}" data-listened-idx="${idx}" data-listened-id="${escapeHtml(it.id)}" aria-pressed="${isListened ? "true" : "false"}" aria-label="${isListened ? "Desmarca com a escoltat" : "Marca com a escoltat"}" title="${isListened ? "Desmarca com a escoltat" : "Marca com a escoltat"}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button>`
-          : "";
-        if (!showInlineDownload && !listenedBtnHtml) return itemBtn;
+        if (!showInlineDownload) return itemBtn;
         const idKey = String(it.id);
-        const dlBtnHtml = showInlineDownload
-          ? (() => {
-              const active = activeDownloads.get(idKey);
-              const downloaded = isClipDownloaded(idKey);
-              const lightCls = LIGHT_ICON_STATIONS.includes(st) ? " light-text" : "";
-              const stateCls = active ? " is-downloading" : (downloaded ? " is-downloaded" : "");
-              return `<button type="button" class="tall-dl-btn${stateCls}${lightCls}" data-dl-idx="${idx}" data-dl-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="Descarrega">${getListDownloadBtnHtml(idKey)}</button>`;
-            })()
-          : "";
+        const active = activeDownloads.get(idKey);
+        const downloaded = isClipDownloaded(idKey);
+        const lightCls = LIGHT_ICON_STATIONS.includes(st) ? " light-text" : "";
+        const stateCls = active ? " is-downloading" : (downloaded ? " is-downloaded" : "");
         return `<div class="tall-item-row" style="--item-accent:${accent};--stagger-i:${i}">
           ${itemBtn}
-          ${listenedBtnHtml}
-          ${dlBtnHtml}
+          <button type="button" class="tall-dl-btn${stateCls}${lightCls}" data-dl-idx="${idx}" data-dl-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="Descarrega">${getListDownloadBtnHtml(idKey)}</button>
         </div>`;
       }).join("");
     }
@@ -16906,18 +16808,6 @@
     }, { passive: true });
 
     tallsList.addEventListener("click", (e) => {
-      const listenedBtn = e.target.closest(".tall-listened-btn");
-      if (listenedBtn) {
-        e.stopPropagation();
-        const idKey = String(listenedBtn.dataset.listenedId || "");
-        const idx = Number(listenedBtn.dataset.listenedIdx);
-        const itemObj = (Number.isFinite(idx) && searchState.items[idx])
-          || (searchState.items || []).find((x) => String(x.id) === idKey)
-          || (tallsState.items || []).find((x) => String(x.id) === idKey)
-          || null;
-        if (idKey) toggleEpisodeListened(idKey, itemObj);
-        return;
-      }
       const autoRow = e.target.closest(".dl-auto-row");
       if (autoRow) {
         e.stopPropagation();
