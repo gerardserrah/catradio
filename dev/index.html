@@ -18719,6 +18719,7 @@
     }
 
     function animateSheetTo(collapsed, { flip = false } = {}) {
+      const wasCollapsed = sheetCollapsed;
       sheetCollapsed = collapsed;
       if (sheetAnimTimer) clearTimeout(sheetAnimTimer);
       cleanupFlipGhost();
@@ -18726,7 +18727,8 @@
       const targetArt = clipMode ? clipArtworkWrapper : artworkWrapper;
       const miniRect = miniArt ? miniArt.getBoundingClientRect() : null;
       const artImgSrc = miniArt?.getAttribute("src") || "";
-      const canFlip = flip && !(clipMode && clipIsVideo) && miniRect && miniRect.width > 10 && targetArt && artImgSrc && !document.body.classList.contains("video-landscape-fs");
+      const miniVisible = !!(miniRect && miniRect.width > 10 && miniRect.top < window.innerHeight && miniRect.bottom > 0);
+      const canFlip = flip && (collapsed ? !wasCollapsed : wasCollapsed) && !(clipMode && clipIsVideo) && miniVisible && targetArt && artImgSrc && !document.body.classList.contains("video-landscape-fs");
 
       if (!canFlip) {
         setSheetAnimating(true);
@@ -18767,6 +18769,22 @@
         void playerSheet.offsetWidth;
         const destRect = targetArt.getBoundingClientRect();
         const destRadius = getComputedStyle(targetArt).borderRadius || "18px";
+        if (destRect.width < 10 || destRect.height < 10) {
+          playerSheet.style.visibility = "";
+          setSheetAnimating(true);
+          tallsPage.setAttribute("aria-hidden", "true");
+          playerSheet.setAttribute("aria-hidden", "false");
+          if (bottomNav) {
+            bottomNav.setAttribute("aria-hidden", "true");
+            bottomNav.style.pointerEvents = "none";
+          }
+          sheetAnimTimer = setTimeout(() => {
+            setSheetAnimating(false);
+            sheetAnimTimer = null;
+            updateStationPillToCurrent(false, false);
+          }, 700);
+          return;
+        }
 
         targetArt.style.opacity = "0";
         setSheetOffset(travel);
@@ -18788,7 +18806,11 @@
         ghost.style.width = `${miniRect.width}px`;
         ghost.style.height = `${miniRect.height}px`;
         ghost.style.borderRadius = "10px";
-        ghost.innerHTML = `<img src="${escapeHtml(artImgSrc)}" alt="" />`;
+        const ghostImg = document.createElement("img");
+        ghostImg.decoding = "sync";
+        ghostImg.alt = "";
+        ghostImg.src = artImgSrc;
+        ghost.appendChild(ghostImg);
         document.body.appendChild(ghost);
         flipGhostEl = ghost;
         void ghost.offsetWidth;
