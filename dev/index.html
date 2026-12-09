@@ -3565,52 +3565,31 @@
       color: rgba(255, 255, 255, 0.56);
     }
 
-    /* Slide cap a la dreta dins de Programes per marcar com a escoltat */
-    .tall-listened-swipe-row {
-      position: relative;
-      overflow: hidden;
-      border-radius: 14px;
-    }
-
-    .tall-listened-action {
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 118px;
-      display: flex;
+    /* Marcar episodi com a escoltat dins de Programes */
+    .tall-listened-btn {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(209, 213, 219, 0.72);
+      display: inline-flex;
       align-items: center;
-      justify-content: flex-start;
-      gap: 6px;
-      padding-left: 16px;
-      background: linear-gradient(90deg, rgba(34, 197, 94, 0.92), rgba(22, 163, 74, 0.84));
-      color: #ffffff;
-      font-family: var(--font-bold);
-      font-size: 12px;
-      font-weight: 700;
-      opacity: 0;
-      transition: opacity 0.14s ease;
-      pointer-events: none;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
     }
 
-    .tall-listened-swipe-row.is-unmarking .tall-listened-action {
-      background: linear-gradient(90deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.12));
-      color: #f3f4f6;
+    .tall-listened-btn:active {
+      transform: scale(0.9);
     }
 
-    .tall-listened-swipe-row.is-swiping .tall-listened-action {
-      opacity: 1;
-    }
-
-    .tall-listened-fg {
-      position: relative;
-      z-index: 1;
-      background: #0a0a0a;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .tall-listened-swipe-row.is-swiping .tall-listened-fg {
-      transition: none;
+    .tall-listened-btn.is-listened {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(74, 222, 128, 0.5);
+      color: #4ade80;
     }
 
     .tall-item.is-listened {
@@ -5596,7 +5575,7 @@
     .tall-item-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
     }
 
     .tall-item-row .tall-item {
@@ -5698,9 +5677,9 @@
 
     .tall-dl-btn {
       flex: 0 0 auto;
-      min-width: 34px;
-      height: 34px;
-      padding: 0 6px;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 5px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.05);
@@ -12024,10 +12003,11 @@
             existingBadge.remove();
           }
         });
-        tallsList.querySelectorAll(`.tall-listened-swipe-row[data-listened-id="${escapedId}"]`).forEach((row) => {
-          row.classList.toggle("is-unmarking", nextDone);
-          const lbl = row.querySelector(".tall-listened-action span");
-          if (lbl) lbl.textContent = nextDone ? "No escoltat" : "Escoltat";
+        tallsList.querySelectorAll(`.tall-listened-btn[data-listened-id="${escapedId}"]`).forEach((btn) => {
+          btn.classList.toggle("is-listened", nextDone);
+          btn.setAttribute("aria-pressed", nextDone ? "true" : "false");
+          btn.setAttribute("aria-label", nextDone ? "Desmarca com a escoltat" : "Marca com a escoltat");
+          btn.setAttribute("title", nextDone ? "Desmarca com a escoltat" : "Marca com a escoltat");
         });
       }
       renderContinueListening();
@@ -12175,26 +12155,25 @@
             ${subHtml ? `<div class="tall-date">${subHtml}</div>` : ""}
           </div>
         </button>`;
-        const wrapWithListenedSwipe = (innerHtml) => {
-          if (!searchState.selectedProgram) return innerHtml;
-          return `<div class="tall-listened-swipe-row${isListened ? " is-unmarking" : ""}" data-listened-id="${escapeHtml(it.id)}" style="--stagger-i:${i}">
-            <div class="tall-listened-action" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              <span>${isListened ? "No escoltat" : "Escoltat"}</span>
-            </div>
-            <div class="tall-listened-fg">${innerHtml}</div>
-          </div>`;
-        };
-        if (!showInlineDownload) return wrapWithListenedSwipe(itemBtn);
+        const listenedBtnHtml = searchState.selectedProgram
+          ? `<button type="button" class="tall-listened-btn${isListened ? " is-listened" : ""}" data-listened-idx="${idx}" data-listened-id="${escapeHtml(it.id)}" aria-pressed="${isListened ? "true" : "false"}" aria-label="${isListened ? "Desmarca com a escoltat" : "Marca com a escoltat"}" title="${isListened ? "Desmarca com a escoltat" : "Marca com a escoltat"}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></button>`
+          : "";
+        if (!showInlineDownload && !listenedBtnHtml) return itemBtn;
         const idKey = String(it.id);
-        const active = activeDownloads.get(idKey);
-        const downloaded = isClipDownloaded(idKey);
-        const lightCls = LIGHT_ICON_STATIONS.includes(st) ? " light-text" : "";
-        const stateCls = active ? " is-downloading" : (downloaded ? " is-downloaded" : "");
-        return wrapWithListenedSwipe(`<div class="tall-item-row" style="--item-accent:${accent};--stagger-i:${i}">
+        const dlBtnHtml = showInlineDownload
+          ? (() => {
+              const active = activeDownloads.get(idKey);
+              const downloaded = isClipDownloaded(idKey);
+              const lightCls = LIGHT_ICON_STATIONS.includes(st) ? " light-text" : "";
+              const stateCls = active ? " is-downloading" : (downloaded ? " is-downloaded" : "");
+              return `<button type="button" class="tall-dl-btn${stateCls}${lightCls}" data-dl-idx="${idx}" data-dl-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="Descarrega">${getListDownloadBtnHtml(idKey)}</button>`;
+            })()
+          : "";
+        return `<div class="tall-item-row" style="--item-accent:${accent};--stagger-i:${i}">
           ${itemBtn}
-          <button type="button" class="tall-dl-btn${stateCls}${lightCls}" data-dl-idx="${idx}" data-dl-id="${escapeHtml(it.id)}" style="--item-accent:${accent}" aria-label="Descarrega">${getListDownloadBtnHtml(idKey)}</button>
-        </div>`);
+          ${listenedBtnHtml}
+          ${dlBtnHtml}
+        </div>`;
       }).join("");
     }
 
@@ -16856,11 +16835,17 @@
       });
     }, { passive: true });
 
-    let suppressListenedSwipeClickUntil = 0;
     tallsList.addEventListener("click", (e) => {
-      if (Date.now() < suppressListenedSwipeClickUntil) {
-        e.preventDefault();
+      const listenedBtn = e.target.closest(".tall-listened-btn");
+      if (listenedBtn) {
         e.stopPropagation();
+        const idKey = String(listenedBtn.dataset.listenedId || "");
+        const idx = Number(listenedBtn.dataset.listenedIdx);
+        const itemObj = (Number.isFinite(idx) && searchState.items[idx])
+          || (searchState.items || []).find((x) => String(x.id) === idKey)
+          || (tallsState.items || []).find((x) => String(x.id) === idKey)
+          || null;
+        if (idKey) toggleEpisodeListened(idKey, itemObj);
         return;
       }
       const autoRow = e.target.closest(".dl-auto-row");
@@ -17048,70 +17033,6 @@
       };
       tallsList.addEventListener("touchend", finishDlSwipe, { passive: true });
       tallsList.addEventListener("touchcancel", finishDlSwipe, { passive: true });
-
-      // Slide cap a la dreta dins de Programes per marcar/desmarcar un episodi com a escoltat
-      let listenedSwipe = null;
-      tallsList.addEventListener("touchstart", (e) => {
-        if (!searchState.selectedProgram || e.touches.length !== 1) return;
-        const t = e.touches[0];
-        if (t.clientX < 28) return; // Reservem la vora esquerra per al back-swipe
-        const row = e.target.closest(".tall-listened-swipe-row");
-        if (!row) return;
-        const fg = row.querySelector(".tall-listened-fg");
-        if (!fg) return;
-        listenedSwipe = {
-          row,
-          fg,
-          id: String(row.dataset.listenedId || ""),
-          startX: t.clientX,
-          startY: t.clientY,
-          dx: 0,
-          active: false,
-          cancelled: false
-        };
-      }, { passive: true });
-
-      tallsList.addEventListener("touchmove", (e) => {
-        if (!listenedSwipe || listenedSwipe.cancelled || e.touches.length !== 1) return;
-        const t = e.touches[0];
-        const dx = t.clientX - listenedSwipe.startX;
-        const dy = t.clientY - listenedSwipe.startY;
-        if (!listenedSwipe.active) {
-          if (dx < -8 || (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx))) {
-            listenedSwipe.cancelled = true;
-            return;
-          }
-          if (dx > 12 && dx > Math.abs(dy) * 1.25) {
-            listenedSwipe.active = true;
-            listenedSwipe.row.classList.add("is-swiping");
-            listenedSwipe.fg.style.transition = "none";
-          } else {
-            return;
-          }
-        }
-        const clamped = Math.max(0, Math.min(118, dx));
-        listenedSwipe.dx = clamped;
-        listenedSwipe.fg.style.transform = `translate3d(${clamped.toFixed(1)}px, 0, 0)`;
-      }, { passive: true });
-
-      const finishListenedSwipe = () => {
-        if (!listenedSwipe) return;
-        const s = listenedSwipe;
-        listenedSwipe = null;
-        if (!s.active) return;
-        suppressListenedSwipeClickUntil = Date.now() + 320;
-        s.fg.style.transition = "";
-        s.fg.style.transform = "";
-        setTimeout(() => s.row.classList.remove("is-swiping"), 280);
-        if (s.dx >= 68 && s.id) {
-          const itemObj = (searchState.items || []).find((x) => String(x.id) === s.id)
-            || (tallsState.items || []).find((x) => String(x.id) === s.id)
-            || null;
-          toggleEpisodeListened(s.id, itemObj);
-        }
-      };
-      tallsList.addEventListener("touchend", finishListenedSwipe, { passive: true });
-      tallsList.addEventListener("touchcancel", finishListenedSwipe, { passive: true });
     }
 
     // ---------- Reproductor de talls ----------
