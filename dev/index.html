@@ -6270,13 +6270,14 @@
       width: 100%;
       max-width: 100%;
       text-align: left;
+      margin-bottom: 0 !important;
     }
 
     body.clip-video-mode .clip-stage .clip-video-prog-thumb {
       display: block;
-      width: 52px;
-      height: 52px;
-      border-radius: 10px;
+      width: 46px;
+      height: 46px;
+      border-radius: 9px;
       object-fit: cover;
       flex-shrink: 0;
       background: #141414;
@@ -6288,26 +6289,84 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
+      justify-content: space-between;
       text-align: left;
       min-width: 0;
       flex: 1;
-      gap: 3px;
+      height: 46px;
+      overflow: hidden;
     }
 
     body.clip-video-mode .clip-stage #clipTitle {
       order: 1;
+      width: 100%;
       text-align: left;
-      margin-bottom: 0;
+      margin: 0 !important;
+      padding: 0 !important;
+      font-size: 16.5px !important;
+      line-height: 1.22 !important;
+      white-space: nowrap;
+      overflow: hidden;
+      display: block !important;
+      -webkit-line-clamp: unset !important;
+    }
+
+    body.clip-video-mode .clip-stage #clipTitle .clip-title-marquee-span {
+      display: inline-block;
+      white-space: nowrap;
+      will-change: transform;
+    }
+
+    body.clip-video-mode .clip-stage #clipTitle.is-marquee .clip-title-marquee-span {
+      animation: clipTitleMarquee var(--marquee-dur, 10s) linear infinite;
+    }
+
+    @keyframes clipTitleMarquee {
+      0%, 15% { transform: translateX(0); }
+      70%, 85% { transform: translateX(var(--marquee-shift, 0px)); }
+      100% { transform: translateX(0); }
     }
 
     body.clip-video-mode .clip-stage #clipTag {
       order: 2;
+      width: 100%;
+      justify-content: flex-start !important;
       text-align: left;
-      margin: 0;
+      margin: 0 !important;
+      padding: 0 !important;
+      font-size: 13px !important;
+      line-height: 1.2 !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     body.clip-video-mode .clip-stage #clipProgram {
       display: none;
+    }
+
+    .clip-video-desc {
+      display: none;
+    }
+
+    body.clip-video-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage .clip-video-desc {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      width: 100%;
+      margin: 10px 0 0 0;
+      text-align: left;
+      font-size: 12.5px;
+      line-height: 1.38;
+      color: rgba(255, 255, 255, 0.72);
+      cursor: pointer;
+    }
+
+    .clip-video-desc-date {
+      color: rgba(255, 255, 255, 0.94);
+      font-family: var(--font-bold);
+      font-weight: 700;
     }
 
     body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
@@ -6334,13 +6393,14 @@
       }
       body.clip-video-mode .clip-stage .artwork-wrapper,
       body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
-        width: min(100vw, calc((100cqh - 134px) * 16 / 9)) !important;
+        width: min(100vw, calc((100cqh - 156px) * 16 / 9)) !important;
         max-width: 100vw !important;
         height: auto !important;
         aspect-ratio: 16 / 9 !important;
         align-self: center !important;
         margin-left: 0 !important;
         margin-right: 0 !important;
+        margin-bottom: 12px !important;
         border-radius: 16px !important;
         transform: none !important;
       }
@@ -7770,6 +7830,7 @@
           <p class="program-host" id="clipProgram"></p>
         </div>
       </div>
+      <p class="clip-video-desc" id="clipVideoDesc"></p>
       <div class="clip-panel-brand" id="clipPanelBrand" role="button" tabindex="0" aria-label="Obrir pàgina del programa">
         <img class="clip-panel-logo" id="clipPanelLogo" alt="" style="display:none;" />
         <span class="clip-panel-prog-name" id="clipPanelProgName" style="display:none;"></span>
@@ -11155,6 +11216,7 @@
     const clipTag = document.getElementById("clipTag");
     const clipTitle = document.getElementById("clipTitle");
     const clipVideoProgThumb = document.getElementById("clipVideoProgThumb");
+    const clipVideoDesc = document.getElementById("clipVideoDesc");
     const clipProgram = document.getElementById("clipProgram");
     const clipDescBtn = document.getElementById("clipDescBtn");
     const clipDescPanel = document.getElementById("clipDescPanel");
@@ -11219,6 +11281,14 @@
     }
 
     const MESOS_CA = ["gener", "febrer", "març", "abril", "maig", "juny", "juliol", "agost", "setembre", "octubre", "novembre", "desembre"];
+    const MESOS_CA_CURT = ["GEN", "FEB", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OCT", "NOV", "DES"];
+
+    function formatClipShortDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      return `${d.getDate()} ${MESOS_CA_CURT[d.getMonth()]} ${d.getFullYear()}`;
+    }
 
     function formatClipFullDate(iso) {
       if (!iso) return "";
@@ -17794,6 +17864,12 @@
       loadProgramClips(prog, true);
     }
 
+    if (clipVideoDesc) {
+      clipVideoDesc.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (clipDescBtn && clipDescBtn.classList.contains("is-available")) clipDescBtn.click();
+      });
+    }
     if (clipVideoProgThumb) {
       clipVideoProgThumb.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -17891,9 +17967,37 @@
       clipTag.textContent = item.programa || info.name;
       clipTag.setAttribute("role", "button");
       clipTag.setAttribute("tabindex", "0");
-      clipTitle.textContent = item.titol;
+      clipTitle.classList.remove("is-marquee");
+      clipTitle.style.removeProperty("--marquee-shift");
+      clipTitle.style.removeProperty("--marquee-dur");
+      if (isVideo) {
+        clipTitle.innerHTML = `<span class="clip-title-marquee-span">${escapeHtml(item.titol)}</span>`;
+        requestAnimationFrame(() => {
+          if (!clipMode || !clipIsVideo) return;
+          const span = clipTitle.querySelector(".clip-title-marquee-span");
+          if (span && span.scrollWidth > clipTitle.clientWidth + 2) {
+            const shift = -(span.scrollWidth - clipTitle.clientWidth + 8);
+            const dur = Math.max(6, Math.min(22, Math.abs(shift) / 18));
+            clipTitle.style.setProperty("--marquee-shift", `${shift.toFixed(1)}px`);
+            clipTitle.style.setProperty("--marquee-dur", `${dur.toFixed(1)}s`);
+            clipTitle.classList.add("is-marquee");
+          }
+        });
+      } else {
+        clipTitle.textContent = item.titol;
+      }
       clipProgram.textContent = formatClipFullDate(item.data);
       const cleanDesc = String(item.entradeta || "").trim();
+      if (clipVideoDesc) {
+        if (isVideo) {
+          const shortDate = formatClipShortDate(item.data);
+          const dateSpan = shortDate ? `<span class="clip-video-desc-date">${escapeHtml(shortDate)}.</span>` : "";
+          const descBody = cleanDesc ? `${dateSpan ? " " : ""}${escapeHtml(cleanDesc)}` : "";
+          clipVideoDesc.innerHTML = `${dateSpan}${descBody}`;
+        } else {
+          clipVideoDesc.innerHTML = "";
+        }
+      }
       if (cleanDesc && clipDescPanel && clipDescBtn) {
         clipDescPanel.innerHTML =
           `<p class="desc-prog">${escapeHtml(item.programa || info.name)}</p>` +
@@ -17908,7 +18012,13 @@
         ? (getClipProgramArtwork(item) || item.quadrada || item.imatge || item.miniatura || STREAMS[info.station].logo)
         : (item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo);
       clipArtwork.src = artSrc;
-      if (clipVideoProgThumb) {
+      if (clipVideoDesc) {
+      clipVideoDesc.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (clipDescBtn && clipDescBtn.classList.contains("is-available")) clipDescBtn.click();
+      });
+    }
+    if (clipVideoProgThumb) {
         clipVideoProgThumb.src = isVideo
           ? (getClipProgramArtwork(item) || item.quadrada || item.imatge || item.miniatura || STREAMS[info.station].logo)
           : "";
