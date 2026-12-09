@@ -6355,21 +6355,31 @@
     }
 
     body.clip-video-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
-      justify-content: flex-end !important;
-      padding-bottom: 14px !important;
+      justify-content: center !important;
+      padding-bottom: clamp(26px, 4.2vh, 38px) !important;
     }
 
     body.clip-video-mode .clip-controls {
-      padding-bottom: clamp(8px, 2.2vh, 22px);
+      padding-bottom: clamp(18px, 3.6vh, 34px);
     }
 
     body.clip-video-mode .clip-controls > .time-actions {
       display: flex;
-      justify-content: center;
+      justify-content: flex-end;
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: clamp(10px, 1.8vh, 16px);
+      width: 100%;
+      margin-top: clamp(12px, 2vh, 18px);
+    }
+
+    body.clip-video-mode .clip-controls > .time-actions .clip-switch-media-btn {
+      order: -1;
+      margin-right: auto;
+      height: 34px !important;
+      padding: 0 13px !important;
+      font-size: 12.5px;
+      gap: 6px;
     }
 
     body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
