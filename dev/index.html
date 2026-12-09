@@ -6221,7 +6221,7 @@
       display: contents;
     }
 
-    body.clip-mode .clip-stage .program-meta-box {
+    body.clip-video-mode .clip-stage .program-meta-box {
       display: flex;
       flex-direction: row !important;
       justify-content: flex-start !important;
@@ -6245,7 +6245,7 @@
       cursor: pointer;
     }
 
-    body.clip-mode .clip-stage .clip-meta-text {
+    body.clip-video-mode .clip-stage .clip-meta-text {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -6254,14 +6254,11 @@
       text-align: left;
       min-width: 0;
       flex: 1;
+      height: 56px;
       overflow: hidden;
     }
 
-    body.clip-video-mode .clip-stage .clip-meta-text {
-      height: 56px;
-    }
-
-    body.clip-mode .clip-stage #clipTitle {
+    body.clip-video-mode .clip-stage #clipTitle {
       order: 1;
       width: 100%;
       text-align: left;
@@ -6287,7 +6284,7 @@
       initial-value: transparent;
     }
 
-    body.clip-mode .clip-stage #clipTitle.is-marquee {
+    body.clip-video-mode .clip-stage #clipTitle.is-marquee {
       --marquee-l: #000000;
       --marquee-r: transparent;
       -webkit-mask-image: linear-gradient(to right, var(--marquee-l) 0px, #000000 16px, #000000 calc(100% - 16px), var(--marquee-r) 100%);
@@ -6295,13 +6292,13 @@
       animation: clipTitleMask var(--marquee-dur, 10s) linear infinite;
     }
 
-    body.clip-mode .clip-stage #clipTitle .clip-title-marquee-span {
+    body.clip-video-mode .clip-stage #clipTitle .clip-title-marquee-span {
       display: inline-block;
       white-space: nowrap;
       will-change: transform;
     }
 
-    body.clip-mode .clip-stage #clipTitle.is-marquee .clip-title-marquee-span {
+    body.clip-video-mode .clip-stage #clipTitle.is-marquee .clip-title-marquee-span {
       padding: 0;
       animation: clipTitleMarquee var(--marquee-dur, 10s) linear infinite;
     }
@@ -6332,7 +6329,7 @@
       display: contents;
     }
 
-    body.clip-mode .clip-stage .clip-video-prog-row {
+    body.clip-video-mode .clip-stage .clip-video-prog-row {
       order: 2;
       display: flex;
       align-items: baseline;
@@ -6341,7 +6338,7 @@
       min-width: 0;
     }
 
-    body.clip-mode .clip-stage #clipTag {
+    body.clip-video-mode .clip-stage #clipTag {
       width: auto;
       flex: 0 1 auto;
       min-width: 0;
@@ -6360,7 +6357,7 @@
       display: none;
     }
 
-    body.clip-mode .clip-stage .clip-video-subdate {
+    body.clip-video-mode .clip-stage .clip-video-subdate {
       display: inline-block;
       flex-shrink: 0;
       font-family: var(--font-main);
@@ -6372,7 +6369,7 @@
       letter-spacing: 0.01em;
     }
 
-    body.clip-mode .clip-stage #clipProgram {
+    body.clip-video-mode .clip-stage #clipProgram {
       display: none;
     }
 
@@ -6380,7 +6377,7 @@
       display: none !important;
     }
 
-    body.clip-mode .clip-controls .time-labels {
+    body.clip-video-mode .clip-controls .time-labels {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -6396,7 +6393,7 @@
       transform: translateY(-42px);
     }
 
-    body.clip-mode .clip-controls > .time-actions {
+    body.clip-video-mode .clip-controls > .time-actions {
       display: flex;
       justify-content: flex-end;
       align-items: center;
@@ -6406,7 +6403,7 @@
       margin-top: clamp(12px, 2vh, 18px);
     }
 
-    body.clip-mode .clip-controls > .time-actions .clip-switch-media-btn {
+    body.clip-video-mode .clip-controls > .time-actions .clip-switch-media-btn {
       order: -1;
       margin-right: auto;
       height: 34px !important;
@@ -17971,8 +17968,12 @@
       });
       updateStationPillToCurrent(false, false);
 
-      if (clipControlsEl && clipTimeActionsEl) {
-        clipControlsEl.appendChild(clipTimeActionsEl);
+      if (clipControlsEl && clipTimeActionsEl && clipTimeLabelsEl) {
+        if (isVideo) {
+          clipControlsEl.appendChild(clipTimeActionsEl);
+        } else if (clipRemaining && clipTimeActionsEl.parentElement !== clipTimeLabelsEl) {
+          clipTimeLabelsEl.insertBefore(clipTimeActionsEl, clipRemaining);
+        }
       }
       resetTranscriptUI();
       clipTag.textContent = item.programa || info.name;
@@ -17981,24 +17982,28 @@
       clipTitle.classList.remove("is-marquee");
       clipTitle.style.removeProperty("--marquee-shift");
       clipTitle.style.removeProperty("--marquee-dur");
-      clipTitle.innerHTML = `<span class="clip-title-marquee-span">${escapeHtml(item.titol)}</span>`;
-      requestAnimationFrame(() => {
-        if (!clipMode) return;
-        const span = clipTitle.querySelector(".clip-title-marquee-span");
-        if (span && span.scrollWidth > clipTitle.clientWidth + 2) {
-          const dist = span.scrollWidth - clipTitle.clientWidth;
-          const shift = -dist;
-          // Velocitat constant (~24 px/s) tant d'anada (40%) com de tornada (40%), sense límit màxim
-          const dur = Math.max(6, dist / (0.4 * 24));
-          clipTitle.style.setProperty("--marquee-shift", `${shift.toFixed(1)}px`);
-          clipTitle.style.setProperty("--marquee-dur", `${dur.toFixed(1)}s`);
-          clipTitle.classList.add("is-marquee");
-        }
-      });
+      if (isVideo) {
+        clipTitle.innerHTML = `<span class="clip-title-marquee-span">${escapeHtml(item.titol)}</span>`;
+        requestAnimationFrame(() => {
+          if (!clipMode || !clipIsVideo) return;
+          const span = clipTitle.querySelector(".clip-title-marquee-span");
+          if (span && span.scrollWidth > clipTitle.clientWidth + 2) {
+            const dist = span.scrollWidth - clipTitle.clientWidth;
+            const shift = -dist;
+            // Velocitat constant (~24 px/s) tant d'anada (40%) com de tornada (40%), sense límit màxim
+            const dur = Math.max(6, dist / (0.4 * 24));
+            clipTitle.style.setProperty("--marquee-shift", `${shift.toFixed(1)}px`);
+            clipTitle.style.setProperty("--marquee-dur", `${dur.toFixed(1)}s`);
+            clipTitle.classList.add("is-marquee");
+          }
+        });
+      } else {
+        clipTitle.textContent = item.titol;
+      }
       clipProgram.textContent = formatClipFullDate(item.data);
       const cleanDesc = String(item.entradeta || "").trim();
       if (clipVideoSubDate) {
-        clipVideoSubDate.textContent = formatClipShortDate(item.data);
+        clipVideoSubDate.textContent = isVideo ? formatClipShortDate(item.data) : "";
       }
       if (cleanDesc && clipDescPanel && clipDescBtn) {
         clipDescPanel.innerHTML =
