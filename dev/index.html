@@ -6274,6 +6274,61 @@
       z-index: 3;
     }
 
+    .clip-video-prog-thumb {
+      display: none;
+    }
+
+    .clip-meta-text {
+      display: contents;
+    }
+
+    body.clip-video-mode .clip-stage .program-meta-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 100%;
+      text-align: left;
+    }
+
+    body.clip-video-mode .clip-stage .clip-video-prog-thumb {
+      display: block;
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #141414;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+    }
+
+    body.clip-video-mode .clip-stage .clip-meta-text {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      text-align: left;
+      min-width: 0;
+      flex: 1;
+      gap: 3px;
+    }
+
+    body.clip-video-mode .clip-stage #clipTitle {
+      order: 1;
+      text-align: left;
+      margin-bottom: 0;
+    }
+
+    body.clip-video-mode .clip-stage #clipTag {
+      order: 2;
+      text-align: left;
+      margin: 0;
+    }
+
+    body.clip-video-mode .clip-stage #clipProgram {
+      display: none;
+    }
+
     body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
       padding-top: 0 !important;
       padding-bottom: 0 !important;
@@ -7727,9 +7782,12 @@
         </div>
       </div>
       <div class="program-meta-box">
-        <p class="clip-tag" id="clipTag">A LA CARTA</p>
-        <h1 class="program-title" id="clipTitle"></h1>
-        <p class="program-host" id="clipProgram"></p>
+        <img class="clip-video-prog-thumb" id="clipVideoProgThumb" alt="" />
+        <div class="clip-meta-text">
+          <p class="clip-tag" id="clipTag">A LA CARTA</p>
+          <h1 class="program-title" id="clipTitle"></h1>
+          <p class="program-host" id="clipProgram"></p>
+        </div>
       </div>
       <div class="clip-panel-brand" id="clipPanelBrand" role="button" tabindex="0" aria-label="Obrir pàgina del programa">
         <img class="clip-panel-logo" id="clipPanelLogo" alt="" style="display:none;" />
@@ -11115,6 +11173,7 @@
     const clipArtwork = document.getElementById("clipArtwork");
     const clipTag = document.getElementById("clipTag");
     const clipTitle = document.getElementById("clipTitle");
+    const clipVideoProgThumb = document.getElementById("clipVideoProgThumb");
     const clipProgram = document.getElementById("clipProgram");
     const clipDescBtn = document.getElementById("clipDescBtn");
     const clipDescPanel = document.getElementById("clipDescPanel");
@@ -17812,6 +17871,12 @@
       loadProgramClips(prog, true);
     }
 
+    if (clipVideoProgThumb) {
+      clipVideoProgThumb.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (clipTag) clipTag.click();
+      });
+    }
     if (clipTag) {
       clipTag.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -17920,6 +17985,11 @@
         ? (getClipProgramArtwork(item) || item.quadrada || item.imatge || item.miniatura || STREAMS[info.station].logo)
         : (item.imatge || item.quadrada || item.miniatura || STREAMS[info.station].logo);
       clipArtwork.src = artSrc;
+      if (clipVideoProgThumb) {
+        clipVideoProgThumb.src = isVideo
+          ? (getClipProgramArtwork(item) || item.quadrada || item.imatge || item.miniatura || STREAMS[info.station].logo)
+          : "";
+      }
       if (clipVideo) clipVideo.poster = isVideo ? artSrc : "";
       if (clipFsPlayBtn) clipFsPlayBtn.classList.toggle("light-icon", LIGHT_ICON_STATIONS.includes(info.station));
       clipPlayBtn.classList.toggle("light-icon", LIGHT_ICON_STATIONS.includes(info.station));
