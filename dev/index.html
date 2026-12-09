@@ -6389,11 +6389,11 @@
 
     body.clip-mode:not(.clip-video-mode):not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
       justify-content: center !important;
-      padding-bottom: 24px !important;
+      padding-bottom: 12px !important;
     }
 
     body.clip-mode:not(.clip-video-mode):not(.desc-open):not(.transcript-open):not(.summary-open) .clip-controls {
-      transform: translateY(-12px);
+      transform: translateY(-14px);
     }
 
     body.clip-mode:not(.clip-video-mode) .clip-controls > .time-actions {
@@ -6471,7 +6471,7 @@
         padding-right: max(env(safe-area-inset-right, 0px), 27.5px) !important;
       }
       body.clip-mode:not(.clip-video-mode) .clip-stage .artwork-wrapper {
-        width: min(100%, calc((100cqh - 134px) * 16 / 9)) !important;
+        width: min(100%, calc((100cqh - 76px) * 16 / 9)) !important;
         max-width: 100% !important;
         height: auto !important;
         aspect-ratio: 16 / 9 !important;
@@ -6479,7 +6479,7 @@
         margin-right: 0 !important;
       }
       body.clip-mode:not(.clip-video-mode).clip-square-art .clip-stage .artwork-wrapper {
-        width: min(100%, calc(100cqh - 134px)) !important;
+        width: min(100%, calc(100cqh - 76px)) !important;
         max-width: 100% !important;
         height: auto !important;
         aspect-ratio: 1 / 1 !important;
