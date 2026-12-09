@@ -2055,8 +2055,8 @@
       min-height: 46px;
     }
 
-    /* A iPadOS en mode webapp (standalone), baixem la capçalera per sota del desenfocament superior del sistema */
-    @media (min-width: 600px) {
+    /* A iPadOS en mode webapp (standalone), baixem la capçalera per sota del desenfocament superior del sistema (mai en iPhone horitzontal) */
+    @media (min-width: 600px) and (min-height: 600px) {
       body.is-ios-webapp .talls-header-inner {
         padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px);
       }
@@ -2067,7 +2067,7 @@
         padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px) !important;
       }
     }
-    @media (display-mode: standalone) and (pointer: coarse) and (min-width: 600px) {
+    @media (display-mode: standalone) and (pointer: coarse) and (min-width: 600px) and (min-height: 600px) {
       .talls-header-inner {
         padding-top: max(calc(env(safe-area-inset-top, 0px) + 34px), 54px);
       }
@@ -6421,6 +6421,21 @@
       gap: 12px;
     }
 
+    .clip-fs-speed-btn {
+      width: auto !important;
+      min-width: 34px;
+      padding: 0 7px;
+      font-family: var(--font-bold);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .clip-fs-speed-btn.is-active {
+      color: var(--clip-accent, #ffd100);
+    }
+
     .clip-fs-mini-btn {
       width: 30px;
       height: 30px;
@@ -7460,6 +7475,7 @@
                 <span class="clip-fs-time" id="clipFsTime">0:00 / 0:00</span>
               </div>
               <div class="clip-fs-right-controls">
+                <button type="button" class="clip-fs-mini-btn clip-fs-speed-btn" id="clipFsSpeedBtn" aria-label="Velocitat de reproducció" title="Velocitat de reproducció">1×</button>
                 <button type="button" class="clip-fs-mini-btn" id="clipFsFillBtn" aria-label="Omple tota la pantalla" title="Omple la pantalla">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="2" y="5" width="20" height="14" rx="2"></rect>
@@ -10710,6 +10726,7 @@
     const clipFsTime = document.getElementById("clipFsTime");
     const clipFsExitBtn = document.getElementById("clipFsExitBtn");
     const clipFsFillBtn = document.getElementById("clipFsFillBtn");
+    const clipFsSpeedBtn = document.getElementById("clipFsSpeedBtn");
     let clipFsHudTimer = null;
     let clipFsManualExit = false;
     let clipFsForced = false;
@@ -13163,6 +13180,7 @@
       searchState.programs = [];
       searchState.items = [];
       searchState.loading = false;
+      if (!skipAnim && tallsPage) tallsPage.scrollTop = 0;
       updateSearchChrome();
       if (tallsState.items.length) {
         if (skipAnim && savedHomeTallsListHtml) {
@@ -13178,7 +13196,7 @@
         loadTalls(tallsState.emissora || STATION_TO_EMISSORA[currentStation] || "PUC_CR", true);
       }
       if (!skipAnim) {
-        animateViewEnter(sonsSection, homeProgramsSection, tallsListHeading, tallsChips, tallsList);
+        animateViewEnter(sonsSection, homeProgramsSection, topAudiosSection, tallsListHeading, tallsChips, tallsList);
       }
     }
 
@@ -13411,18 +13429,15 @@
       if (dayOffset === 0 && scrollToLive && tallsPage) {
         const liveSlot = graellaList.querySelector(".graella-slot.is-live");
         if (liveSlot) {
-          setTimeout(() => {
-            if (searchState.browseMode !== "graella" || graellaState.dayOffset !== 0) return;
-            syncGraellaStickyTop();
-            const headerH = tallsHeader ? tallsHeader.offsetHeight : 60;
-            const stickyH = graellaStickyBar ? graellaStickyBar.offsetHeight : 0;
-            const pageRect = tallsPage.getBoundingClientRect();
-            const slotRect = liveSlot.getBoundingClientRect();
-            const targetTop = tallsPage.scrollTop + (slotRect.top - pageRect.top) - headerH - stickyH - 14;
-            graellaNeedsUserScroll = true;
-            graellaAutoScrollGuardUntil = Date.now() + 900;
-            tallsPage.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
-          }, 90);
+          syncGraellaStickyTop();
+          const headerH = tallsHeader ? tallsHeader.offsetHeight : 60;
+          const stickyH = graellaStickyBar ? graellaStickyBar.offsetHeight : 0;
+          const pageRect = tallsPage.getBoundingClientRect();
+          const slotRect = liveSlot.getBoundingClientRect();
+          const targetTop = tallsPage.scrollTop + (slotRect.top - pageRect.top) - headerH - stickyH - 14;
+          graellaNeedsUserScroll = true;
+          graellaAutoScrollGuardUntil = Date.now() + 900;
+          tallsPage.scrollTop = Math.max(0, targetTop);
         }
       }
     }
@@ -13439,7 +13454,6 @@
       graellaNeedsUserScroll = true;
       graellaAutoScrollGuardUntil = Date.now() + 900;
       document.body.classList.remove("nav-collapsed");
-      if (!skipAnim) tallsPage.scrollTop = 0;
       updateSearchChrome();
       syncGraellaStickyTop();
       requestAnimationFrame(syncGraellaStickyTop);
@@ -18165,6 +18179,10 @@
         clipSpeedBtn.textContent = `${clipPlaybackRate}×`;
         clipSpeedBtn.classList.toggle("is-active", clipPlaybackRate !== 1);
       }
+      if (clipFsSpeedBtn) {
+        clipFsSpeedBtn.textContent = `${clipPlaybackRate}×`;
+        clipFsSpeedBtn.classList.toggle("is-active", clipPlaybackRate !== 1);
+      }
     }
 
     if (clipSpeedBtn) {
@@ -18173,6 +18191,15 @@
         const curIdx = CLIP_SPEEDS.indexOf(clipPlaybackRate);
         clipPlaybackRate = CLIP_SPEEDS[(curIdx + 1) % CLIP_SPEEDS.length];
         applyClipPlaybackRate();
+      });
+    }
+    if (clipFsSpeedBtn) {
+      clipFsSpeedBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const curIdx = CLIP_SPEEDS.indexOf(clipPlaybackRate);
+        clipPlaybackRate = CLIP_SPEEDS[(curIdx + 1) % CLIP_SPEEDS.length];
+        applyClipPlaybackRate();
+        scheduleClipFsHudAutoHide();
       });
     }
 
