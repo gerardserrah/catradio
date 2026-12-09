@@ -6249,7 +6249,8 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      justify-content: space-between;
+      justify-content: center;
+      gap: 3px;
       text-align: left;
       min-width: 0;
       flex: 1;
@@ -6315,7 +6316,7 @@
       text-align: left;
       margin: 0 !important;
       padding: 0 !important;
-      font-size: 14px !important;
+      font-size: 16px !important;
       line-height: 1.2 !important;
       white-space: nowrap;
       overflow: hidden;
@@ -6350,6 +6351,16 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      margin-bottom: 2px !important;
+    }
+
+    body.clip-video-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
+      justify-content: flex-end !important;
+      padding-bottom: 14px !important;
+    }
+
+    body.clip-video-mode .clip-controls {
+      padding-bottom: clamp(8px, 2.2vh, 22px);
     }
 
     body.clip-video-mode .clip-controls > .time-actions {
@@ -6392,7 +6403,7 @@
         align-self: center !important;
         margin-left: 0 !important;
         margin-right: 0 !important;
-        margin-bottom: 12px !important;
+        margin-bottom: 10px !important;
         border-radius: 16px !important;
         transform: none !important;
       }
