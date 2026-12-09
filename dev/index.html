@@ -15565,7 +15565,7 @@
         const parsed = JSON.parse(rawProgCache);
         if (parsed && typeof parsed === "object") {
           for (const [k, v] of Object.entries(parsed)) {
-            if (v?.data) {
+            if (v?.data && !((v.data.totalPagines || 1) > 1 && Array.isArray(v.data.items) && v.data.items.length < 25)) {
               programDataCache.set(k, v);
               if (v.data.hero && v.data.id) programHeroCache.set(String(v.data.id), v.data.hero);
             }
@@ -15594,7 +15594,7 @@
               videoFirst: data.videoFirst,
               videoBeforeMoments: data.videoBeforeMoments,
               hero: data.hero || null,
-              items: Array.isArray(data.items) ? data.items.slice(0, 12) : []
+              items: Array.isArray(data.items) ? data.items.slice(0, 25) : []
             }
           };
           obj[`${progId}:auto`] = compact;
