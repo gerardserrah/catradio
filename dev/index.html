@@ -6387,9 +6387,22 @@
       margin-bottom: 2px !important;
     }
 
+    body.clip-mode:not(.clip-video-mode):not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
+      justify-content: center !important;
+      padding-bottom: 24px !important;
+    }
+
+    body.clip-mode:not(.clip-video-mode):not(.desc-open):not(.transcript-open):not(.summary-open) .clip-controls {
+      transform: translateY(-25px);
+    }
+
     body.clip-video-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
       justify-content: center !important;
-      padding-bottom: 25px !important;
+      padding-bottom: 58px !important;
+    }
+
+    body.clip-video-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-controls {
+      transform: translateY(-50px);
     }
 
     body.clip-mode .clip-controls > .time-actions {
