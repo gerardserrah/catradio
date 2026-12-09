@@ -6465,6 +6465,27 @@
     }
 
     @media (orientation: portrait) and (max-width: 959px) {
+      body.clip-mode:not(.clip-video-mode) .app-shell {
+        max-width: 425px !important;
+        padding-left: max(env(safe-area-inset-left, 0px), 27.5px) !important;
+        padding-right: max(env(safe-area-inset-right, 0px), 27.5px) !important;
+      }
+      body.clip-mode:not(.clip-video-mode) .clip-stage .artwork-wrapper {
+        width: min(100%, calc((100cqh - 134px) * 16 / 9)) !important;
+        max-width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 16 / 9 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+      }
+      body.clip-mode:not(.clip-video-mode).clip-square-art .clip-stage .artwork-wrapper {
+        width: min(100%, calc(100cqh - 134px)) !important;
+        max-width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 1 / 1 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+      }
       body.clip-video-mode .app-shell {
         overflow-x: visible;
       }
