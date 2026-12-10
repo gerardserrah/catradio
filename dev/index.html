@@ -8605,19 +8605,22 @@
   <div class="clip-more-menu" id="clipMoreMenu" role="menu" aria-hidden="true">
     <button type="button" class="clip-more-item" data-more-action="next" role="menuitem">
       <span>Reprodueix a continuació</span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polygon points="5 4 15 12 5 20 5 4"></polygon>
-        <line x1="19" y1="5" x2="19" y2="19"></line>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <polygon points="3.5,4.2 8,6.8 3.5,9.4"></polygon>
+        <rect x="9.5" y="5.1" width="11.5" height="3.4" rx="1.6"></rect>
+        <rect x="9.5" y="10.8" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect>
+        <rect x="9.5" y="14.4" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect>
+        <rect x="9.5" y="18" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect>
       </svg>
     </button>
     <button type="button" class="clip-more-item" data-more-action="queue" role="menuitem">
       <span>Afegeix a la cua</span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="8" y1="6" x2="21" y2="6"></line>
-        <line x1="8" y1="12" x2="21" y2="12"></line>
-        <line x1="8" y1="18" x2="15" y2="18"></line>
-        <line x1="19" y1="15" x2="19" y2="21"></line>
-        <line x1="16" y1="18" x2="22" y2="18"></line>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="9.5" y="4.3" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect>
+        <rect x="9.5" y="7.9" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect>
+        <rect x="9.5" y="11.5" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect>
+        <polygon points="3.5,14.6 8,17.2 3.5,19.8"></polygon>
+        <rect x="9.5" y="15.5" width="11.5" height="3.4" rx="1.6"></rect>
       </svg>
     </button>
     <div class="clip-more-sep" role="separator"></div>
@@ -12696,10 +12699,10 @@
           return `<div class="tall-queue-swipe-row${lightCls}" data-q-idx="${idx}" data-q-id="${escapeHtml(it.id)}" data-open="0" style="--item-accent:${accent};--stagger-i:${i}">
             <div class="tall-queue-actions" aria-hidden="true">
               <button type="button" class="tall-q-btn tall-q-next" data-q-action="next" data-q-idx="${idx}" title="A continuació" aria-label="Reprodueix a continuació">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="3.5,4.2 8,6.8 3.5,9.4"></polygon><rect x="9.5" y="5.1" width="11.5" height="3.4" rx="1.6"></rect><rect x="9.5" y="10.8" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect><rect x="9.5" y="14.4" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect><rect x="9.5" y="18" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect></svg>
               </button>
               <button type="button" class="tall-q-btn tall-q-add" data-q-action="add" data-q-idx="${idx}" title="A la cua" aria-label="Afegeix a la cua">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="15" y2="18"></line><line x1="19" y1="15" x2="19" y2="21"></line><line x1="16" y1="18" x2="22" y2="18"></line></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="9.5" y="4.3" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect><rect x="9.5" y="7.9" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect><rect x="9.5" y="11.5" width="11.5" height="1.7" rx="0.85" opacity="0.82"></rect><polygon points="3.5,14.6 8,17.2 3.5,19.8"></polygon><rect x="9.5" y="15.5" width="11.5" height="3.4" rx="1.6"></rect></svg>
               </button>
             </div>
             <div class="tall-queue-fg">${innerHtml}</div>
