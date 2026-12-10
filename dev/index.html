@@ -5566,8 +5566,8 @@
       bottom: 0;
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 0 6px;
+      gap: 10px;
+      padding: 0 8px;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.16s ease;
@@ -17645,7 +17645,7 @@
           if (f) f.style.transform = "";
         });
       };
-      const getQueueOpenWidth = () => (playbackQueue.length === 0 ? 58 : 112);
+      const getQueueOpenWidth = () => (playbackQueue.length === 0 ? 68 : 126);
 
       tallsList.addEventListener("touchstart", (e) => {
         if (!searchState.selectedProgram || downloadsEditMode || e.touches.length !== 1) return;
