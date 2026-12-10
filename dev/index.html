@@ -6589,8 +6589,8 @@
     body.clip-mode .clip-stage .clip-video-prog-row {
       order: 2;
       display: flex;
-      align-items: baseline;
-      gap: 7px;
+      align-items: center;
+      gap: 8px;
       width: 100%;
       min-width: 0;
     }
@@ -6615,15 +6615,7 @@
     }
 
     body.clip-mode .clip-stage .clip-video-subdate {
-      display: inline-block;
-      flex-shrink: 0;
-      font-family: var(--font-main);
-      font-size: 11.5px;
-      font-weight: 400;
-      line-height: 1.2;
-      color: rgba(255, 255, 255, 0.5);
-      white-space: nowrap;
-      letter-spacing: 0.01em;
+      display: none !important;
     }
 
     body.clip-mode .clip-stage #clipProgram {
@@ -6711,19 +6703,29 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 0;
+      height: 24px;
+      padding: 0 9px;
       margin: 0;
-      border: none;
-      background: none;
+      gap: 5px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.09);
       color: var(--clip-accent, var(--accent-color));
+      font-family: var(--font-bold);
+      font-size: 11.5px;
+      line-height: 1;
       flex-shrink: 0;
       cursor: pointer;
-      transition: transform 0.14s ease, opacity 0.14s ease;
+      transition: transform 0.14s ease, background 0.16s ease, opacity 0.14s ease;
+    }
+
+    body.clip-mode .clip-stage .clip-switch-media-btn svg {
+      color: var(--clip-accent, var(--accent-color));
     }
 
     body.clip-mode .clip-stage .clip-switch-media-btn:active {
-      transform: scale(0.88);
-      opacity: 0.72;
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.18);
     }
 
     @keyframes clipMediaSwitchIn {
@@ -8560,10 +8562,11 @@
         <img class="clip-video-prog-thumb" id="clipVideoProgThumb" alt="" />
         <div class="clip-meta-text">
           <div class="clip-video-prog-row">
+            <p class="clip-tag" id="clipTag">A LA CARTA</p>
             <button type="button" class="clip-switch-media-btn" id="clipSwitchMediaBtn" style="display:none;" aria-label="Canvia entre àudio i vídeo">
               <span id="clipSwitchMediaIcon" style="display:inline-flex;align-items:center;"></span>
+              <span id="clipSwitchMediaLabel">Vídeo</span>
             </button>
-            <p class="clip-tag" id="clipTag">A LA CARTA</p>
             <span class="clip-video-subdate" id="clipVideoSubDate"></span>
           </div>
           <h1 class="program-title" id="clipTitle"></h1>
@@ -19135,8 +19138,8 @@
       if (clipSwitchMediaLabel) clipSwitchMediaLabel.textContent = item.isVideo ? "Àudio" : "Vídeo";
       if (clipSwitchMediaIcon) {
         clipSwitchMediaIcon.innerHTML = item.isVideo
-          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`
-          : `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+          ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`
+          : `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
       }
       clipSwitchMediaBtn.title = item.isVideo ? "Canvia a àudio" : "Canvia a vídeo";
       clipSwitchMediaBtn.style.display = "inline-flex";
