@@ -591,14 +591,20 @@ async function handleProgramAudios(req, res) {
     const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=1`;
 
     [sencersData, momentsData, videosData] = await Promise.all([
-      probe(sencersUrl, 3800),
-      probe(momentsProbeUrl, 2600),
-      probe(videosUrl, 2600)
+      probe(sencersUrl, 4500),
+      probe(momentsProbeUrl, 3000),
+      probe(videosUrl, 3000)
     ]);
+    if (!sencersData) {
+      sencersData = await probe(sencersUrl, 4500);
+    }
 
-    const hasSencers = (sencersData?.resposta?.paginacio?.total_items || 0) > 0;
-    const hasMoments = (momentsData?.resposta?.paginacio?.total_items || 0) > 0;
-    const hasVideos = (videosData?.resposta?.paginacio?.total_items || 0) > 0;
+    const hasSencers = ((sencersData?.resposta?.paginacio?.total_items || 0) > 0)
+      || (Array.isArray(sencersData?.resposta?.items?.item) && sencersData.resposta.items.item.length > 0);
+    const hasMoments = ((momentsData?.resposta?.paginacio?.total_items || 0) > 0)
+      || (Array.isArray(momentsData?.resposta?.items?.item) && momentsData.resposta.items.item.length > 0);
+    const hasVideos = ((videosData?.resposta?.paginacio?.total_items || 0) > 0)
+      || (Array.isArray(videosData?.resposta?.items?.item) && videosData.resposta.items.item.length > 0);
 
     const latestSencerTs = toTs(sencersData?.resposta?.items?.item?.[0]);
     const latestMomentTs = toTs(momentsData?.resposta?.items?.item?.[0]);
@@ -673,16 +679,20 @@ async function handleProgramAudios(req, res) {
 
   const mainTotal = mainData?.resposta?.paginacio?.total_items || items.length;
   let categories = null;
+  let incompleteCategories = false;
   let videoFirst = null;
   let videoBeforeMoments = null;
   if (pagina === 1 && !skipMeta) {
     const sData = filter === "sencers" ? mainData : sencersData;
     const mData = filter === "moments" ? mainData : momentsData;
     const vData = filter === "videos" ? mainData : videosData;
+    incompleteCategories = !sData || !mData || !vData;
+    const hasList = (d) => ((d?.resposta?.paginacio?.total_items || 0) > 0)
+      || (Array.isArray(d?.resposta?.items?.item) && d.resposta.items.item.length > 0);
     categories = {
-      sencers: filter === "sencers" ? mainTotal > 0 : (sData?.resposta?.paginacio?.total_items || 0) > 0,
-      moments: filter === "moments" ? mainTotal > 0 : (mData?.resposta?.paginacio?.total_items || 0) > 0,
-      videos: filter === "videos" ? mainTotal > 0 : (vData?.resposta?.paginacio?.total_items || 0) > 0
+      sencers: filter === "sencers" ? mainTotal > 0 : hasList(sData),
+      moments: filter === "moments" ? mainTotal > 0 : hasList(mData),
+      videos: filter === "videos" ? mainTotal > 0 : hasList(vData)
     };
     const latestSencerTs = toTs(sData?.resposta?.items?.item?.[0]);
     const latestMomentTs = toTs(mData?.resposta?.items?.item?.[0]);
@@ -698,13 +708,14 @@ async function handleProgramAudios(req, res) {
     pagina,
     totalPagines: mainData?.resposta?.paginacio?.total_pagines || 1,
     categories,
+    ...(incompleteCategories ? { incompleteCategories: true } : {}),
     videoFirst,
     videoBeforeMoments,
     hero: cachedHero,
     items
   };
 
-  if (memKey && items.length > 0) {
+  if (memKey && items.length > 0 && !incompleteCategories) {
     if (PROGRAM_AUDIOS_CACHE.size > 60) {
       const oldest = PROGRAM_AUDIOS_CACHE.keys().next().value;
       if (oldest) PROGRAM_AUDIOS_CACHE.delete(oldest);
@@ -713,7 +724,7 @@ async function handleProgramAudios(req, res) {
   }
 
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Cache-Control", items.length > 0 ? "s-maxage=600, stale-while-revalidate=86400" : "no-store");
+  res.setHeader("Cache-Control", (items.length > 0 && !incompleteCategories) ? "s-maxage=600, stale-while-revalidate=86400" : "no-store");
   return res.status(200).json(payload);
 }
 
