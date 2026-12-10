@@ -6640,17 +6640,17 @@
         margin-bottom: clamp(22px, 3.4vh, 32px) !important;
       }
 
-      body.clip-mode:not(.clip-video-mode):not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
+      body.clip-mode:not(.clip-video-mode):not(.transcript-open):not(.summary-open) .clip-stage {
         justify-content: center !important;
         padding-bottom: 24px !important;
       }
 
-      body.clip-mode:not(.clip-video-mode):not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage .artwork-wrapper {
+      body.clip-mode:not(.clip-video-mode):not(.transcript-open):not(.summary-open) .clip-stage .artwork-wrapper {
         margin-top: clamp(8px, 1.4vh, 14px) !important;
         margin-bottom: clamp(22px, 3.4vh, 32px) !important;
       }
 
-      body.clip-mode:not(.clip-video-mode):not(.desc-open):not(.transcript-open):not(.summary-open) .clip-controls {
+      body.clip-mode:not(.clip-video-mode):not(.transcript-open):not(.summary-open) .clip-controls {
         transform: translateY(-4px);
       }
 
@@ -6658,12 +6658,12 @@
         margin-top: 34px;
       }
 
-      body.clip-video-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
+      body.clip-video-mode:not(.transcript-open):not(.summary-open) .clip-stage {
         justify-content: center !important;
         padding-bottom: 82px !important;
       }
 
-      body.clip-video-mode:not(.desc-open):not(.transcript-open):not(.summary-open) .clip-controls {
+      body.clip-video-mode:not(.transcript-open):not(.summary-open) .clip-controls {
         transform: translateY(-75px);
       }
 
@@ -6706,13 +6706,13 @@
       animation: clipMediaSwitchIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open):not(.queue-open) .clip-stage {
+    body.clip-mode:not(.transcript-open):not(.summary-open):not(.queue-open) .clip-stage {
       padding-top: 0 !important;
       padding-bottom: 0 !important;
       justify-content: center;
     }
 
-    body.clip-mode:not(.desc-open):not(.transcript-open):not(.summary-open):not(.queue-open) .clip-stage .program-meta-box {
+    body.clip-mode:not(.transcript-open):not(.summary-open):not(.queue-open) .clip-stage .program-meta-box {
       margin-bottom: 0 !important;
     }
 
@@ -7220,7 +7220,6 @@
       color: var(--clip-accent, var(--accent-color));
     }
 
-    body.desc-open .clip-stage .clip-panel-brand,
     body.transcript-open .clip-stage .clip-panel-brand,
     body.summary-open .clip-stage .clip-panel-brand {
       display: flex;
@@ -7230,16 +7229,17 @@
     .clip-desc-panel {
       display: none;
       width: 100%;
-      flex: 1 1 auto;
+      flex: 0 0 auto;
       min-height: 0;
-      max-height: 44dvh;
+      box-sizing: border-box;
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
       touch-action: pan-y;
       overscroll-behavior: contain;
       text-align: left;
-      padding: 8px 12px 24px;
+      padding: 4px 2px;
+      order: 0;
       scrollbar-width: none;
     }
 
@@ -7276,10 +7276,13 @@
     }
 
     body.desc-open .clip-stage .artwork-wrapper,
-    body.desc-open .clip-stage .program-meta-box,
     body.queue-open .clip-stage .artwork-wrapper,
     body.queue-open .clip-stage .program-meta-box {
       display: none !important;
+    }
+
+    body.desc-open .clip-stage .program-meta-box {
+      order: 1;
     }
 
     body.desc-open .clip-stage .clip-desc-panel {
@@ -18416,7 +18419,18 @@
 
     function setDescOpen(open) {
       const hasDesc = !!(clipDescBtn && clipDescBtn.classList.contains("is-available"));
-      transcriptState.descOpen = !!open && hasDesc;
+      const nextOpen = !!open && hasDesc;
+      if (nextOpen && clipDescPanel && clipArtworkWrapper && !transcriptState.descOpen) {
+        const rect = clipArtworkWrapper.getBoundingClientRect();
+        const cs = getComputedStyle(clipArtworkWrapper);
+        if (rect.height > 0) {
+          clipDescPanel.style.height = `${rect.height.toFixed(1)}px`;
+          clipDescPanel.style.maxHeight = `${rect.height.toFixed(1)}px`;
+        }
+        clipDescPanel.style.marginTop = cs.marginTop;
+        clipDescPanel.style.marginBottom = cs.marginBottom;
+      }
+      transcriptState.descOpen = nextOpen;
       if (transcriptState.descOpen) {
         if (transcriptState.open) setTranscriptOpen(false);
         if (transcriptState.summaryOpen) setSummaryOpen(false);
