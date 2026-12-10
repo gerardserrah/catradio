@@ -6878,9 +6878,12 @@
     }
 
     body.clip-video-mode.video-landscape-fs.is-video-fill .clip-video {
-      padding-left: 0;
-      padding-right: 0;
-      transform: scale(var(--video-fill-scale, 1.24));
+      object-fit: cover !important;
+      width: 100% !important;
+      height: 100% !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      transform: none !important;
     }
 
     body.clip-video-mode.video-landscape-fs .clip-fs-btn,
