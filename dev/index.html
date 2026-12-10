@@ -7220,6 +7220,7 @@
       color: var(--clip-accent, var(--accent-color));
     }
 
+    body.desc-open .clip-stage .clip-panel-brand,
     body.transcript-open .clip-stage .clip-panel-brand,
     body.summary-open .clip-stage .clip-panel-brand {
       display: flex;
@@ -7238,8 +7239,7 @@
       touch-action: pan-y;
       overscroll-behavior: contain;
       text-align: left;
-      padding: 4px 2px;
-      order: 0;
+      padding: 8px 12px 16px;
       scrollbar-width: none;
     }
 
@@ -7276,13 +7276,10 @@
     }
 
     body.desc-open .clip-stage .artwork-wrapper,
+    body.desc-open .clip-stage .program-meta-box,
     body.queue-open .clip-stage .artwork-wrapper,
     body.queue-open .clip-stage .program-meta-box {
       display: none !important;
-    }
-
-    body.desc-open .clip-stage .program-meta-box {
-      order: 1;
     }
 
     body.desc-open .clip-stage .clip-desc-panel {
@@ -18421,11 +18418,11 @@
       const hasDesc = !!(clipDescBtn && clipDescBtn.classList.contains("is-available"));
       const nextOpen = !!open && hasDesc;
       if (nextOpen && clipDescPanel && clipArtworkWrapper && !transcriptState.descOpen) {
-        const rect = clipArtworkWrapper.getBoundingClientRect();
+        const artH = clipArtworkWrapper.offsetHeight || clipArtworkWrapper.getBoundingClientRect().height;
         const cs = getComputedStyle(clipArtworkWrapper);
-        if (rect.height > 0) {
-          clipDescPanel.style.height = `${rect.height.toFixed(1)}px`;
-          clipDescPanel.style.maxHeight = `${rect.height.toFixed(1)}px`;
+        if (artH > 0) {
+          clipDescPanel.style.height = `${artH}px`;
+          clipDescPanel.style.maxHeight = `${artH}px`;
         }
         clipDescPanel.style.marginTop = cs.marginTop;
         clipDescPanel.style.marginBottom = cs.marginBottom;
