@@ -3533,6 +3533,7 @@
     }
 
     .continue-page-dismiss {
+      position: relative;
       width: 30px;
       height: 30px;
       border-radius: 50%;
@@ -3546,6 +3547,13 @@
       justify-content: center;
       flex-shrink: 0;
       cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .continue-page-dismiss::after {
+      content: "";
+      position: absolute;
+      inset: -8px;
     }
 
     .continue-page-dismiss:active {
@@ -3655,11 +3663,11 @@
 
     .continue-card-dismiss {
       position: absolute;
-      top: 5px;
-      right: 5px;
+      top: 6px;
+      right: 6px;
       z-index: 2;
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       border: none;
       background: rgba(10, 10, 10, 0.9);
@@ -3670,8 +3678,15 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      touch-action: manipulation;
       -webkit-backdrop-filter: blur(8px);
       backdrop-filter: blur(8px);
+    }
+
+    .continue-card-dismiss::after {
+      content: "";
+      position: absolute;
+      inset: -10px;
     }
 
     .continue-card-prog {
