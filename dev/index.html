@@ -19069,6 +19069,9 @@
       if (!clip || !shareClipModal) return;
       stopSharePreview();
       const media = getActiveClipMedia();
+      if (media && !media.paused) {
+        try { media.pause(); } catch {}
+      }
       const isVideo = !!clip.isVideo;
       const rawDur = (Number.isFinite(media?.duration) && media.duration > 0) ? media.duration : Number(clip.durada || 60);
       const duration = Math.max(MIN_SHARE_CLIP_SEC + 1, Math.floor(rawDur));
@@ -19117,6 +19120,20 @@
           shareClipVideoPreview.removeAttribute("src");
         }
         if (shareClipCanvas) shareClipCanvas.style.display = "block";
+        if (clip.mp3) {
+          if (!shareClipState.previewAudio) {
+            shareClipState.previewAudio = new Audio();
+            shareClipState.previewAudio.playsInline = true;
+          }
+          const pa = shareClipState.previewAudio;
+          const mp3Proxy = toMediaProxyUrl(clip.mp3);
+          const absMp3 = new URL(mp3Proxy, location.href).href;
+          if (pa.src !== absMp3) {
+            pa.preload = "auto";
+            pa.src = mp3Proxy;
+            pa.load();
+          }
+        }
         const artSrc = clip.quadrada || clip.imatge || clip.miniatura || "";
         if (artSrc) {
           const img = new Image();
@@ -19454,8 +19471,18 @@
           }
           const pa = shareClipState.previewAudio;
           const src = toMediaProxyUrl(clip.mp3);
-          if (pa.src !== new URL(src, location.href).href) pa.src = src;
-          pa.currentTime = inSec;
+          const absSrc = new URL(src, location.href).href;
+          if (pa.src !== absSrc) {
+            pa.src = src;
+          }
+          const startAtIn = () => {
+            try { pa.currentTime = inSec; } catch {}
+          };
+          if (pa.readyState >= 1) {
+            startAtIn();
+          } else {
+            pa.addEventListener("loadedmetadata", startAtIn, { once: true });
+          }
           pa.play().catch(() => {});
           const onTick = () => {
             if (!shareClipState.previewPlaying) return;

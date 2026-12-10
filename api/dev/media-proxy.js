@@ -1,6 +1,13 @@
 import { Readable } from "node:stream";
 
-const ALLOWED_HOST_SUFFIXES = [".ccma.cat", ".3cat.cat", ".catradio.cat"];
+const ALLOWED_HOST_SUFFIXES = [
+  ".ccma.cat",
+  ".3cat.cat",
+  ".3catvideos.cat",
+  ".catradio.cat",
+  ".akamaized.net",
+  ".edgesuite.net"
+];
 
 function isAllowedUrl(rawUrl) {
   try {
