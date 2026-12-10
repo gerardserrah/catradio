@@ -7178,32 +7178,82 @@
     }
 
     .clip-queue-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
+      position: relative;
+      overflow: hidden;
       border-radius: 12px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      cursor: pointer;
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
 
     .clip-queue-item.is-dragging {
       position: relative;
       z-index: 10;
       transform: scale(1.03);
-      background: rgba(44, 44, 48, 0.96);
-      border-color: rgba(255, 255, 255, 0.25);
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
       transition: none;
     }
 
-    .clip-queue-item:active {
-      background: rgba(255, 255, 255, 0.12);
+    .clip-queue-item.is-dragging .clip-queue-fg {
+      background: #2c2c30;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .clip-queue-fg {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: #17171a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      will-change: transform;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease;
+    }
+
+    .clip-queue-fg:active {
+      background: #222226;
+    }
+
+    .clip-queue-del-action {
+      position: absolute;
+      top: 50%;
+      right: 6px;
+      transform: translateY(-50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: none;
+      background: var(--item-accent, #ffd100);
+      color: #0b0b0b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.16s ease, transform 0.14s ease;
+    }
+
+    .clip-queue-item.light-text .clip-queue-del-action {
+      color: #ffffff;
+    }
+
+    .clip-queue-item.is-swiping .clip-queue-del-action,
+    .clip-queue-item[data-open="1"] .clip-queue-del-action {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .clip-queue-del-action:active {
+      transform: translateY(-50%) scale(0.92);
+      filter: brightness(0.9);
     }
 
     .clip-queue-item-thumb {
@@ -17849,13 +17899,25 @@
       const listHtml = playbackQueue.map((it, idx) => {
         const img = it.miniatura || it.imatge || it.quadrada || "";
         const subParts = [it.programa, it.durada ? formatClipTime(it.durada) : ""].filter(Boolean);
-        return `<div class="clip-queue-item" data-q-play="${idx}">
-          ${img ? `<img class="clip-queue-item-thumb" src="${escapeHtml(img)}" alt="" loading="lazy" />` : `<div class="clip-queue-item-thumb"></div>`}
-          <div class="clip-queue-item-text">
-            <div class="clip-queue-item-title">${escapeHtml(it.titol)}</div>
-            ${subParts.length ? `<div class="clip-queue-item-sub">${escapeHtml(subParts.join(" · "))}</div>` : ""}
+        const progOverrideEm = getProgramEmissoraOverride(it.programaId, it.programa);
+        const em = progOverrideEm || it.emissora || "PUC_CR";
+        const st = EMISSORA_INFO[em]?.station || "catradio";
+        const accent = STREAMS[st]?.accent || "#ffd100";
+        const lightCls = LIGHT_ICON_STATIONS.includes(st) ? " light-text" : "";
+        return `<div class="clip-queue-item${lightCls}" data-q-play="${idx}" data-open="0" style="--item-accent:${accent}">
+          <button type="button" class="clip-queue-del-action" data-q-remove="${idx}" aria-label="Treu de la cua">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+            </svg>
+          </button>
+          <div class="clip-queue-fg">
+            ${img ? `<img class="clip-queue-item-thumb" src="${escapeHtml(img)}" alt="" loading="lazy" />` : `<div class="clip-queue-item-thumb"></div>`}
+            <div class="clip-queue-item-text">
+              <div class="clip-queue-item-title">${escapeHtml(it.titol)}</div>
+              ${subParts.length ? `<div class="clip-queue-item-sub">${escapeHtml(subParts.join(" · "))}</div>` : ""}
+            </div>
           </div>
-          <button type="button" class="clip-queue-item-remove" data-q-remove="${idx}" aria-label="Treu de la cua">×</button>
         </div>`;
       }).join("");
       clipQueuePanel.innerHTML = `${headHtml}<div class="clip-queue-list">${listHtml}</div>`;
@@ -17886,13 +17948,37 @@
 
     if (clipQueuePanel) {
       let qDrag = null;
+      let qSwipe = null;
       let suppressQueueClick = false;
+      const closeAllQueueItemSwipes = (exceptItem = null) => {
+        clipQueuePanel.querySelectorAll(".clip-queue-item[data-open='1']").forEach((r) => {
+          if (r === exceptItem) return;
+          r.dataset.open = "0";
+          r.classList.remove("is-swiping");
+          const f = r.querySelector(".clip-queue-fg");
+          if (f) f.style.transform = "";
+        });
+      };
 
       clipQueuePanel.addEventListener("touchstart", (e) => {
         if (e.touches.length !== 1) return;
         const itemEl = e.target.closest(".clip-queue-item");
         if (!itemEl || e.target.closest("[data-q-remove]")) return;
+        const fg = itemEl.querySelector(".clip-queue-fg");
+        closeAllQueueItemSwipes(itemEl);
         const t = e.touches[0];
+        const baseX = itemEl.dataset.open === "1" ? -56 : 0;
+        qSwipe = fg ? {
+          itemEl,
+          fg,
+          startX: t.clientX,
+          startY: t.clientY,
+          baseX,
+          x: baseX,
+          active: false,
+          cancelled: false
+        } : null;
+
         const state = {
           itemEl,
           startX: t.clientX,
@@ -17901,8 +17987,9 @@
           timer: null
         };
         state.timer = setTimeout(() => {
-          if (qDrag !== state) return;
+          if (qDrag !== state || (qSwipe && qSwipe.active)) return;
           state.dragging = true;
+          if (qSwipe) qSwipe.cancelled = true;
           suppressQueueClick = true;
           itemEl.classList.add("is-dragging");
           if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
@@ -17911,62 +17998,119 @@
       }, { passive: true });
 
       clipQueuePanel.addEventListener("touchmove", (e) => {
-        if (!qDrag || e.touches.length !== 1) return;
+        if (e.touches.length !== 1) return;
         const t = e.touches[0];
-        if (!qDrag.dragging) {
-          if (Math.hypot(t.clientX - qDrag.startX, t.clientY - qDrag.startY) > 10) {
-            clearTimeout(qDrag.timer);
-            qDrag = null;
+        if (qDrag && qDrag.dragging) {
+          e.preventDefault();
+          const dy = t.clientY - qDrag.startY;
+          qDrag.itemEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(1.03)`;
+          const listEl = qDrag.itemEl.parentElement;
+          if (!listEl) return;
+          const siblings = Array.from(listEl.children).filter((el) => el !== qDrag.itemEl);
+          for (const sib of siblings) {
+            const r = sib.getBoundingClientRect();
+            const mid = r.top + r.height / 2;
+            const prevRect = qDrag.itemEl.getBoundingClientRect();
+            if (t.clientY < mid && sib.compareDocumentPosition(qDrag.itemEl) & Node.DOCUMENT_POSITION_FOLLOWING) {
+              listEl.insertBefore(qDrag.itemEl, sib);
+              const newRect = qDrag.itemEl.getBoundingClientRect();
+              qDrag.startY += newRect.top - prevRect.top;
+              break;
+            } else if (t.clientY > mid && qDrag.itemEl.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_FOLLOWING) {
+              listEl.insertBefore(qDrag.itemEl, sib.nextSibling);
+              const newRect = qDrag.itemEl.getBoundingClientRect();
+              qDrag.startY += newRect.top - prevRect.top;
+              break;
+            }
           }
           return;
         }
-        e.preventDefault();
-        const dy = t.clientY - qDrag.startY;
-        qDrag.itemEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0) scale(1.03)`;
-        const listEl = qDrag.itemEl.parentElement;
-        if (!listEl) return;
-        const siblings = Array.from(listEl.children).filter((el) => el !== qDrag.itemEl);
-        for (const sib of siblings) {
-          const r = sib.getBoundingClientRect();
-          const mid = r.top + r.height / 2;
-          const prevRect = qDrag.itemEl.getBoundingClientRect();
-          if (t.clientY < mid && sib.compareDocumentPosition(qDrag.itemEl) & Node.DOCUMENT_POSITION_FOLLOWING) {
-            listEl.insertBefore(qDrag.itemEl, sib);
-            const newRect = qDrag.itemEl.getBoundingClientRect();
-            qDrag.startY += newRect.top - prevRect.top;
-            break;
-          } else if (t.clientY > mid && qDrag.itemEl.compareDocumentPosition(sib) & Node.DOCUMENT_POSITION_FOLLOWING) {
-            listEl.insertBefore(qDrag.itemEl, sib.nextSibling);
-            const newRect = qDrag.itemEl.getBoundingClientRect();
-            qDrag.startY += newRect.top - prevRect.top;
-            break;
+
+        if (qSwipe && !qSwipe.cancelled) {
+          const dx = t.clientX - qSwipe.startX;
+          const dy = t.clientY - qSwipe.startY;
+          if (!qSwipe.active) {
+            if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+              qSwipe.cancelled = true;
+              if (qDrag) { clearTimeout(qDrag.timer); qDrag = null; }
+              return;
+            }
+            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+              if (qDrag) { clearTimeout(qDrag.timer); qDrag = null; }
+              if (qSwipe.baseX === 0 && dx > 0) {
+                qSwipe.cancelled = true;
+                return;
+              }
+              qSwipe.active = true;
+              qSwipe.itemEl.classList.add("is-swiping");
+              qSwipe.fg.style.transition = "none";
+            } else {
+              return;
+            }
           }
+          e.preventDefault();
+          let nextX = qSwipe.baseX + dx;
+          if (nextX > 0) nextX = 0;
+          if (nextX < -56) nextX = -56 + (nextX + 56) * 0.25;
+          qSwipe.x = nextX;
+          qSwipe.fg.style.transform = `translate3d(${nextX.toFixed(1)}px, 0, 0)`;
+          return;
+        }
+
+        if (qDrag && !qDrag.dragging && Math.hypot(t.clientX - qDrag.startX, t.clientY - qDrag.startY) > 10) {
+          clearTimeout(qDrag.timer);
+          qDrag = null;
         }
       }, { passive: false });
 
-      const endQueueDrag = () => {
-        if (!qDrag) return;
-        const state = qDrag;
-        qDrag = null;
-        clearTimeout(state.timer);
-        if (!state.dragging) return;
-        state.itemEl.classList.remove("is-dragging");
-        state.itemEl.style.transform = "";
-        const listEl = clipQueuePanel.querySelector(".clip-queue-list");
-        if (listEl) {
-          const newOrder = Array.from(listEl.querySelectorAll(".clip-queue-item"))
-            .map((el) => playbackQueue[Number(el.dataset.qPlay)])
-            .filter(Boolean);
-          if (newOrder.length === playbackQueue.length) {
-            playbackQueue = newOrder;
-            savePlaybackQueue();
+      const endQueueTouch = () => {
+        if (qDrag) {
+          const state = qDrag;
+          qDrag = null;
+          clearTimeout(state.timer);
+          if (state.dragging) {
+            state.itemEl.classList.remove("is-dragging");
+            state.itemEl.style.transform = "";
+            const listEl = clipQueuePanel.querySelector(".clip-queue-list");
+            if (listEl) {
+              const newOrder = Array.from(listEl.querySelectorAll(".clip-queue-item"))
+                .map((el) => playbackQueue[Number(el.dataset.qPlay)])
+                .filter(Boolean);
+              if (newOrder.length === playbackQueue.length) {
+                playbackQueue = newOrder;
+                savePlaybackQueue();
+              }
+            }
+            setTimeout(() => { suppressQueueClick = false; }, 120);
           }
         }
-        setTimeout(() => { suppressQueueClick = false; }, 120);
+        if (qSwipe) {
+          const s = qSwipe;
+          qSwipe = null;
+          if (s.active) {
+            s.fg.style.transition = "";
+            suppressQueueClick = true;
+            setTimeout(() => { suppressQueueClick = false; }, 100);
+            if (s.x < -92) {
+              const idx = Number(s.itemEl.dataset.qPlay);
+              if (Number.isInteger(idx) && idx >= 0 && idx < playbackQueue.length) {
+                playbackQueue.splice(idx, 1);
+                savePlaybackQueue();
+              }
+            } else if (s.x < -28) {
+              s.itemEl.dataset.open = "1";
+              s.fg.style.transform = "translate3d(-56px, 0, 0)";
+            } else {
+              s.itemEl.dataset.open = "0";
+              s.itemEl.classList.remove("is-swiping");
+              s.fg.style.transform = "";
+            }
+          }
+        }
       };
 
-      clipQueuePanel.addEventListener("touchend", endQueueDrag, { passive: true });
-      clipQueuePanel.addEventListener("touchcancel", endQueueDrag, { passive: true });
+      clipQueuePanel.addEventListener("touchend", endQueueTouch, { passive: true });
+      clipQueuePanel.addEventListener("touchcancel", endQueueTouch, { passive: true });
 
       clipQueuePanel.addEventListener("click", (e) => {
         if (suppressQueueClick) {
@@ -17988,6 +18132,11 @@
             playbackQueue.splice(idx, 1);
             savePlaybackQueue();
           }
+          return;
+        }
+        const openSwipe = clipQueuePanel.querySelector(".clip-queue-item[data-open='1']");
+        if (openSwipe) {
+          closeAllQueueItemSwipes();
           return;
         }
         const row = e.target.closest("[data-q-play]");
