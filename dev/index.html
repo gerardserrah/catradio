@@ -20122,7 +20122,7 @@
       const miniRect = miniArt ? miniArt.getBoundingClientRect() : null;
       const artImgSrc = miniArt?.getAttribute("src") || "";
       const miniVisible = !!(miniRect && miniRect.width > 10 && miniRect.top < window.innerHeight && miniRect.bottom > 0);
-      const canFlip = flip && (collapsed ? !wasCollapsed : wasCollapsed) && !(clipMode && clipIsVideo) && miniVisible && targetArt && artImgSrc && !document.body.classList.contains("video-landscape-fs");
+      const canFlip = flip && (collapsed ? !wasCollapsed : wasCollapsed) && !(clipMode && clipIsVideo) && !(!clipMode && document.body.classList.contains("is-live-video")) && miniVisible && targetArt && artImgSrc && !document.body.classList.contains("video-landscape-fs");
 
       if (!canFlip) {
         setSheetAnimating(true);
@@ -20908,7 +20908,7 @@
       setTimeout(() => { suppressSheetClick = false; }, 60);
       const travel = getSheetTravel();
       const shouldCollapse = drag.offset > travel * 0.2 || (drag.velocity > 0.45 && drag.offset > 30);
-      animateSheetTo(shouldCollapse);
+      animateSheetTo(shouldCollapse, { flip: shouldCollapse });
     };
     playerSheet.addEventListener("pointerup", finishSheetDrag);
     playerSheet.addEventListener("pointercancel", finishSheetDrag);
