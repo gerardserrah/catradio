@@ -20636,14 +20636,9 @@
         if (!icatMusicMenu.classList.contains("is-open")) return;
         if (e.target.closest("#icatMusicWrap, .bottom-controls")) return;
         closeIcatMusicMenu();
+        e.stopPropagation();
+        e.preventDefault();
       }, true);
-      if (artworkWrapper) {
-        artworkWrapper.addEventListener("click", (e) => {
-          if (icatMusicMenu.classList.contains("is-open") && !e.target.closest("#icatMusicWrap")) {
-            closeIcatMusicMenu();
-          }
-        });
-      }
     }
 
     function openSheet() { animateSheetTo(false, { flip: true }); }
