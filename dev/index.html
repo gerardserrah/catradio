@@ -2885,6 +2885,9 @@
       font-family: inherit;
       cursor: pointer;
       min-width: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
       transition: transform 0.16s ease, opacity 0.2s ease;
     }
 
@@ -15277,7 +15280,8 @@
     const TOAST_ICONS = {
       offline: `<line x1="1" y1="1" x2="23" y2="23"></line><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path><path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path><path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path><line x1="12" y1="20" x2="12.01" y2="20"></line>`,
       queue: `<polyline points="20 6 9 17 4 12"></polyline>`,
-      info: `<circle cx="12" cy="12" r="9.5"></circle><line x1="12" y1="16" x2="12" y2="11.5"></line><circle cx="12" cy="8.2" r="0.8" fill="currentColor" stroke="none"></circle>`
+      info: `<circle cx="12" cy="12" r="9.5"></circle><line x1="12" y1="16" x2="12" y2="11.5"></line><circle cx="12" cy="8.2" r="0.8" fill="currentColor" stroke="none"></circle>`,
+      fav: `<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" fill="currentColor"></path>`
     };
     let offlineToastTimer = null;
     function showOfflineNotice(msg = "No hi ha connexió a internet", iconType = "offline") {
@@ -16248,8 +16252,15 @@
       }, { passive: false });
     }
 
+    let suppressNextHomeProgramClick = false;
     if (homeProgramsTrack) {
       homeProgramsTrack.addEventListener("click", (e) => {
+        if (suppressNextHomeProgramClick) {
+          suppressNextHomeProgramClick = false;
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
         const card = e.target.closest(".program-card");
         if (!card) return;
         const prog = getVisibleHomePrograms()[Number(card.dataset.idx)];
@@ -16483,10 +16494,34 @@
 
     if (homeProgramsTrack) {
       homeProgramsTrack.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
         const card = e.target.closest(".program-card");
         if (!card) return;
         const prog = getVisibleHomePrograms()[Number(card.dataset.idx)];
-        if (prog) prefetchProgram(prog);
+        if (!prog) return;
+        prefetchProgram(prog);
+        const downX = e.clientX;
+        const downY = e.clientY;
+        const pointerId = e.pointerId;
+        let holdTimer = setTimeout(() => {
+          holdTimer = null;
+          suppressNextHomeProgramClick = true;
+          setTimeout(() => { suppressNextHomeProgramClick = false; }, 350);
+          toggleProgramFavorite(prog);
+          if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) {}
+          showOfflineNotice(isProgramFavorite(prog.id) ? "Afegit a favorits" : "Eliminat de favorits", "fav");
+        }, 420);
+        const cancelHold = (ev) => {
+          if (ev.pointerId !== pointerId) return;
+          if (ev.type === "pointermove" && Math.hypot(ev.clientX - downX, ev.clientY - downY) <= 8) return;
+          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+          window.removeEventListener("pointermove", cancelHold);
+          window.removeEventListener("pointerup", cancelHold);
+          window.removeEventListener("pointercancel", cancelHold);
+        };
+        window.addEventListener("pointermove", cancelHold, { passive: true });
+        window.addEventListener("pointerup", cancelHold, { passive: true });
+        window.addEventListener("pointercancel", cancelHold, { passive: true });
       }, { passive: true });
     }
     if (programsGrid) {
@@ -16538,7 +16573,37 @@
           if (prog) prefetchProgram(prog);
         }
 
-        if (!card.classList.contains("is-fav") || !canReorderFavoritesHere()) return;
+        if (!card.classList.contains("is-fav") || !canReorderFavoritesHere()) {
+          if (favReorderMode) return;
+          const list = !hasSearchQueryOrProgram()
+            ? getAllProgramsSorted()
+            : searchState.programs;
+          const prog = list[Number(card.dataset.idx)];
+          if (!prog) return;
+          const downX = e.clientX;
+          const downY = e.clientY;
+          const pointerId = e.pointerId;
+          let holdTimer = setTimeout(() => {
+            holdTimer = null;
+            suppressNextProgramClick = true;
+            setTimeout(() => { suppressNextProgramClick = false; }, 350);
+            toggleProgramFavorite(prog);
+            if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) {}
+            showOfflineNotice(isProgramFavorite(prog.id) ? "Afegit a favorits" : "Eliminat de favorits", "fav");
+          }, 420);
+          const cancelHold = (ev) => {
+            if (ev.pointerId !== pointerId) return;
+            if (ev.type === "pointermove" && Math.hypot(ev.clientX - downX, ev.clientY - downY) <= 8) return;
+            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+            window.removeEventListener("pointermove", cancelHold);
+            window.removeEventListener("pointerup", cancelHold);
+            window.removeEventListener("pointercancel", cancelHold);
+          };
+          window.addEventListener("pointermove", cancelHold, { passive: true });
+          window.addEventListener("pointerup", cancelHold, { passive: true });
+          window.addEventListener("pointercancel", cancelHold, { passive: true });
+          return;
+        }
         if (favReorderMode) {
           e.preventDefault();
           startFavCardDrag(card, e.pointerId, e.clientX, e.clientY);
