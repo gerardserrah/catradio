@@ -20918,6 +20918,7 @@
 
       // Gest horitzontal amb dos dits: viatjar entre programes ja emesos / tornar al directe
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) >= 3) {
+        if (queueOpen || document.body.classList.contains("queue-open")) return;
         if (document.body.classList.contains("video-landscape-fs")) return;
         if (e.target.closest("#stationsGrid, #scrubberWrap, #clipScrubber, input, select")) return;
         e.preventDefault();
@@ -21553,6 +21554,7 @@
 
       playerSheet.addEventListener("touchstart", (e) => {
         if (sheetCollapsed || e.touches.length !== 1) return;
+        if (queueOpen || document.body.classList.contains("queue-open")) return;
         if (clipMode && (!timeTravelCursor || clipIsVideo)) return;
         if (e.target.closest("#stationsGrid, #scrubberWrap, #clipScrubber, button, a, select, input")) return;
         if (!clipMode) timeTravelCursor = null;
