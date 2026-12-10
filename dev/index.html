@@ -20324,7 +20324,7 @@
     playerSheet.addEventListener("pointerdown", (e) => {
       if (sheetCollapsed || (e.pointerType === "mouse" && e.button !== 0)) return;
       if (document.body.classList.contains("video-landscape-fs")) return;
-      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-summary-panel, .clip-fs-btn, .clip-pip-btn, .icat-music-wrap")) return;
+      if (e.target.closest("input, select, .stations-grid, .scrubber-wrap, .clip-transcript-wrap, .clip-summary-panel, .clip-queue-panel, .clip-fs-btn, .clip-pip-btn, .icat-music-wrap")) return;
       if (e.target.closest(".clip-desc-panel") && clipDescPanel && clipDescPanel.scrollTop > 1) return;
       sheetDrag = {
         id: e.pointerId,
@@ -20403,7 +20403,7 @@
     let ttWheelCooldownUntil = 0;
     playerSheet.addEventListener("wheel", (e) => {
       if (sheetCollapsed) return;
-      if (e.target.closest(".clip-transcript-wrap, .clip-summary-panel, .snooze-menu")) return;
+      if (e.target.closest(".clip-transcript-wrap, .clip-summary-panel, .clip-queue-panel, .snooze-menu")) return;
       if (e.target.closest(".clip-desc-panel") && clipDescPanel && (clipDescPanel.scrollTop > 1 || e.deltaY >= 0)) return;
       const now = performance.now();
 
