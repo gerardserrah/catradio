@@ -15501,14 +15501,6 @@
       openContinueBtn.addEventListener("click", () => openContinueView(false));
     }
 
-    if (tallsLogoWrap) {
-      tallsLogoWrap.addEventListener("click", () => {
-        if (searchState.browseMode === "continue" && !searchState.selectedProgram) {
-          returnToTallsHome(false);
-        }
-      });
-    }
-
     if (continueClearAllBtn) {
       continueClearAllBtn.addEventListener("click", () => {
         const entries = getContinueListeningEntries(0);
@@ -20645,6 +20637,13 @@
         if (e.target.closest("#icatMusicWrap, .bottom-controls")) return;
         closeIcatMusicMenu();
       }, true);
+      if (artworkWrapper) {
+        artworkWrapper.addEventListener("click", (e) => {
+          if (icatMusicMenu.classList.contains("is-open") && !e.target.closest("#icatMusicWrap")) {
+            closeIcatMusicMenu();
+          }
+        });
+      }
     }
 
     function openSheet() { animateSheetTo(false, { flip: true }); }
