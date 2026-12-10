@@ -3426,6 +3426,98 @@
       margin-bottom: 18px;
     }
 
+    .continue-page-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .continue-page-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #1d1d1d;
+      cursor: pointer;
+      transition: opacity 0.24s ease, filter 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .continue-page-row.is-dismissing {
+      opacity: 0;
+      filter: blur(10px);
+      transform: scale(0.92);
+      pointer-events: none;
+    }
+
+    .continue-page-thumb {
+      position: relative;
+      width: 108px;
+      height: 61px;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #18181b;
+    }
+
+    .continue-page-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .continue-page-text {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .continue-page-prog {
+      font-family: var(--font-bold);
+      font-size: 11.5px;
+      color: var(--item-accent, #ffd100);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 2px;
+    }
+
+    .continue-page-title {
+      font-family: var(--font-bold);
+      font-size: 14px;
+      line-height: 1.28;
+      color: #ffffff;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .continue-page-rem {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 3px;
+    }
+
+    .continue-page-dismiss {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #d1d5db;
+      font-size: 16px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .continue-page-dismiss:active {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
     /* Estàs escoltant (programes sencers a mig escoltar) */
     .continue-section {
       margin-bottom: 18px;
@@ -8018,7 +8110,12 @@
         <div class="top-audios-track" id="topAudiosTrack"></div>
       </div>
       <div class="continue-section" id="continueSection" style="display:none;">
-        <h3 class="talls-subhead">Estàs escoltant</h3>
+        <button type="button" class="talls-subhead-btn" id="openContinueBtn">
+          <span>Estàs escoltant</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
         <div class="continue-track" id="continueTrack"></div>
       </div>
       <div class="talls-subhead-row" id="tallsListHeadingRow">
@@ -11739,6 +11836,7 @@
     const homeProgramsSection = document.getElementById("homeProgramsSection");
     const homeProgramsTrack = document.getElementById("homeProgramsTrack");
     const openAllProgramsBtn = document.getElementById("openAllProgramsBtn");
+    const openContinueBtn = document.getElementById("openContinueBtn");
     const sonsSection = document.getElementById("sonsSection");
     const sonsTrack = document.getElementById("sonsTrack");
     const topAudiosSection = document.getElementById("topAudiosSection");
@@ -12558,11 +12656,46 @@
       return d >= 900;
     }
 
-    function getContinueListeningEntries() {
-      return Object.values(clipProgressMap)
+    function getContinueListeningEntries(limit = 12) {
+      const list = Object.values(clipProgressMap)
         .filter((p) => p && p.item && !p.done && !p.dismissed && p.t >= 10 && p.d > 0 && (p.d - p.t) > 30)
-        .sort((a, b) => (b.u || 0) - (a.u || 0))
-        .slice(0, 12);
+        .sort((a, b) => (b.u || 0) - (a.u || 0));
+      return limit > 0 ? list.slice(0, limit) : list;
+    }
+
+    function renderContinuePageList() {
+      if (!tallsList) return;
+      const entries = getContinueListeningEntries(0);
+      if (!entries.length) {
+        tallsList.innerHTML = "";
+        if (tallsStatus) {
+          tallsStatus.style.display = "block";
+          tallsStatus.textContent = "No tens cap programa a mig escoltar";
+        }
+        return;
+      }
+      if (tallsStatus) tallsStatus.style.display = "none";
+      tallsList.innerHTML = `<div class="continue-page-list">${entries.map((p) => {
+        const it = p.item;
+        const em = it.emissora || "PUC_CR";
+        const st = EMISSORA_INFO[em]?.station || "catradio";
+        const accent = STREAMS[st]?.accent || "#ffd100";
+        const img = it.miniatura || it.imatge || it.quadrada || "";
+        const pct = Math.min(100, Math.max(3, Math.round((p.t / p.d) * 100)));
+        const remMin = Math.max(1, Math.ceil((p.d - p.t) / 60));
+        return `<div class="continue-page-row" data-continue-page-id="${escapeHtml(it.id)}" style="--item-accent:${accent}">
+          <div class="continue-page-thumb">
+            ${img ? `<img src="${escapeHtml(img)}" alt="" loading="lazy" decoding="async" />` : ""}
+            <div class="continue-card-progress"><span style="width:${pct}%"></span></div>
+          </div>
+          <div class="continue-page-text">
+            ${it.programa ? `<div class="continue-page-prog">${escapeHtml(it.programa)}</div>` : ""}
+            <div class="continue-page-title">${escapeHtml(it.titol || "Episodi")}</div>
+            <div class="continue-page-rem">Queden ${remMin} min</div>
+          </div>
+          <button type="button" class="continue-page-dismiss" data-continue-page-dismiss="${escapeHtml(it.id)}" aria-label="Treu d'Estàs escoltant">×</button>
+        </div>`;
+      }).join("")}</div>`;
     }
 
     function renderContinueListening() {
@@ -13256,6 +13389,17 @@
       }
 
       if (tallsList) tallsList.style.display = "";
+
+      if (!open && mode === "continue") {
+        if (programsSection) programsSection.style.display = "none";
+        if (tallsListHeading) {
+          tallsListHeading.style.display = "block";
+          tallsListHeading.textContent = "Estàs escoltant";
+        }
+        if (tallsMore) tallsMore.style.display = "none";
+        renderContinuePageList();
+        return;
+      }
 
       if (!open && mode === "downloads") {
         if (programsSection) programsSection.style.display = "none";
@@ -14183,6 +14327,18 @@
       });
     }
     updateDownloadsHeaderIcon();
+
+    function openContinueView(skipAnim = false) {
+      searchState.token++;
+      searchState.open = false;
+      searchState.prevBrowseMode = "home";
+      searchState.browseMode = "continue";
+      searchState.selectedProgram = null;
+      searchState.programs = [];
+      if (!skipAnim && tallsPage) tallsPage.scrollTop = 0;
+      updateSearchChrome();
+      if (!skipAnim) animateViewEnter(tallsListHeading, tallsList);
+    }
 
     function openAllProgramsView(skipAnim = false) {
       searchState.token++;
@@ -15144,7 +15300,7 @@
       }
       const noProg = !searchState.selectedProgram;
       const alreadyOnTab =
-        (tab === "home" && !searchState.open && searchState.browseMode === "home" && noProg) ||
+        (tab === "home" && !searchState.open && (searchState.browseMode === "home" || searchState.browseMode === "continue") && noProg) ||
         (tab === "all-programs" && (searchState.open || searchState.browseMode === "all-programs") && noProg && !hasSearchQueryOrProgram()) ||
         (tab === "graella" && !searchState.open && searchState.browseMode === "graella" && noProg) ||
         (tab === "downloads" && !searchState.open && searchState.browseMode === "downloads" && noProg);
@@ -15268,6 +15424,10 @@
 
     if (openAllProgramsBtn) {
       openAllProgramsBtn.addEventListener("click", () => openAllProgramsView(false));
+    }
+
+    if (openContinueBtn) {
+      openContinueBtn.addEventListener("click", () => openContinueView(false));
     }
 
     if (browseBackBtn) {
@@ -17443,6 +17603,32 @@
     }, { passive: true });
 
     tallsList.addEventListener("click", (e) => {
+      const cPageDismiss = e.target.closest("[data-continue-page-dismiss]");
+      if (cPageDismiss) {
+        e.stopPropagation();
+        const did = String(cPageDismiss.dataset.continuePageDismiss || "");
+        const row = cPageDismiss.closest(".continue-page-row");
+        if (did && clipProgressMap[did]) {
+          clipProgressMap[did].dismissed = true;
+          persistClipProgressMap();
+          if (row && !row.classList.contains("is-dismissing")) {
+            row.classList.add("is-dismissing");
+            setTimeout(() => {
+              if (searchState.browseMode === "continue") renderContinuePageList();
+            }, 260);
+          } else if (searchState.browseMode === "continue") {
+            renderContinuePageList();
+          }
+        }
+        return;
+      }
+      const cPageRow = e.target.closest("[data-continue-page-id]");
+      if (cPageRow) {
+        const cid = String(cPageRow.dataset.continuePageId || "");
+        const entry = cid ? clipProgressMap[cid] : null;
+        if (entry?.item) playClip(entry.item, entry.item.emissora || "PUC_CR");
+        return;
+      }
       const qBtn = e.target.closest(".tall-q-btn");
       if (qBtn) {
         e.stopPropagation();
