@@ -13104,7 +13104,7 @@
 
     function getContinueListeningEntries(limit = 12) {
       const list = Object.values(clipProgressMap)
-        .filter((p) => p && p.item && !p.done && !p.dismissed && p.t >= 10 && p.d > 0 && (p.d - p.t) > 30)
+        .filter((p) => p && p.item && !p.done && !p.dismissed && p.t >= 60 && p.d > 0 && (p.d - p.t) > 30)
         .sort((a, b) => (b.u || 0) - (a.u || 0));
       return limit > 0 ? list.slice(0, limit) : list;
     }
@@ -13230,7 +13230,7 @@
       const pos = markDone ? 0 : (media.currentTime || 0);
       if (!markDone && pendingClipSeekTo !== null && pos < 30) return;
       const fullProg = isFullProgramForContinue(currentClip, dur);
-      const minTrackSec = fullProg ? 10 : 30;
+      const minTrackSec = fullProg ? 60 : 30;
       const endMarginSec = fullProg ? 30 : 8;
       const isNearEnd = markDone || (dur > 40 && (pos >= dur - endMarginSec || (pos / dur) >= 0.97));
       if (!isNearEnd && pos < minTrackSec) return;
