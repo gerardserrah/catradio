@@ -7677,6 +7677,235 @@
       background: rgba(255, 255, 255, 0.1);
     }
 
+    /* Modal Comparteix un tall */
+    .share-clip-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(0, 0, 0, 0.68);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+    }
+    .share-clip-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.22s ease, visibility 0s linear 0s;
+    }
+    .share-clip-modal {
+      width: 100%;
+      max-width: 400px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: rgba(24, 24, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transform: translateY(10px) scale(0.96);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .share-clip-backdrop.is-open .share-clip-modal {
+      transform: translateY(0) scale(1);
+    }
+    .share-clip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .share-clip-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .share-clip-title {
+      margin: 0;
+      font-family: var(--font-bold);
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .share-clip-ratio-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.9);
+      letter-spacing: 0.03em;
+    }
+    .share-clip-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .share-clip-preview-box {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+    }
+    .share-clip-canvas {
+      height: 230px;
+      width: auto;
+      aspect-ratio: 9 / 16;
+      border-radius: 14px;
+      background: #111;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+    .share-clip-video-preview {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      background: #000;
+      object-fit: contain;
+      display: none;
+    }
+    .share-clip-trim-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .share-clip-times-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.85);
+      font-variant-numeric: tabular-nums;
+    }
+    .share-clip-dur-pill {
+      font-weight: 700;
+      color: var(--share-accent, #ffd100);
+    }
+    .share-clip-sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .share-clip-slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .share-clip-slider-lbl {
+      width: 28px;
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.6);
+      text-transform: uppercase;
+    }
+    .share-clip-range {
+      flex: 1;
+      accent-color: var(--share-accent, #ffd100);
+      cursor: pointer;
+    }
+    .share-clip-nudge {
+      width: 28px;
+      height: 26px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .share-clip-nudge:active {
+      background: rgba(255, 255, 255, 0.22);
+    }
+    .share-clip-actions {
+      display: flex;
+      gap: 10px;
+    }
+    .share-clip-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 14px;
+      border: none;
+      font-family: var(--font-bold);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    .share-clip-btn:active {
+      transform: scale(0.97);
+    }
+    .share-clip-btn:disabled {
+      opacity: 0.48;
+      pointer-events: none;
+    }
+    .share-clip-btn-secondary {
+      flex: 0 0 auto;
+      padding: 0 14px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+    .share-clip-btn-primary {
+      background: var(--share-accent, #ffd100);
+      color: #111111;
+    }
+    .share-clip-btn-primary.light-text {
+      color: #ffffff;
+    }
+    .share-clip-progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .share-clip-progress-wrap.is-visible {
+      display: flex;
+    }
+    .share-clip-progress-bar {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+    .share-clip-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--share-accent, #ffd100);
+      transition: width 0.18s ease;
+    }
+    .share-clip-progress-text {
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.78);
+      text-align: center;
+    }
+
     .clip-stage .program-title {
       display: -webkit-box;
       -webkit-line-clamp: 3;
@@ -8958,6 +9187,54 @@
         <line x1="12" y1="2" x2="12" y2="15"></line>
       </svg>
     </button>
+  </div>
+
+  <!-- Modal Comparteix un tall (9:16 àudio / 16:9 vídeo) -->
+  <div class="share-clip-backdrop" id="shareClipModal" aria-hidden="true">
+    <div class="share-clip-modal" role="dialog" aria-modal="true" aria-labelledby="shareClipModalTitle">
+      <div class="share-clip-head">
+        <div class="share-clip-title-wrap">
+          <h3 class="share-clip-title" id="shareClipModalTitle">Comparteix un tall</h3>
+          <span class="share-clip-ratio-badge" id="shareClipRatioBadge">9:16</span>
+        </div>
+        <button type="button" class="share-clip-close" id="shareClipCloseBtn" aria-label="Tanca">×</button>
+      </div>
+      <div class="share-clip-preview-box">
+        <canvas class="share-clip-canvas" id="shareClipCanvas" width="720" height="1280"></canvas>
+        <video class="share-clip-video-preview" id="shareClipVideoPreview" playsinline webkit-playsinline controls></video>
+      </div>
+      <div class="share-clip-trim-box">
+        <div class="share-clip-times-row">
+          <span>Inici: <strong id="shareClipInLabel">0:00</strong></span>
+          <span class="share-clip-dur-pill" id="shareClipDurLabel">0:30 (màx. 2:00)</span>
+          <span>Fi: <strong id="shareClipOutLabel">0:30</strong></span>
+        </div>
+        <div class="share-clip-sliders">
+          <div class="share-clip-slider-row">
+            <span class="share-clip-slider-lbl">In</span>
+            <button type="button" class="share-clip-nudge" data-nudge="in:-1">-1s</button>
+            <input type="range" class="share-clip-range" id="shareClipInRange" min="0" max="60" value="0" step="1" />
+            <button type="button" class="share-clip-nudge" data-nudge="in:1">+1s</button>
+          </div>
+          <div class="share-clip-slider-row">
+            <span class="share-clip-slider-lbl">Out</span>
+            <button type="button" class="share-clip-nudge" data-nudge="out:-1">-1s</button>
+            <input type="range" class="share-clip-range" id="shareClipOutRange" min="0" max="60" value="30" step="1" />
+            <button type="button" class="share-clip-nudge" data-nudge="out:1">+1s</button>
+          </div>
+        </div>
+      </div>
+      <div class="share-clip-progress-wrap" id="shareClipProgressWrap">
+        <div class="share-clip-progress-bar">
+          <div class="share-clip-progress-fill" id="shareClipProgressFill"></div>
+        </div>
+        <div class="share-clip-progress-text" id="shareClipProgressText">Preparant…</div>
+      </div>
+      <div class="share-clip-actions">
+        <button type="button" class="share-clip-btn share-clip-btn-secondary" id="shareClipPreviewPlayBtn">Escolta</button>
+        <button type="button" class="share-clip-btn share-clip-btn-primary" id="shareClipExportBtn">Exporta i comparteix</button>
+      </div>
+    </div>
   </div>
 
   <!-- Reproductor natiu HTML5 (màxima estabilitat i suport d'AirPlay i fons) -->
@@ -18525,9 +18802,706 @@
         } else if (action === "download") {
           if (clipDownloadBtn) clipDownloadBtn.click();
         } else if (action === "share-clip") {
-          showOfflineNotice("Pròximament: Comparteix un tall", "info");
+          openShareClipModal(currentClip);
         }
       });
+
+    // ---------- Comparteix un tall (9:16 àudio / 16:9 vídeo) ----------
+    const shareClipModal = document.getElementById("shareClipModal");
+    const shareClipCloseBtn = document.getElementById("shareClipCloseBtn");
+    const shareClipRatioBadge = document.getElementById("shareClipRatioBadge");
+    const shareClipCanvas = document.getElementById("shareClipCanvas");
+    const shareClipVideoPreview = document.getElementById("shareClipVideoPreview");
+    const shareClipInLabel = document.getElementById("shareClipInLabel");
+    const shareClipOutLabel = document.getElementById("shareClipOutLabel");
+    const shareClipDurLabel = document.getElementById("shareClipDurLabel");
+    const shareClipInRange = document.getElementById("shareClipInRange");
+    const shareClipOutRange = document.getElementById("shareClipOutRange");
+    const shareClipPreviewPlayBtn = document.getElementById("shareClipPreviewPlayBtn");
+    const shareClipExportBtn = document.getElementById("shareClipExportBtn");
+    const shareClipProgressWrap = document.getElementById("shareClipProgressWrap");
+    const shareClipProgressFill = document.getElementById("shareClipProgressFill");
+    const shareClipProgressText = document.getElementById("shareClipProgressText");
+
+    const MAX_SHARE_CLIP_SEC = 120;
+    const MIN_SHARE_CLIP_SEC = 2;
+    const shareClipState = {
+      open: false,
+      clip: null,
+      isVideo: false,
+      duration: 60,
+      inSec: 0,
+      outSec: 30,
+      busy: false,
+      previewPlaying: false,
+      previewRaf: null,
+      previewAudio: null,
+      artworkImg: null,
+      lastBlob: null,
+      lastFilename: ""
+    };
+    let ffmpegInstancePromise = null;
+
+    function toMediaProxyUrl(rawUrl) {
+      if (!rawUrl || rawUrl.startsWith("blob:") || rawUrl.startsWith("data:") || rawUrl.startsWith("/")) return rawUrl;
+      return `/api/dev/media-proxy?url=${encodeURIComponent(rawUrl)}`;
+    }
+
+    function setShareClipProgress(pct, text, visible = true) {
+      if (!shareClipProgressWrap) return;
+      shareClipProgressWrap.classList.toggle("is-visible", !!visible);
+      if (shareClipProgressFill) shareClipProgressFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      if (shareClipProgressText && text !== undefined) shareClipProgressText.textContent = text;
+    }
+
+    function stopSharePreview() {
+      shareClipState.previewPlaying = false;
+      if (shareClipState.previewRaf) {
+        cancelAnimationFrame(shareClipState.previewRaf);
+        shareClipState.previewRaf = null;
+      }
+      if (shareClipState.previewAudio) {
+        try { shareClipState.previewAudio.pause(); } catch {}
+      }
+      if (shareClipVideoPreview && !shareClipVideoPreview.paused) {
+        try { shareClipVideoPreview.pause(); } catch {}
+      }
+      if (shareClipPreviewPlayBtn) {
+        shareClipPreviewPlayBtn.textContent = shareClipState.isVideo ? "Mira" : "Escolta";
+      }
+      if (!shareClipState.isVideo && shareClipState.clip) {
+        drawShareCard916(0);
+      }
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth, maxLines) {
+      const words = String(text || "").trim().split(/\s+/).filter(Boolean);
+      const lines = [];
+      let cur = "";
+      for (const w of words) {
+        const test = cur ? `${cur} ${w}` : w;
+        if (ctx.measureText(test).width <= maxWidth) {
+          cur = test;
+        } else {
+          if (cur) lines.push(cur);
+          cur = w;
+          if (lines.length >= maxLines) break;
+        }
+      }
+      if (cur && lines.length < maxLines) lines.push(cur);
+      if (lines.length === maxLines && words.length > 0) {
+        const joined = lines.join(" ");
+        if (joined.length < String(text || "").trim().length) {
+          lines[maxLines - 1] = lines[maxLines - 1].replace(/\s*\S{0,3}$/, "") + "…";
+        }
+      }
+      return lines;
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawShareCard916(progressRatio = 0) {
+      if (!shareClipCanvas || !shareClipState.clip) return;
+      const ctx = shareClipCanvas.getContext("2d");
+      const W = shareClipCanvas.width;
+      const H = shareClipCanvas.height;
+      const clip = shareClipState.clip;
+      const stInfo = STREAMS[clip.station] || STREAMS.catradio;
+      const accent = stInfo?.accent || "#FFD100";
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "#0d0d11";
+      ctx.fillRect(0, 0, W, H);
+
+      const img = shareClipState.artworkImg;
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.save();
+        ctx.filter = "blur(52px) saturate(1.35)";
+        ctx.globalAlpha = 0.48;
+        const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight) * 1.15;
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, "rgba(10, 10, 14, 0.55)");
+      grad.addColorStop(0.5, "rgba(10, 10, 14, 0.70)");
+      grad.addColorStop(1, "rgba(8, 8, 12, 0.94)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Station pill top
+      ctx.save();
+      ctx.font = "700 22px system-ui, -apple-system, sans-serif";
+      const stName = (stInfo?.name || "Catalunya Ràdio").toUpperCase();
+      const pillW = Math.min(W - 96, ctx.measureText(stName).width + 44);
+      const pillX = (W - pillW) / 2;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
+      drawRoundedRect(ctx, pillX, 92, pillW, 44, 22);
+      ctx.fill();
+      ctx.fillStyle = accent;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(stName, W / 2, 114);
+      ctx.restore();
+
+      // Cover art 460x460
+      const artSize = 460;
+      const artX = (W - artSize) / 2;
+      const artY = 190;
+      ctx.save();
+      ctx.shadowColor = "rgba(0, 0, 0, 0.58)";
+      ctx.shadowBlur = 42;
+      ctx.shadowOffsetY = 18;
+      ctx.fillStyle = "#19191f";
+      drawRoundedRect(ctx, artX, artY, artSize, artSize, 32);
+      ctx.fill();
+      ctx.restore();
+
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.save();
+        drawRoundedRect(ctx, artX, artY, artSize, artSize, 32);
+        ctx.clip();
+        const s = Math.max(artSize / img.naturalWidth, artSize / img.naturalHeight);
+        const dw = img.naturalWidth * s;
+        const dh = img.naturalHeight * s;
+        ctx.drawImage(img, artX + (artSize - dw) / 2, artY + (artSize - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+
+      // Program name
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = accent;
+      ctx.font = "700 28px system-ui, -apple-system, sans-serif";
+      const progLines = wrapCanvasLines(ctx, clip.programa || "", W - 96, 1);
+      ctx.fillText(progLines[0] || "", W / 2, 704);
+
+      // Episode title
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 40px system-ui, -apple-system, sans-serif";
+      const titleLines = wrapCanvasLines(ctx, clip.titol || "", W - 88, 3);
+      titleLines.forEach((line, i) => {
+        ctx.fillText(line, W / 2, 760 + i * 50);
+      });
+
+      // Date
+      const dateTxt = formatProgramDate(clip.data) || "";
+      if (dateTxt) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.65)";
+        ctx.font = "600 24px system-ui, -apple-system, sans-serif";
+        ctx.fillText(dateTxt, W / 2, 760 + Math.max(1, titleLines.length) * 50 + 26);
+      }
+
+      // Progress bar
+      const barW = W - 112;
+      const barX = 56;
+      const barY = 1110;
+      const dur = Math.max(1, shareClipState.outSec - shareClipState.inSec);
+      const ratio = Math.max(0, Math.min(1, progressRatio));
+      ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+      drawRoundedRect(ctx, barX, barY, barW, 10, 5);
+      ctx.fill();
+      if (ratio > 0) {
+        ctx.fillStyle = accent;
+        drawRoundedRect(ctx, barX, barY, Math.max(10, barW * ratio), 10, 5);
+        ctx.fill();
+      }
+
+      ctx.font = "600 22px system-ui, -apple-system, sans-serif";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.textAlign = "left";
+      ctx.fillText(formatClipTime(Math.floor(dur * ratio)), barX, barY + 24);
+      ctx.textAlign = "right";
+      ctx.fillText(formatClipTime(dur), barX + barW, barY + 24);
+      ctx.restore();
+    }
+
+    function syncShareClipTrimUI(changed = null) {
+      const durTotal = Math.max(MIN_SHARE_CLIP_SEC, shareClipState.duration);
+      let i = Math.max(0, Math.min(durTotal - MIN_SHARE_CLIP_SEC, Math.round(shareClipState.inSec)));
+      let o = Math.max(MIN_SHARE_CLIP_SEC, Math.min(durTotal, Math.round(shareClipState.outSec)));
+
+      if (changed === "in") {
+        if (o - i < MIN_SHARE_CLIP_SEC) o = Math.min(durTotal, i + MIN_SHARE_CLIP_SEC);
+        if (o - i > MAX_SHARE_CLIP_SEC) o = Math.min(durTotal, i + MAX_SHARE_CLIP_SEC);
+      } else if (changed === "out") {
+        if (o - i < MIN_SHARE_CLIP_SEC) i = Math.max(0, o - MIN_SHARE_CLIP_SEC);
+        if (o - i > MAX_SHARE_CLIP_SEC) i = Math.max(0, o - MAX_SHARE_CLIP_SEC);
+      } else {
+        if (o - i < MIN_SHARE_CLIP_SEC) o = Math.min(durTotal, i + MIN_SHARE_CLIP_SEC);
+        if (o - i > MAX_SHARE_CLIP_SEC) i = Math.max(0, o - MAX_SHARE_CLIP_SEC);
+      }
+
+      shareClipState.inSec = i;
+      shareClipState.outSec = o;
+      shareClipState.lastBlob = null;
+
+      if (shareClipInRange) {
+        shareClipInRange.max = String(durTotal - MIN_SHARE_CLIP_SEC);
+        shareClipInRange.value = String(i);
+      }
+      if (shareClipOutRange) {
+        shareClipOutRange.max = String(durTotal);
+        shareClipOutRange.value = String(o);
+      }
+      if (shareClipInLabel) shareClipInLabel.textContent = formatClipTime(i);
+      if (shareClipOutLabel) shareClipOutLabel.textContent = formatClipTime(o);
+      if (shareClipDurLabel) shareClipDurLabel.textContent = `${formatClipTime(o - i)} (màx. 2:00)`;
+      if (shareClipExportBtn && !shareClipState.busy) {
+        shareClipExportBtn.textContent = "Exporta i comparteix";
+      }
+      if (!shareClipState.isVideo) drawShareCard916(0);
+    }
+
+    function openShareClipModal(clip) {
+      if (!clip || !shareClipModal) return;
+      stopSharePreview();
+      const media = getActiveClipMedia();
+      const isVideo = !!clip.isVideo;
+      const rawDur = (Number.isFinite(media?.duration) && media.duration > 0) ? media.duration : Number(clip.durada || 60);
+      const duration = Math.max(MIN_SHARE_CLIP_SEC + 1, Math.floor(rawDur));
+      const cur = Math.min(duration, Math.max(0, Math.floor(media?.currentTime || 0)));
+      const outSec = cur >= 5 ? cur : Math.min(duration, 30);
+      const inSec = Math.max(0, outSec - 30);
+
+      shareClipState.open = true;
+      shareClipState.clip = clip;
+      shareClipState.isVideo = isVideo;
+      shareClipState.duration = duration;
+      shareClipState.inSec = inSec;
+      shareClipState.outSec = outSec;
+      shareClipState.busy = false;
+      shareClipState.lastBlob = null;
+      shareClipState.artworkImg = null;
+
+      const st = clip.station || "catradio";
+      const accent = STREAMS[st]?.accent || "#FFD100";
+      shareClipModal.style.setProperty("--share-accent", accent);
+      if (shareClipExportBtn) {
+        shareClipExportBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(st));
+        shareClipExportBtn.disabled = false;
+        shareClipExportBtn.textContent = "Exporta i comparteix";
+      }
+      if (shareClipPreviewPlayBtn) {
+        shareClipPreviewPlayBtn.disabled = false;
+        shareClipPreviewPlayBtn.textContent = isVideo ? "Mira" : "Escolta";
+      }
+      if (shareClipRatioBadge) shareClipRatioBadge.textContent = isVideo ? "16:9" : "9:16";
+      setShareClipProgress(0, "", false);
+
+      if (isVideo) {
+        if (shareClipCanvas) shareClipCanvas.style.display = "none";
+        if (shareClipVideoPreview) {
+          shareClipVideoPreview.style.display = "block";
+          const vUrl = clip.mp4 || media?.currentSrc || media?.src || "";
+          shareClipVideoPreview.src = toMediaProxyUrl(vUrl);
+          shareClipVideoPreview.onloadedmetadata = () => {
+            try { shareClipVideoPreview.currentTime = shareClipState.inSec; } catch {}
+          };
+        }
+      } else {
+        if (shareClipVideoPreview) {
+          shareClipVideoPreview.style.display = "none";
+          shareClipVideoPreview.removeAttribute("src");
+        }
+        if (shareClipCanvas) shareClipCanvas.style.display = "block";
+        const artSrc = clip.quadrada || clip.imatge || clip.miniatura || "";
+        if (artSrc) {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            shareClipState.artworkImg = img;
+            if (shareClipState.open && !shareClipState.isVideo) drawShareCard916(0);
+          };
+          img.src = toMediaProxyUrl(artSrc);
+          shareClipState.artworkImg = img;
+        }
+      }
+
+      syncShareClipTrimUI();
+      shareClipModal.classList.add("is-open");
+      shareClipModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeShareClipModal() {
+      if (!shareClipModal || shareClipState.busy) return;
+      stopSharePreview();
+      shareClipState.open = false;
+      shareClipModal.classList.remove("is-open");
+      shareClipModal.setAttribute("aria-hidden", "true");
+      if (shareClipVideoPreview) {
+        shareClipVideoPreview.removeAttribute("src");
+        shareClipVideoPreview.load();
+      }
+    }
+
+    async function fetchWithProgress(url, onProgress) {
+      const resp = await fetch(url);
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const total = Number(resp.headers.get("content-length")) || 0;
+      if (!resp.body || !total) {
+        const buf = await resp.arrayBuffer();
+        onProgress(1);
+        return new Uint8Array(buf);
+      }
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        onProgress(Math.min(1, received / total));
+      }
+      const out = new Uint8Array(received);
+      let offset = 0;
+      for (const c of chunks) {
+        out.set(c, offset);
+        offset += c.byteLength;
+      }
+      return out;
+    }
+
+    async function exportAudio916Mp4(clip, inSec, outSec) {
+      const clipDur = Math.max(MIN_SHARE_CLIP_SEC, outSec - inSec);
+      const mp3Url = toMediaProxyUrl(clip.mp3);
+      setShareClipProgress(4, "Descarregant àudio…");
+      const mp3Bytes = await fetchWithProgress(mp3Url, (r) => {
+        setShareClipProgress(4 + Math.round(r * 28), `Descarregant àudio… ${Math.round(r * 100)}%`);
+      });
+
+      setShareClipProgress(34, "Descodificant àudio…");
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AudioCtx();
+      const decoded = await audioCtx.decodeAudioData(mp3Bytes.buffer.slice(0));
+      const sr = decoded.sampleRate;
+      const startSample = Math.max(0, Math.floor(inSec * sr));
+      const endSample = Math.min(decoded.length, Math.floor(outSec * sr));
+      const totalSamples = Math.max(sr, endSample - startSample);
+      const numChannels = Math.min(2, decoded.numberOfChannels || 1);
+
+      const canWebCodecs = typeof VideoEncoder === "function" && typeof AudioEncoder === "function" && typeof VideoFrame === "function" && typeof AudioData === "function";
+      if (canWebCodecs) {
+        const { Muxer, ArrayBufferTarget } = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs");
+        const target = new ArrayBufferTarget();
+        const muxer = new Muxer({
+          target,
+          video: { codec: "avc", width: 720, height: 1280 },
+          audio: { codec: "aac", numberOfChannels: 2, sampleRate: sr },
+          fastStart: "in-memory"
+        });
+
+        let encError = null;
+        const videoEncoder = new VideoEncoder({
+          output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+          error: (e) => { encError = e; }
+        });
+        videoEncoder.configure({
+          codec: "avc1.42001f",
+          width: 720,
+          height: 1280,
+          bitrate: 2_000_000,
+          framerate: 10
+        });
+
+        const audioEncoder = new AudioEncoder({
+          output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+          error: (e) => { encError = e; }
+        });
+        audioEncoder.configure({
+          codec: "mp4a.40.2",
+          numberOfChannels: 2,
+          sampleRate: sr,
+          bitrate: 128_000
+        });
+
+        setShareClipProgress(40, "Codificant àudio…");
+        const ch0 = decoded.getChannelData(0);
+        const ch1 = numChannels > 1 ? decoded.getChannelData(1) : ch0;
+        const CHUNK_FRAMES = 4096;
+        for (let pos = 0; pos < totalSamples; pos += CHUNK_FRAMES) {
+          if (encError) throw encError;
+          const frames = Math.min(CHUNK_FRAMES, totalSamples - pos);
+          const planar = new Float32Array(frames * 2);
+          planar.set(ch0.subarray(startSample + pos, startSample + pos + frames), 0);
+          planar.set(ch1.subarray(startSample + pos, startSample + pos + frames), frames);
+          const audioData = new AudioData({
+            format: "f32-planar",
+            sampleRate: sr,
+            numberOfFrames: frames,
+            numberOfChannels: 2,
+            timestamp: Math.round((pos / sr) * 1_000_000),
+            data: planar
+          });
+          audioEncoder.encode(audioData);
+          audioData.close();
+        }
+
+        const fps = 10;
+        const totalFrames = Math.ceil(clipDur * fps);
+        for (let f = 0; f < totalFrames; f++) {
+          if (encError) throw encError;
+          drawShareCard916(f / Math.max(1, totalFrames - 1));
+          const frame = new VideoFrame(shareClipCanvas, {
+            timestamp: Math.round((f / fps) * 1_000_000),
+            duration: Math.round((1 / fps) * 1_000_000)
+          });
+          videoEncoder.encode(frame, { keyFrame: f % 20 === 0 });
+          frame.close();
+          if (f % 8 === 0) {
+            setShareClipProgress(45 + Math.round((f / totalFrames) * 50), `Generant vídeo 9:16… ${Math.round((f / totalFrames) * 100)}%`);
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        }
+
+        setShareClipProgress(97, "Finalitzant MP4…");
+        await videoEncoder.flush();
+        await audioEncoder.flush();
+        videoEncoder.close();
+        audioEncoder.close();
+        if (encError) throw encError;
+        muxer.finalize();
+        try { await audioCtx.close(); } catch {}
+        return new Blob([target.buffer], { type: "video/mp4" });
+      }
+
+      // Fallback MediaRecorder si el navegador no suporta WebCodecs
+      setShareClipProgress(45, "Gravant vídeo 9:16…");
+      const sliceBuf = audioCtx.createBuffer(numChannels, totalSamples, sr);
+      for (let c = 0; c < numChannels; c++) {
+        sliceBuf.getChannelData(c).set(decoded.getChannelData(c).subarray(startSample, startSample + totalSamples));
+      }
+      const dest = audioCtx.createMediaStreamDestination();
+      const srcNode = audioCtx.createBufferSource();
+      srcNode.buffer = sliceBuf;
+      srcNode.connect(dest);
+      const stream = new MediaStream([...shareClipCanvas.captureStream(10).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+      const mime = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
+      const rec = new MediaRecorder(stream, { mimeType: mime });
+      const parts = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) parts.push(e.data); };
+      const donePromise = new Promise((resolve) => { rec.onstop = () => resolve(new Blob(parts, { type: mime })); });
+      rec.start(250);
+      srcNode.start();
+      const startedAt = performance.now();
+      const tick = setInterval(() => {
+        const el = (performance.now() - startedAt) / 1000;
+        const r = Math.min(1, el / clipDur);
+        drawShareCard916(r);
+        setShareClipProgress(45 + Math.round(r * 52), `Generant vídeo 9:16… ${Math.round(r * 100)}%`);
+      }, 100);
+      srcNode.onended = () => {
+        clearInterval(tick);
+        rec.stop();
+        try { audioCtx.close(); } catch {}
+      };
+      return await donePromise;
+    }
+
+    async function getFFmpegInstance() {
+      if (ffmpegInstancePromise) return ffmpegInstancePromise;
+      ffmpegInstancePromise = (async () => {
+        const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+          import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js"),
+          import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js")
+        ]);
+        const ffmpegBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm";
+        const coreBase = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm";
+        const workerText = (await (await fetch(`${ffmpegBase}/worker.js`)).text())
+          .replace('from "./const.js"', `from "${ffmpegBase}/const.js"`)
+          .replace('from "./errors.js"', `from "${ffmpegBase}/errors.js"`);
+        const classWorkerURL = URL.createObjectURL(new Blob([workerText], { type: "text/javascript" }));
+        const ffmpeg = new FFmpeg();
+        await ffmpeg.load({
+          coreURL: await toBlobURL(`${coreBase}/ffmpeg-core.js`, "text/javascript"),
+          wasmURL: await toBlobURL(`${coreBase}/ffmpeg-core.wasm`, "application/wasm"),
+          classWorkerURL
+        });
+        return ffmpeg;
+      })().catch((err) => {
+        ffmpegInstancePromise = null;
+        throw err;
+      });
+      return ffmpegInstancePromise;
+    }
+
+    async function exportVideo169Mp4(clip, inSec, outSec) {
+      const clipDur = Math.max(MIN_SHARE_CLIP_SEC, outSec - inSec);
+      const media = getActiveClipMedia();
+      const vUrl = toMediaProxyUrl(clip.mp4 || media?.currentSrc || media?.src || "");
+      if (!vUrl) throw new Error("No s'ha trobat l'URL del vídeo");
+
+      setShareClipProgress(8, "Carregant motor de vídeo…");
+      const [ffmpeg, videoBytes] = await Promise.all([
+        getFFmpegInstance(),
+        fetchWithProgress(vUrl, (r) => {
+          setShareClipProgress(10 + Math.round(r * 55), `Descarregant vídeo… ${Math.round(r * 100)}%`);
+        })
+      ]);
+
+      setShareClipProgress(70, "Retallant fragment 16:9…");
+      await ffmpeg.writeFile("input.mp4", videoBytes);
+      await ffmpeg.exec([
+        "-ss", String(inSec),
+        "-i", "input.mp4",
+        "-t", String(clipDur),
+        "-c", "copy",
+        "-movflags", "+faststart",
+        "output.mp4"
+      ]);
+      setShareClipProgress(95, "Finalitzant MP4…");
+      const outData = await ffmpeg.readFile("output.mp4");
+      try { await ffmpeg.deleteFile("input.mp4"); } catch {}
+      try { await ffmpeg.deleteFile("output.mp4"); } catch {}
+      return new Blob([outData.buffer], { type: "video/mp4" });
+    }
+
+    async function deliverShareBlob(blob, filename, clip) {
+      const ext = blob.type.includes("webm") ? "webm" : "mp4";
+      const finalName = filename.replace(/\.(mp4|webm)$/i, `.${ext}`);
+      const file = new File([blob], finalName, { type: blob.type || "video/mp4" });
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: clip?.titol || "Tall de Catalunya Ràdio",
+            text: clip?.programa ? `${clip.programa} — ${clip.titol || ""}` : (clip?.titol || "")
+          });
+          return;
+        } catch (err) {
+          if (err?.name === "AbortError") return;
+        }
+      }
+      const a = document.createElement("a");
+      const objUrl = URL.createObjectURL(blob);
+      a.href = objUrl;
+      a.download = finalName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+      showOfflineNotice("Vídeo descarregat!", "info");
+    }
+
+    if (shareClipModal) {
+      shareClipCloseBtn?.addEventListener("click", closeShareClipModal);
+      shareClipModal.addEventListener("click", (e) => {
+        if (e.target === shareClipModal) closeShareClipModal();
+      });
+      shareClipInRange?.addEventListener("input", () => {
+        shareClipState.inSec = Number(shareClipInRange.value);
+        syncShareClipTrimUI("in");
+      });
+      shareClipOutRange?.addEventListener("input", () => {
+        shareClipState.outSec = Number(shareClipOutRange.value);
+        syncShareClipTrimUI("out");
+      });
+      shareClipModal.querySelectorAll("[data-nudge]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [which, deltaStr] = btn.dataset.nudge.split(":");
+          const delta = Number(deltaStr);
+          if (which === "in") {
+            shareClipState.inSec += delta;
+            syncShareClipTrimUI("in");
+          } else {
+            shareClipState.outSec += delta;
+            syncShareClipTrimUI("out");
+          }
+        });
+      });
+      shareClipPreviewPlayBtn?.addEventListener("click", () => {
+        if (shareClipState.busy || !shareClipState.clip) return;
+        if (shareClipState.previewPlaying) {
+          stopSharePreview();
+          return;
+        }
+        const mainMedia = getActiveClipMedia();
+        if (mainMedia && !mainMedia.paused) mainMedia.pause();
+        shareClipState.previewPlaying = true;
+        shareClipPreviewPlayBtn.textContent = "Atura";
+        const { inSec, outSec, clip, isVideo } = shareClipState;
+        const dur = Math.max(1, outSec - inSec);
+
+        if (isVideo && shareClipVideoPreview) {
+          shareClipVideoPreview.currentTime = inSec;
+          shareClipVideoPreview.play().catch(() => {});
+          const onTick = () => {
+            if (!shareClipState.previewPlaying) return;
+            if (shareClipVideoPreview.currentTime >= outSec || shareClipVideoPreview.ended) {
+              stopSharePreview();
+              return;
+            }
+            shareClipState.previewRaf = requestAnimationFrame(onTick);
+          };
+          shareClipState.previewRaf = requestAnimationFrame(onTick);
+        } else {
+          if (!shareClipState.previewAudio) {
+            shareClipState.previewAudio = new Audio();
+            shareClipState.previewAudio.playsInline = true;
+          }
+          const pa = shareClipState.previewAudio;
+          const src = toMediaProxyUrl(clip.mp3);
+          if (pa.src !== new URL(src, location.href).href) pa.src = src;
+          pa.currentTime = inSec;
+          pa.play().catch(() => {});
+          const onTick = () => {
+            if (!shareClipState.previewPlaying) return;
+            const cur = pa.currentTime;
+            if (cur >= outSec || pa.ended) {
+              stopSharePreview();
+              return;
+            }
+            drawShareCard916(Math.max(0, Math.min(1, (cur - inSec) / dur)));
+            shareClipState.previewRaf = requestAnimationFrame(onTick);
+          };
+          shareClipState.previewRaf = requestAnimationFrame(onTick);
+        }
+      });
+
+      shareClipExportBtn?.addEventListener("click", async () => {
+        if (shareClipState.busy || !shareClipState.clip) return;
+        const { clip, inSec, outSec, isVideo } = shareClipState;
+        if (shareClipState.lastBlob) {
+          await deliverShareBlob(shareClipState.lastBlob, shareClipState.lastFilename, clip);
+          return;
+        }
+        stopSharePreview();
+        shareClipState.busy = true;
+        shareClipExportBtn.disabled = true;
+        if (shareClipPreviewPlayBtn) shareClipPreviewPlayBtn.disabled = true;
+        try {
+          const blob = isVideo
+            ? await exportVideo169Mp4(clip, inSec, outSec)
+            : await exportAudio916Mp4(clip, inSec, outSec);
+          const safeTitle = String(clip.titol || "tall").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "tall";
+          const filename = `${safeTitle}-${isVideo ? "16x9" : "9x16"}.mp4`;
+          shareClipState.lastBlob = blob;
+          shareClipState.lastFilename = filename;
+          setShareClipProgress(100, "Llest!");
+          shareClipExportBtn.textContent = "Comparteix de nou";
+          await deliverShareBlob(blob, filename, clip);
+        } catch (err) {
+          setShareClipProgress(0, `Error: ${err?.message || "No s'ha pogut exportar"}`);
+        } finally {
+          shareClipState.busy = false;
+          shareClipExportBtn.disabled = false;
+          if (shareClipPreviewPlayBtn) shareClipPreviewPlayBtn.disabled = false;
+        }
+      });
+    }
       document.addEventListener("click", (e) => {
         if (!clipMoreMenu.classList.contains("is-open")) return;
         if (e.target.closest("#clipMoreMenu, #clipMoreBtn")) return;
