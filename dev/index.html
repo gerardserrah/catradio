@@ -5930,6 +5930,21 @@
       background: var(--item-accent, #ffd100);
     }
 
+    .clip-download-btn.is-downloading svg {
+      display: none !important;
+    }
+
+    .clip-download-btn.is-downloading #clipDownloadLabel {
+      display: inline-block !important;
+      font-family: var(--font-bold);
+      font-size: 12.5px;
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--clip-accent, var(--accent-color));
+    }
+
     .clip-download-btn.is-downloaded {
       background: none !important;
       border: none !important;
@@ -13839,6 +13854,7 @@
       const active = activeDownloads.get(idKey);
       const downloaded = isClipDownloaded(idKey);
       const isDone = downloaded && !active;
+      clipDownloadBtn.classList.toggle("is-downloading", !!active);
       clipDownloadBtn.classList.toggle("is-downloaded", isDone);
       clipDownloadBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(currentClip.station));
       const iconEl = clipDownloadBtn.querySelector("svg");
@@ -13848,13 +13864,18 @@
         clipDownloadLabel.textContent = "";
         clipDownloadBtn.setAttribute("aria-label", "Descarregat (clica per eliminar)");
         clipDownloadBtn.title = "Descarregat (clica per eliminar)";
+      } else if (active) {
+        if (iconEl) iconEl.outerHTML = DL_ICON_ARROW_SVG;
+        clipDownloadLabel.style.display = "inline-block";
+        clipDownloadLabel.textContent = active.pct > 0 ? `${active.pct}%` : "…";
+        const dlText = active.pct > 0 ? `Descarregant ${active.pct}%` : "Descarregant…";
+        clipDownloadBtn.setAttribute("aria-label", dlText);
+        clipDownloadBtn.title = dlText;
       } else {
         if (iconEl) iconEl.outerHTML = DL_ICON_ARROW_SVG;
         clipDownloadLabel.style.display = "none";
         clipDownloadLabel.textContent = "";
-        const dlText = active
-          ? (active.pct > 0 ? `Descarregant ${active.pct}%` : "Descarregant…")
-          : "Descarrega per escoltar sense connexió";
+        const dlText = "Descarrega per escoltar sense connexió";
         clipDownloadBtn.setAttribute("aria-label", dlText);
         clipDownloadBtn.title = dlText;
       }
