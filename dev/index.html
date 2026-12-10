@@ -20829,8 +20829,8 @@
         searchState.prevBrowseMode = "home";
         searchState.browseMode = "program";
         searchState.programs = [prog];
-        collapseSheet();
         loadProgramClips(prog, true);
+        animateSheetTo(true);
       } finally {
         openingProgramFromPlayer = false;
       }
