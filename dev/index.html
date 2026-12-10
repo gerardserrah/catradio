@@ -3650,8 +3650,8 @@
       height: 22px;
       border-radius: 50%;
       border: none;
-      background: rgba(10, 10, 10, 0.72);
-      color: rgba(255, 255, 255, 0.88);
+      background: rgba(10, 10, 10, 0.9);
+      color: #ffffff;
       font-size: 14px;
       line-height: 1;
       display: inline-flex;
@@ -15499,6 +15499,14 @@
 
     if (openContinueBtn) {
       openContinueBtn.addEventListener("click", () => openContinueView(false));
+    }
+
+    if (tallsLogoWrap) {
+      tallsLogoWrap.addEventListener("click", () => {
+        if (searchState.browseMode === "continue" && !searchState.selectedProgram) {
+          returnToTallsHome(false);
+        }
+      });
     }
 
     if (continueClearAllBtn) {
