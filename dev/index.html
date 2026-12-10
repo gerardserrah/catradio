@@ -7581,9 +7581,12 @@
     }
 
     .clip-more-btn {
+      position: relative;
       display: none;
-      width: 32px;
+      width: 22px;
       height: 32px;
+      padding: 0;
+      margin-left: -6px;
       border-radius: 50%;
       border: none;
       background: transparent;
@@ -7593,6 +7596,12 @@
       justify-content: center;
       cursor: pointer;
       transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .clip-more-btn::before {
+      content: "";
+      position: absolute;
+      inset: -6px -8px;
     }
 
     .clip-more-btn:active {
