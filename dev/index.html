@@ -20633,8 +20633,10 @@
         icatMusicBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
       });
       document.addEventListener("click", (e) => {
-        if (!e.target.closest("#icatMusicWrap")) closeIcatMusicMenu();
-      });
+        if (!icatMusicMenu.classList.contains("is-open")) return;
+        if (e.target.closest("#icatMusicWrap, .bottom-controls")) return;
+        closeIcatMusicMenu();
+      }, true);
     }
 
     function openSheet() { animateSheetTo(false, { flip: true }); }
