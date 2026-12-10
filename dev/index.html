@@ -14445,6 +14445,7 @@
         const idKey = String(currentClip.id);
         const active = activeDownloads.get(idKey);
         if (active) {
+          cancelActiveDownload(idKey);
           return;
         }
         if (isClipDownloaded(idKey)) {
