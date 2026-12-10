@@ -5931,22 +5931,14 @@
     }
 
     .clip-download-btn.is-downloaded {
-      background: var(--clip-accent, var(--accent-color)) !important;
-      border-color: transparent !important;
-      color: #0a0a0a !important;
-      padding-left: 8px !important;
-      padding-right: 8px !important;
+      background: none !important;
+      border: none !important;
+      color: var(--clip-accent, var(--accent-color)) !important;
     }
 
     .clip-download-btn.is-downloaded svg {
-      color: #0a0a0a !important;
-      stroke: #0a0a0a !important;
-    }
-
-    .clip-download-btn.is-downloaded.light-text,
-    .clip-download-btn.is-downloaded.light-text svg {
-      color: #ffffff !important;
-      stroke: #ffffff !important;
+      color: var(--clip-accent, var(--accent-color)) !important;
+      stroke: var(--clip-accent, var(--accent-color)) !important;
     }
 
     .dl-modal-backdrop {
@@ -6690,20 +6682,33 @@
 
     body.clip-mode .clip-controls > .time-actions {
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      flex-wrap: nowrap;
+      gap: 0;
       width: 100%;
+      padding: 0 28px;
+      box-sizing: border-box;
       margin-top: 12px;
     }
 
-    body.clip-mode .clip-controls > .time-actions .clip-switch-media-btn {
-      order: -1;
-      height: 34px !important;
-      padding: 0 13px !important;
-      font-size: 12.5px;
-      gap: 6px;
+    body.clip-mode .clip-stage .clip-switch-media-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: none;
+      color: var(--clip-accent, var(--accent-color));
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+
+    body.clip-mode .clip-stage .clip-switch-media-btn:active {
+      transform: scale(0.88);
+      opacity: 0.72;
     }
 
     @keyframes clipMediaSwitchIn {
@@ -7526,8 +7531,8 @@
 
     .clip-queue-badge {
       position: absolute;
-      top: -3px;
-      right: -3px;
+      top: 1px;
+      right: 1px;
       min-width: 15px;
       height: 15px;
       padding: 0 4px;
@@ -7708,31 +7713,37 @@
     .clip-controls .jump-pill svg { color: var(--clip-accent, var(--accent-color)); }
 
     .clip-transcript-btn,
-    .clip-summary-btn,
-    .clip-desc-btn {
-      display: none;
+    .clip-summary-btn {
+      display: none !important;
     }
 
     .clip-desc-btn,
-    .clip-transcript-btn,
-    .clip-summary-btn,
     .clip-download-btn,
     .clip-queue-btn {
-      width: 34px !important;
-      min-width: 34px !important;
-      height: 34px !important;
-      border-radius: 50% !important;
+      display: inline-flex !important;
+      width: 40px !important;
+      min-width: 40px !important;
+      height: 40px !important;
+      border-radius: 12px !important;
+      border: none !important;
+      background: none !important;
+      box-shadow: none !important;
       padding: 0 !important;
       justify-content: center;
+      color: var(--clip-accent, var(--accent-color));
+    }
+
+    .clip-desc-btn:not(.is-available) {
+      opacity: 0.32;
+      pointer-events: none;
     }
 
     .clip-desc-btn svg,
-    .clip-transcript-btn svg,
-    .clip-summary-btn svg,
     .clip-download-btn svg,
     .clip-queue-btn svg {
-      width: 16px !important;
-      height: 16px !important;
+      width: 22px !important;
+      height: 22px !important;
+      color: var(--clip-accent, var(--accent-color));
     }
 
     .transcript-toolbar {
@@ -7900,31 +7911,9 @@
       display: none !important;
     }
 
-    .clip-transcript-btn.is-active,
-    .clip-summary-btn.is-active,
     .clip-desc-btn.is-active,
     .clip-queue-btn.is-active {
-      background: var(--clip-accent, var(--accent-color));
-      border-color: var(--clip-accent, var(--accent-color));
-      color: #0a0a0a;
-    }
-
-    .clip-transcript-btn.is-active svg,
-    .clip-summary-btn.is-active svg,
-    .clip-desc-btn.is-active svg,
-    .clip-queue-btn.is-active svg {
-      color: #0a0a0a;
-    }
-
-    .clip-transcript-btn.is-active.light-text,
-    .clip-transcript-btn.is-active.light-text svg,
-    .clip-summary-btn.is-active.light-text,
-    .clip-summary-btn.is-active.light-text svg,
-    .clip-desc-btn.is-active.light-text,
-    .clip-desc-btn.is-active.light-text svg,
-    .clip-queue-btn.is-active.light-text,
-    .clip-queue-btn.is-active.light-text svg {
-      color: #ffffff;
+      background: color-mix(in srgb, var(--clip-accent, var(--accent-color)) 16%, transparent) !important;
     }
 
     .clip-transcript-wrap {
@@ -8556,6 +8545,9 @@
         <img class="clip-video-prog-thumb" id="clipVideoProgThumb" alt="" />
         <div class="clip-meta-text">
           <div class="clip-video-prog-row">
+            <button type="button" class="clip-switch-media-btn" id="clipSwitchMediaBtn" style="display:none;" aria-label="Canvia entre àudio i vídeo">
+              <span id="clipSwitchMediaIcon" style="display:inline-flex;align-items:center;"></span>
+            </button>
             <p class="clip-tag" id="clipTag">A LA CARTA</p>
             <span class="clip-video-subdate" id="clipVideoSubDate"></span>
           </div>
@@ -8598,36 +8590,23 @@
         <div class="time-labels">
           <span class="clip-time" id="clipElapsed">0:00</span>
           <div class="time-actions">
-            <button class="jump-pill clip-desc-btn" id="clipDescBtn" title="Descripció" aria-label="Veure la descripció" aria-pressed="false">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9.5"></circle>
-                <line x1="12" y1="16" x2="12" y2="11.5"></line>
-                <circle cx="12" cy="8.2" r="0.8" fill="currentColor" stroke="none"></circle>
-              </svg>
-            </button>
-            <button class="jump-pill clip-transcript-btn" id="clipTranscriptBtn" title="Transcripció" aria-label="Activar o desactivar la transcripció" aria-pressed="false">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                <line x1="8" y1="9" x2="16" y2="9"></line>
-                <line x1="8" y1="13" x2="13" y2="13"></line>
-              </svg>
-            </button>
-            <button class="jump-pill clip-summary-btn" id="clipSummaryBtn" title="Resum IA" aria-label="Resum amb IA" aria-pressed="false">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z"></path>
-                <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"></path>
-              </svg>
-            </button>
             <button class="jump-pill clip-download-btn" id="clipDownloadBtn" title="Descarrega" aria-label="Descarrega per escoltar sense connexió">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
                 <path d="M4 19h16"></path>
               </svg>
               <span id="clipDownloadLabel" style="display:none"></span>
             </button>
+            <button class="jump-pill clip-desc-btn" id="clipDescBtn" title="Descripció" aria-label="Veure la descripció" aria-pressed="false">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5"></circle>
+                <line x1="12" y1="16" x2="12" y2="11.5"></line>
+                <circle cx="12" cy="8.2" r="0.8" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </button>
             <button class="jump-pill clip-queue-btn" id="clipQueueBtn" title="Cua de reproducció" aria-label="Veure la cua de reproducció" aria-pressed="false">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="8" y1="6" x2="20" y2="6"></line>
                 <line x1="8" y1="12" x2="20" y2="12"></line>
                 <line x1="8" y1="18" x2="20" y2="18"></line>
@@ -8637,10 +8616,8 @@
               </svg>
               <span class="clip-queue-badge" id="clipQueueBadge"></span>
             </button>
-            <button class="jump-pill clip-switch-media-btn" id="clipSwitchMediaBtn" style="display:none;" aria-label="Canvia entre àudio i vídeo">
-              <span id="clipSwitchMediaIcon" style="display:inline-flex;align-items:center;"></span>
-              <span id="clipSwitchMediaLabel">Vídeo</span>
-            </button>
+            <button class="jump-pill clip-transcript-btn" id="clipTranscriptBtn" title="Transcripció" aria-label="Activar o desactivar la transcripció" aria-pressed="false" style="display:none;"></button>
+            <button class="jump-pill clip-summary-btn" id="clipSummaryBtn" title="Resum IA" aria-label="Resum amb IA" aria-pressed="false" style="display:none;"></button>
           </div>
           <span class="clip-time" id="clipRemaining">-0:00</span>
         </div>
@@ -19137,9 +19114,10 @@
       if (clipSwitchMediaLabel) clipSwitchMediaLabel.textContent = item.isVideo ? "Àudio" : "Vídeo";
       if (clipSwitchMediaIcon) {
         clipSwitchMediaIcon.innerHTML = item.isVideo
-          ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`
-          : `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+          ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`
+          : `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
       }
+      clipSwitchMediaBtn.title = item.isVideo ? "Canvia a àudio" : "Canvia a vídeo";
       clipSwitchMediaBtn.style.display = "inline-flex";
     }
 
