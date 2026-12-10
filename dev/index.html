@@ -5773,7 +5773,7 @@
     .tall-queue-fg {
       position: relative;
       z-index: 2;
-      background: var(--bg, #0b0b0b);
+      background: transparent;
       border-radius: 13px;
       will-change: transform;
       transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
@@ -12987,8 +12987,9 @@
           </div>
         </button>`;
         const lightCls = LIGHT_ICON_STATIONS.includes(st) ? " light-text" : "";
+        const allowQueueSwipe = !!searchState.selectedProgram || (!searchState.open && searchState.browseMode === "home");
         const wrapQueueSwipe = (innerHtml) => {
-          if (!searchState.selectedProgram) return innerHtml;
+          if (!allowQueueSwipe) return innerHtml;
           return `<div class="tall-queue-swipe-row${lightCls}" data-q-idx="${idx}" data-q-id="${escapeHtml(it.id)}" data-open="0" style="--item-accent:${accent};--stagger-i:${i}">
             <div class="tall-queue-actions" aria-hidden="true">
               <button type="button" class="tall-q-btn tall-q-next" data-q-action="next" data-q-idx="${idx}" title="A continuació" aria-label="Reprodueix a continuació">
@@ -17501,137 +17502,6 @@
       switchTallsStation(nextEm, slideDir);
     });
 
-    // Slide horitzontal a Últims talls (idèntic al de pestanyes dins d'un programa)
-    if (programTabViewport && programTabTrack) {
-      let tallsSwipe = null;
-      programTabViewport.addEventListener("touchstart", (e) => {
-        if (searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
-        if (e.touches.length !== 1) return;
-        if (e.target.closest("input, .talls-chips")) return;
-        const t = e.touches[0];
-        tallsSwipe = {
-          startX: t.clientX,
-          startY: t.clientY,
-          dx: 0,
-          active: false,
-          cancelled: false,
-          startT: performance.now(),
-          width: programTabTrack.clientWidth || (window.innerWidth - 36),
-          offsetTop: 0
-        };
-      }, { passive: true });
-
-      programTabViewport.addEventListener("touchmove", (e) => {
-        if (!tallsSwipe || tallsSwipe.cancelled || searchState.selectedProgram || searchState.open || searchState.browseMode !== "home") return;
-        if (e.touches.length !== 1) return;
-        const t = e.touches[0];
-        const dx = t.clientX - tallsSwipe.startX;
-        const dy = t.clientY - tallsSwipe.startY;
-        if (!tallsSwipe.active) {
-          if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
-            tallsSwipe.cancelled = true;
-            return;
-          }
-          if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-            const curIdx = HOME_STATIONS.indexOf(tallsState.emissora);
-            if ((dx < 0 && curIdx >= 0 && curIdx < HOME_STATIONS.length - 1) || (dx > 0 && curIdx > 0)) {
-              tallsSwipe.active = true;
-              tallsSwipe.offsetTop = getProgramTabScrollOffset();
-              const topCss = tallsSwipe.offsetTop > 0 ? `${tallsSwipe.offsetTop}px` : "";
-              if (programTabPanePrev) {
-                programTabPanePrev.style.top = topCss;
-                if (curIdx > 0) {
-                  prefetchTallsStation(HOME_STATIONS[curIdx - 1]);
-                  programTabPanePrev.innerHTML = renderTallsStationPreviewHtml(HOME_STATIONS[curIdx - 1]);
-                } else {
-                  programTabPanePrev.innerHTML = "";
-                }
-              }
-              if (programTabPaneNext) {
-                programTabPaneNext.style.top = topCss;
-                if (curIdx < HOME_STATIONS.length - 1) {
-                  prefetchTallsStation(HOME_STATIONS[curIdx + 1]);
-                  programTabPaneNext.innerHTML = renderTallsStationPreviewHtml(HOME_STATIONS[curIdx + 1]);
-                } else {
-                  programTabPaneNext.innerHTML = "";
-                }
-              }
-              programTabViewport.classList.add("is-swiping");
-              const maxPaneH = Math.max(
-                programTabTrack.offsetHeight || 0,
-                programTabPanePrev ? programTabPanePrev.scrollHeight : 0,
-                programTabPaneNext ? programTabPaneNext.scrollHeight : 0
-              );
-              if (maxPaneH > 0) programTabTrack.style.minHeight = `${maxPaneH}px`;
-              programTabTrack.style.transition = "none";
-            } else {
-              tallsSwipe.cancelled = true;
-              return;
-            }
-          } else {
-            return;
-          }
-        }
-        const curIdx = HOME_STATIONS.indexOf(tallsState.emissora);
-        let damped = dx;
-        if ((dx > 0 && curIdx <= 0) || (dx < 0 && curIdx >= HOME_STATIONS.length - 1)) {
-          damped = dx * 0.25;
-        }
-        tallsSwipe.dx = damped;
-        programTabTrack.style.transform = `translate3d(${damped.toFixed(1)}px, 0, 0)`;
-      }, { passive: true });
-
-      const finishTallsSwipe = () => {
-        if (!tallsSwipe) return;
-        const s = tallsSwipe;
-        tallsSwipe = null;
-        if (!s.active) return;
-        const curIdx = HOME_STATIONS.indexOf(tallsState.emissora);
-        const dt = Math.max(1, performance.now() - s.startT);
-        const velocity = Math.abs(s.dx) / dt;
-        let dir = 0;
-        if ((s.dx < -60 || (s.dx < -28 && velocity > 0.4)) && curIdx >= 0 && curIdx < HOME_STATIONS.length - 1) dir = 1;
-        else if ((s.dx > 60 || (s.dx > 28 && velocity > 0.4)) && curIdx > 0) dir = -1;
-
-        programTabTrack.style.transition = "transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)";
-        if (dir !== 0) {
-          const targetX = dir > 0 ? -(s.width + 22) : (s.width + 22);
-          programTabTrack.style.transform = `translate3d(${targetX}px, 0, 0)`;
-          const nextEm = HOME_STATIONS[curIdx + dir];
-          tallsManualChoice = true;
-          setTimeout(() => {
-            programTabViewport.classList.remove("is-swiping");
-            programTabTrack.style.transition = "none";
-            programTabTrack.style.transform = "";
-            programTabTrack.style.minHeight = "";
-            if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
-            if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
-            if (s.offsetTop > 0 && tallsPage) tallsPage.scrollTop = Math.max(0, tallsPage.scrollTop - s.offsetTop);
-            loadTalls(nextEm, true, false);
-            const activeChip = tallsChips?.querySelector(`.talls-chip[data-emissora="${nextEm}"]`);
-            if (activeChip && tallsChips) {
-              try {
-                const targetLeft = activeChip.offsetLeft - (tallsChips.clientWidth - activeChip.offsetWidth) / 2;
-                tallsChips.scrollTo({ left: Math.max(0, targetLeft), behavior: "smooth" });
-              } catch (e) {}
-            }
-          }, 240);
-        } else {
-          programTabTrack.style.transform = "translate3d(0, 0, 0)";
-          setTimeout(() => {
-            programTabViewport.classList.remove("is-swiping");
-            programTabTrack.style.transition = "";
-            programTabTrack.style.transform = "";
-            programTabTrack.style.minHeight = "";
-            if (programTabPanePrev) { programTabPanePrev.style.top = ""; programTabPanePrev.innerHTML = ""; }
-            if (programTabPaneNext) { programTabPaneNext.style.top = ""; programTabPaneNext.innerHTML = ""; }
-          }, 240);
-        }
-      };
-      programTabViewport.addEventListener("touchend", finishTallsSwipe, { passive: true });
-      programTabViewport.addEventListener("touchcancel", finishTallsSwipe, { passive: true });
-    }
-
     tallsMore.addEventListener("click", () => {
       if (searchState.selectedProgram) loadProgramClips(searchState.selectedProgram, false);
       else if (isSearchActive()) loadSearch(searchState.query, false);
@@ -17744,7 +17614,9 @@
       if (qBtn) {
         e.stopPropagation();
         const qIdx = Number(qBtn.dataset.qIdx);
-        const item = searchState.items[qIdx] || tallsState.items[qIdx];
+        const item = searchState.selectedProgram
+          ? (searchState.items[qIdx] || tallsState.items[qIdx])
+          : (tallsState.items[qIdx] || searchState.items[qIdx]);
         const row = qBtn.closest(".tall-queue-swipe-row");
         if (row) {
           row.dataset.open = "0";
@@ -17966,7 +17838,8 @@
       const getQueueOpenWidth = () => (playbackQueue.length === 0 ? 68 : 126);
 
       tallsList.addEventListener("touchstart", (e) => {
-        if (!searchState.selectedProgram || downloadsEditMode || e.touches.length !== 1) return;
+        const canQueueSwipeHere = !!searchState.selectedProgram || (!searchState.open && searchState.browseMode === "home");
+        if (!canQueueSwipeHere || downloadsEditMode || e.touches.length !== 1) return;
         const t = e.touches[0];
         if (t.clientX < 28) return;
         const row = e.target.closest(".tall-queue-swipe-row");
@@ -18026,7 +17899,9 @@
         s.fg.style.transition = "";
         if (playbackQueue.length === 0 && s.x > s.openW + 34) {
           const qIdx = Number(s.row.dataset.qIdx);
-          const item = searchState.items[qIdx] || tallsState.items[qIdx];
+          const item = searchState.selectedProgram
+            ? (searchState.items[qIdx] || tallsState.items[qIdx])
+            : (tallsState.items[qIdx] || searchState.items[qIdx]);
           s.row.dataset.open = "0";
           s.row.classList.remove("is-swiping");
           s.fg.style.transform = "";
