@@ -20260,7 +20260,7 @@
         }
 
         if (miniArt) miniArt.style.opacity = "0";
-        const prevSheetOffset = sheetOffset;
+        const prevSheetOffset = parseFloat(playerSheet.style.getPropertyValue("--sheet-offset")) || 0;
         if (miniPlayer) miniPlayer.style.transition = "none";
         setSheetOffset(travel);
         if (miniPlayer) void miniPlayer.offsetWidth;
