@@ -2305,6 +2305,23 @@
       display: inline-flex;
     }
 
+    .talls-header.is-continue-header .talls-header-inner {
+      position: relative;
+      justify-content: center;
+    }
+
+    .talls-header.is-continue-header .program-header-back {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      margin-right: 0;
+    }
+
+    .talls-header.is-continue-header .program-header-back:active {
+      transform: translateY(-50%) scale(0.9);
+    }
+
     .program-header-actions {
       display: none;
       margin-left: 0;
