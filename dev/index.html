@@ -16359,15 +16359,8 @@
       }, { passive: false });
     }
 
-    let suppressNextHomeProgramClick = false;
     if (homeProgramsTrack) {
       homeProgramsTrack.addEventListener("click", (e) => {
-        if (suppressNextHomeProgramClick) {
-          suppressNextHomeProgramClick = false;
-          e.preventDefault();
-          e.stopPropagation();
-          return;
-        }
         const card = e.target.closest(".program-card");
         if (!card) return;
         const prog = getVisibleHomePrograms()[Number(card.dataset.idx)];
@@ -16601,34 +16594,10 @@
 
     if (homeProgramsTrack) {
       homeProgramsTrack.addEventListener("pointerdown", (e) => {
-        if (e.pointerType === "mouse" && e.button !== 0) return;
         const card = e.target.closest(".program-card");
         if (!card) return;
         const prog = getVisibleHomePrograms()[Number(card.dataset.idx)];
-        if (!prog) return;
-        prefetchProgram(prog);
-        const downX = e.clientX;
-        const downY = e.clientY;
-        const pointerId = e.pointerId;
-        let holdTimer = setTimeout(() => {
-          holdTimer = null;
-          suppressNextHomeProgramClick = true;
-          setTimeout(() => { suppressNextHomeProgramClick = false; }, 350);
-          toggleProgramFavorite(prog);
-          if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) {}
-          showOfflineNotice(isProgramFavorite(prog.id) ? "Afegit a favorits" : "Eliminat de favorits", "fav");
-        }, 420);
-        const cancelHold = (ev) => {
-          if (ev.pointerId !== pointerId) return;
-          if (ev.type === "pointermove" && Math.hypot(ev.clientX - downX, ev.clientY - downY) <= 8) return;
-          if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-          window.removeEventListener("pointermove", cancelHold);
-          window.removeEventListener("pointerup", cancelHold);
-          window.removeEventListener("pointercancel", cancelHold);
-        };
-        window.addEventListener("pointermove", cancelHold, { passive: true });
-        window.addEventListener("pointerup", cancelHold, { passive: true });
-        window.addEventListener("pointercancel", cancelHold, { passive: true });
+        if (prog) prefetchProgram(prog);
       }, { passive: true });
     }
     if (programsGrid) {
@@ -16680,37 +16649,7 @@
           if (prog) prefetchProgram(prog);
         }
 
-        if (!card.classList.contains("is-fav") || !canReorderFavoritesHere()) {
-          if (favReorderMode) return;
-          const list = !hasSearchQueryOrProgram()
-            ? getAllProgramsSorted()
-            : searchState.programs;
-          const prog = list[Number(card.dataset.idx)];
-          if (!prog) return;
-          const downX = e.clientX;
-          const downY = e.clientY;
-          const pointerId = e.pointerId;
-          let holdTimer = setTimeout(() => {
-            holdTimer = null;
-            suppressNextProgramClick = true;
-            setTimeout(() => { suppressNextProgramClick = false; }, 350);
-            toggleProgramFavorite(prog);
-            if (navigator.vibrate) try { navigator.vibrate(12); } catch (err) {}
-            showOfflineNotice(isProgramFavorite(prog.id) ? "Afegit a favorits" : "Eliminat de favorits", "fav");
-          }, 420);
-          const cancelHold = (ev) => {
-            if (ev.pointerId !== pointerId) return;
-            if (ev.type === "pointermove" && Math.hypot(ev.clientX - downX, ev.clientY - downY) <= 8) return;
-            if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-            window.removeEventListener("pointermove", cancelHold);
-            window.removeEventListener("pointerup", cancelHold);
-            window.removeEventListener("pointercancel", cancelHold);
-          };
-          window.addEventListener("pointermove", cancelHold, { passive: true });
-          window.addEventListener("pointerup", cancelHold, { passive: true });
-          window.addEventListener("pointercancel", cancelHold, { passive: true });
-          return;
-        }
+        if (!card.classList.contains("is-fav") || !canReorderFavoritesHere()) return;
         if (favReorderMode) {
           e.preventDefault();
           startFavCardDrag(card, e.pointerId, e.clientX, e.clientY);
