@@ -3974,6 +3974,11 @@
 
     .talls-chip.is-active.light-text { color: #ffffff; }
 
+    #programFilterChips .talls-chip:not(.is-active) {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
     .talls-list {
       display: flex;
       flex-direction: column;
@@ -6717,8 +6722,8 @@
       margin: 0;
       gap: 5px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.045);
       color: #ffffff;
       font-family: var(--font-bold);
       font-size: 11.5px;
@@ -20279,7 +20284,7 @@
       if (clipSwitchMediaIcon) {
         clipSwitchMediaIcon.innerHTML = item.isVideo
           ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`
-          : `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+          : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"></rect><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"></polygon></svg>`;
       }
       clipSwitchMediaBtn.title = item.isVideo ? "Canvia a àudio" : "Canvia a vídeo";
       clipSwitchMediaBtn.style.display = "inline-flex";
