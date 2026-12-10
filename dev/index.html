@@ -3446,6 +3446,10 @@
 
     .continue-track::-webkit-scrollbar { display: none; }
 
+    .continue-track.is-animating {
+      scroll-snap-type: none;
+    }
+
     .continue-card {
       position: relative;
       flex: 0 0 184px;
@@ -3461,11 +3465,36 @@
       text-align: left;
       color: inherit;
       scroll-snap-align: start;
+      overflow: hidden;
       transition: transform 0.16s ease, background 0.18s ease;
       -webkit-tap-highlight-color: transparent;
     }
 
     .continue-card:active { transform: scale(0.97); }
+
+    .continue-card.is-dismissing {
+      pointer-events: none;
+      opacity: 0;
+      filter: blur(10px);
+      transform: scale(0.86);
+      flex: 0 0 0px;
+      width: 0;
+      min-width: 0;
+      padding-left: 0;
+      padding-right: 0;
+      margin-right: -10px;
+      border-left-width: 0;
+      border-right-width: 0;
+      transition:
+        opacity 0.24s ease,
+        filter 0.26s ease,
+        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        flex-basis 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-right 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        border-width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
 
     .continue-card-thumb {
       position: relative;
@@ -12546,6 +12575,8 @@
         continueSection.style.display = "none";
         return;
       }
+      const hadCards = continueTrack.children.length > 0;
+      const prevScrollLeft = hadCards ? continueTrack.scrollLeft : 0;
       continueTrack.innerHTML = entries.map((p) => {
         const it = p.item;
         const em = it.emissora || "PUC_CR";
@@ -12566,7 +12597,7 @@
         </div>`;
       }).join("");
       continueSection.style.display = (isHome && isDefaultHome) ? "block" : "none";
-      continueTrack.scrollLeft = 0;
+      continueTrack.scrollLeft = prevScrollLeft;
     }
 
     if (continueTrack) {
@@ -12575,10 +12606,24 @@
         if (dismissBtn) {
           e.stopPropagation();
           const did = String(dismissBtn.dataset.dismissId || "");
+          const cardEl = dismissBtn.closest(".continue-card");
           if (did && clipProgressMap[did]) {
             clipProgressMap[did].dismissed = true;
             persistClipProgressMap();
-            renderContinueListening();
+            if (cardEl && !cardEl.classList.contains("is-dismissing")) {
+              continueTrack.classList.add("is-animating");
+              void cardEl.offsetWidth;
+              cardEl.classList.add("is-dismissing");
+              setTimeout(() => {
+                if (cardEl.parentElement) cardEl.remove();
+                continueTrack.classList.remove("is-animating");
+                if (!continueTrack.querySelector(".continue-card")) {
+                  renderContinueListening();
+                }
+              }, 390);
+            } else {
+              renderContinueListening();
+            }
           }
           return;
         }
