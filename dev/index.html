@@ -3601,8 +3601,8 @@
     .continue-card.is-dismissing {
       pointer-events: none;
       opacity: 0;
-      filter: blur(10px);
-      transform: scale(0.86);
+      filter: blur(16px);
+      transform: scale(0.84) translateY(-4px);
       flex: 0 0 0px;
       width: 0;
       min-width: 0;
@@ -3612,14 +3612,14 @@
       border-left-width: 0;
       border-right-width: 0;
       transition:
-        opacity 0.24s ease,
-        filter 0.26s ease,
-        transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-        flex-basis 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        margin-right 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-        border-width 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+        flex-basis 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        width 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        padding 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        margin-right 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.14s,
+        border-width 0.54s cubic-bezier(0.16, 1, 0.3, 1) 0.14s;
     }
 
     .continue-card-thumb {
@@ -12831,7 +12831,7 @@
                 if (!continueTrack.querySelector(".continue-card")) {
                   renderContinueListening();
                 }
-              }, 390);
+              }, 700);
             } else {
               renderContinueListening();
             }
