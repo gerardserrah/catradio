@@ -5024,9 +5024,7 @@
     }
 
     .snooze-menu {
-      position: absolute;
-      bottom: calc(100% + 10px);
-      right: 0;
+      position: fixed;
       width: 236px;
       padding: 13px;
       border-radius: 22px;
@@ -5039,20 +5037,27 @@
       flex-direction: column;
       gap: 10px;
       opacity: 0;
-      filter: blur(8px);
-      transform: translateY(6px) scale(0.98);
+      transform: translateY(6px) scale(0.92);
       transform-origin: bottom right;
       pointer-events: none;
+      visibility: hidden;
       touch-action: pan-y;
-      transition: opacity 0.22s ease, filter 0.26s cubic-bezier(0.22, 1, 0.36, 1), transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      z-index: 20;
+      transition:
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0.24s;
+      z-index: 95;
     }
 
     .snooze-menu.is-open {
       opacity: 1;
-      filter: blur(0px);
       transform: translateY(0) scale(1);
       pointer-events: auto;
+      visibility: visible;
+      transition:
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0s;
     }
 
     .snooze-menu-title {
@@ -7548,14 +7553,29 @@
       backdrop-filter: blur(24px) saturate(1.6);
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
-      display: none;
+      display: flex;
       flex-direction: column;
       gap: 2px;
+      opacity: 0;
+      transform: translateY(6px) scale(0.92);
+      transform-origin: bottom right;
+      pointer-events: none;
+      visibility: hidden;
+      transition:
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0.24s;
     }
 
     .clip-more-menu.is-open {
-      display: flex;
-      animation: tallsViewEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+      visibility: visible;
+      transition:
+        opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0s;
     }
 
     .clip-more-item {
@@ -20364,15 +20384,17 @@
       if (clipSnoozeBtn) clipSnoozeBtn.setAttribute("aria-expanded", "false");
     }
 
+    let snoozeAnchorWrap = null;
     function toggleSnoozeMenu(wrap, btn) {
       if (!snoozeMenu || !wrap) return;
-      const wasOpenHere = snoozeMenu.classList.contains("is-open") && snoozeMenu.parentElement === wrap;
+      const wasOpenHere = snoozeMenu.classList.contains("is-open") && snoozeAnchorWrap === wrap;
       if (wasOpenHere) {
         closeSnoozeMenu();
         return;
       }
-      if (snoozeMenu.parentElement !== wrap) {
-        wrap.appendChild(snoozeMenu);
+      snoozeAnchorWrap = wrap;
+      if (snoozeMenu.parentElement !== document.body) {
+        document.body.appendChild(snoozeMenu);
       }
       if (sleepTimerMode === "duration") {
         const remMins = Math.max(1, Math.ceil((sleepTimerEndMs - Date.now()) / 60000));
@@ -20381,6 +20403,17 @@
         setSnoozeWheelValues(0, 15);
       }
       updateSnoozeUI();
+      if (btn) {
+        const rect = btn.getBoundingClientRect();
+        const menuW = snoozeMenu.offsetWidth || 236;
+        const menuH = snoozeMenu.offsetHeight || 240;
+        const left = Math.max(12, Math.min(window.innerWidth - menuW - 12, rect.right - menuW));
+        const top = Math.max(12, rect.top - menuH - 10);
+        snoozeMenu.style.left = `${Math.round(left)}px`;
+        snoozeMenu.style.top = `${Math.round(top)}px`;
+        snoozeMenu.style.bottom = "auto";
+        snoozeMenu.style.right = "auto";
+      }
       document.body.classList.add("snooze-open");
       snoozeMenu.classList.add("is-open");
       snoozeMenu.setAttribute("aria-hidden", "false");
@@ -20430,13 +20463,29 @@
         snoozeMenu.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
       });
     }
-    const closeSnoozeOnOutsidePointer = (e) => {
-      if (snoozeMenu && snoozeMenu.classList.contains("is-open") && !e.target.closest(".snooze-wrap")) {
-        closeSnoozeMenu();
+    let snoozeClosedThisTap = false;
+    document.addEventListener("pointerdown", (e) => {
+      if (!snoozeMenu || !snoozeMenu.classList.contains("is-open")) return;
+      if (e.target.closest("#snoozeMenu, #liveSnoozeBtn, #clipSnoozeBtn")) return;
+      snoozeClosedThisTap = true;
+      setTimeout(() => { snoozeClosedThisTap = false; }, 450);
+      closeSnoozeMenu();
+    }, true);
+    document.addEventListener("click", (e) => {
+      if (snoozeClosedThisTap) {
+        snoozeClosedThisTap = false;
+        if (!e.target.closest("#snoozeMenu, #liveSnoozeBtn, #clipSnoozeBtn")) {
+          e.stopPropagation();
+          e.preventDefault();
+        }
+        return;
       }
-    };
-    document.addEventListener("pointerdown", closeSnoozeOnOutsidePointer, true);
-    document.addEventListener("click", closeSnoozeOnOutsidePointer, true);
+      if (snoozeMenu && snoozeMenu.classList.contains("is-open") && !e.target.closest("#snoozeMenu, #liveSnoozeBtn, #clipSnoozeBtn")) {
+        closeSnoozeMenu();
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    }, true);
 
     [clipAudio, clipVideo].filter(Boolean).forEach((el) => {
       el.addEventListener("ended", () => {
