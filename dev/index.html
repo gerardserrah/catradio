@@ -13102,10 +13102,93 @@
       return d >= 900;
     }
 
+    function normalizeContinueTitle(s) {
+      return String(s || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    function areSameEpisodeMediaVariants(a, b) {
+      const itemA = a?.item;
+      const itemB = b?.item;
+      if (!itemA || !itemB) return false;
+      const idA = String(itemA.id || "");
+      const idB = String(itemB.id || "");
+      if (!idA || !idB || idA === idB) return false;
+      if (Boolean(itemA.isVideo) === Boolean(itemB.isVideo)) return false;
+
+      if ((a.altId && String(a.altId) === idB) || (b.altId && String(b.altId) === idA)) {
+        return true;
+      }
+      if (typeof altMediaCache !== "undefined") {
+        const altA = altMediaCache.get(`${idA}:${itemA.isVideo ? 1 : 0}`);
+        if (altA?.id && String(altA.id) === idB) return true;
+        const altB = altMediaCache.get(`${idB}:${itemB.isVideo ? 1 : 0}`);
+        if (altB?.id && String(altB.id) === idA) return true;
+      }
+
+      const pidA = itemA.programaId ? String(itemA.programaId) : "";
+      const pidB = itemB.programaId ? String(itemB.programaId) : "";
+      const pnameA = normalizeProgramMatchName(itemA.programa || "");
+      const pnameB = normalizeProgramMatchName(itemB.programa || "");
+      const sameProgram = (pidA && pidB)
+        ? pidA === pidB
+        : (pnameA && pnameB && pnameA === pnameB);
+      if (!sameProgram) return false;
+
+      const tA = normalizeContinueTitle(itemA.titol || "");
+      const tB = normalizeContinueTitle(itemB.titol || "");
+      if (tA && tB) {
+        if (tA === tB) return true;
+        if (tA.length >= 12 && tB.length >= 12 && (tA.includes(tB.slice(0, 18)) || tB.includes(tA.slice(0, 18)))) {
+          return true;
+        }
+      }
+
+      const dayA = String(itemA.data || "").slice(0, 10);
+      const dayB = String(itemB.data || "").slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dayA) && dayA === dayB) {
+        const durA = Number(a.d || itemA.durada || 0);
+        const durB = Number(b.d || itemB.durada || 0);
+        if (!tA || !tB) return true;
+        if (durA > 0 && durB > 0 && Math.abs(durA - durB) <= Math.max(600, Math.min(durA, durB) * 0.35)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function dismissContinueEntryById(did) {
+      const target = did ? clipProgressMap[did] : null;
+      if (!target) return false;
+      target.dismissed = true;
+      if (target.item) {
+        for (const p of Object.values(clipProgressMap)) {
+          if (p && p !== target && !p.dismissed && areSameEpisodeMediaVariants(target, p)) {
+            p.dismissed = true;
+          }
+        }
+      }
+      persistClipProgressMap();
+      return true;
+    }
+
     function getContinueListeningEntries(limit = 12) {
-      const list = Object.values(clipProgressMap)
-        .filter((p) => p && p.item && !p.done && !p.dismissed && p.t >= 60 && p.d > 0 && (p.d - p.t) > 30)
+      const sorted = Object.values(clipProgressMap)
+        .filter((p) => p && p.item && p.d > 0 && (p.done || p.dismissed || p.t >= 60))
         .sort((a, b) => (b.u || 0) - (a.u || 0));
+      const seenLatest = [];
+      const list = [];
+      for (const p of sorted) {
+        if (seenLatest.some((latest) => areSameEpisodeMediaVariants(latest, p))) continue;
+        seenLatest.push(p);
+        if (!p.done && !p.dismissed && p.t >= 60 && (p.d - p.t) > 30) {
+          list.push(p);
+        }
+      }
       return limit > 0 ? list.slice(0, limit) : list;
     }
 
@@ -13189,9 +13272,7 @@
           e.stopPropagation();
           const did = String(dismissBtn.dataset.dismissId || "");
           const cardEl = dismissBtn.closest(".continue-card");
-          if (did && clipProgressMap[did]) {
-            clipProgressMap[did].dismissed = true;
-            persistClipProgressMap();
+          if (dismissContinueEntryById(did)) {
             if (cardEl && !cardEl.classList.contains("is-dismissing")) {
               continueTrack.classList.add("is-animating");
               void cardEl.offsetWidth;
@@ -13236,6 +13317,9 @@
       if (!isNearEnd && pos < minTrackSec) return;
       lastClipProgressSaveTs = now;
       const prev = clipProgressMap[idKey];
+      const knownAltId = (typeof clipAltMedia !== "undefined" && clipAltMedia?.id && String(clipAltMedia.id) !== idKey)
+        ? String(clipAltMedia.id)
+        : (prev?.altId || null);
       const itemSnapshot = fullProg ? {
         id: String(currentClip.id),
         titol: currentClip.titol || "",
@@ -13258,6 +13342,7 @@
         done: isNearEnd,
         dismissed: false,
         u: Date.now(),
+        ...(knownAltId ? { altId: knownAltId } : {}),
         ...(itemSnapshot ? { item: itemSnapshot } : {})
       };
       persistClipProgressMap();
@@ -15896,9 +15981,9 @@
       continueClearAllBtn.addEventListener("click", () => {
         const entries = getContinueListeningEntries(0);
         if (!entries.length) return;
-        entries.forEach((p) => {
-          if (p?.item?.id && clipProgressMap[String(p.item.id)]) {
-            clipProgressMap[String(p.item.id)].dismissed = true;
+        Object.values(clipProgressMap).forEach((p) => {
+          if (p && p.item && !p.done && !p.dismissed && p.t >= 60 && p.d > 0 && (p.d - p.t) > 30) {
+            p.dismissed = true;
           }
         });
         persistClipProgressMap();
@@ -17975,9 +18060,7 @@
         e.stopPropagation();
         const did = String(cPageDismiss.dataset.continuePageDismiss || "");
         const row = cPageDismiss.closest(".continue-page-row");
-        if (did && clipProgressMap[did]) {
-          clipProgressMap[did].dismissed = true;
-          persistClipProgressMap();
+        if (dismissContinueEntryById(did)) {
           if (row && !row.classList.contains("is-dismissing")) {
             row.classList.add("is-dismissing");
             setTimeout(() => {
