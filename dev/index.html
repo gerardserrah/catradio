@@ -5692,6 +5692,15 @@
       display: block;
     }
 
+    body.clip-video-mode .clip-stage .artwork {
+      display: none;
+    }
+
+    body.clip-video-mode .clip-stage .artwork-wrapper,
+    body.clip-video-mode .clip-stage .artwork-wrapper.is-shrunk {
+      box-shadow: none !important;
+    }
+
     .tall-item-row {
       display: flex;
       align-items: center;
@@ -7577,17 +7586,17 @@
       height: 32px;
       border-radius: 50%;
       border: none;
-      background: rgba(255, 255, 255, 0.12);
+      background: transparent;
       color: #ffffff;
       flex-shrink: 0;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.15s ease, transform 0.15s ease;
+      transition: opacity 0.15s ease, transform 0.15s ease;
     }
 
     .clip-more-btn:active {
-      background: rgba(255, 255, 255, 0.22);
+      opacity: 0.65;
       transform: scale(0.94);
     }
 
@@ -7732,13 +7741,13 @@
 
     .clip-controls .jump-pill svg { color: var(--clip-accent, var(--accent-color)); }
 
-    .clip-transcript-btn,
+    .clip-download-btn,
     .clip-summary-btn {
       display: none !important;
     }
 
+    .clip-transcript-btn,
     .clip-desc-btn,
-    .clip-download-btn,
     .clip-queue-btn {
       display: inline-flex !important;
       width: 40px !important;
@@ -7753,13 +7762,14 @@
       color: var(--clip-accent, var(--accent-color));
     }
 
+    .clip-transcript-btn:not(.is-available),
     .clip-desc-btn:not(.is-available) {
       opacity: 0.32;
       pointer-events: none;
     }
 
+    .clip-transcript-btn svg,
     .clip-desc-btn svg,
-    .clip-download-btn svg,
     .clip-queue-btn svg {
       width: 22px !important;
       height: 22px !important;
@@ -7931,6 +7941,7 @@
       display: none !important;
     }
 
+    .clip-transcript-btn.is-active,
     .clip-desc-btn.is-active,
     .clip-queue-btn.is-active {
       background: color-mix(in srgb, var(--clip-accent, var(--accent-color)) 16%, transparent) !important;
@@ -8611,7 +8622,14 @@
         <div class="time-labels">
           <span class="clip-time" id="clipElapsed">0:00</span>
           <div class="time-actions">
-            <button class="jump-pill clip-download-btn" id="clipDownloadBtn" title="Descarrega" aria-label="Descarrega per escoltar sense connexió">
+            <button class="jump-pill clip-transcript-btn" id="clipTranscriptBtn" title="Transcripció" aria-label="Activar o desactivar la transcripció" aria-pressed="false">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                <line x1="8" y1="9" x2="16" y2="9"></line>
+                <line x1="8" y1="13" x2="13" y2="13"></line>
+              </svg>
+            </button>
+            <button class="jump-pill clip-download-btn" id="clipDownloadBtn" title="Descarrega" aria-label="Descarrega per escoltar sense connexió" style="display:none;">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 3v12"></path>
                 <polyline points="7 10 12 15 17 10"></polyline>
@@ -8637,7 +8655,6 @@
               </svg>
               <span class="clip-queue-badge" id="clipQueueBadge"></span>
             </button>
-            <button class="jump-pill clip-transcript-btn" id="clipTranscriptBtn" title="Transcripció" aria-label="Activar o desactivar la transcripció" aria-pressed="false" style="display:none;"></button>
             <button class="jump-pill clip-summary-btn" id="clipSummaryBtn" title="Resum IA" aria-label="Resum amb IA" aria-pressed="false" style="display:none;"></button>
           </div>
           <span class="clip-time" id="clipRemaining">-0:00</span>
@@ -12113,6 +12130,20 @@
       return d.getFullYear() !== now.getFullYear() ? `${dm} ${d.getFullYear()}` : dm;
     }
 
+    function formatProgramDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      const now = new Date();
+      const dayStart = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+      const diffDays = Math.round((dayStart(now) - dayStart(d)) / 86400000);
+      if (diffDays === 0) return "Avui";
+      if (diffDays === 1) return "Ahir";
+      const month = MESOS_CA[d.getMonth()];
+      const monthPrep = /^[aeiouàèéíòóú]/i.test(month) ? `d'${month}` : `de ${month}`;
+      return `${d.getDate()} ${monthPrep} ${d.getFullYear()}`;
+    }
+
     function escapeHtml(str) {
       return String(str || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
@@ -13030,7 +13061,7 @@
         const videoBadge = it.isVideo
           ? `<span class="tall-video-badge" aria-label="Vídeo"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>`
           : "";
-        const dateStr = formatTallDate(it.data, true, true);
+        const dateStr = hideProgramLabel ? formatProgramDate(it.data) : formatTallDate(it.data, true, true);
         const subHtml = (!hideProgramLabel && it.programa)
           ? `<span class="tall-prog-inline">${escapeHtml(it.programa)}</span>${dateStr ? ` · ${escapeHtml(dateStr)}` : ""}`
           : escapeHtml(dateStr);
@@ -16869,7 +16900,13 @@
           if (typeof data.videoBeforeMoments === "boolean" && nextPage === 1) {
             searchState.programVideoBeforeMoments = data.videoBeforeMoments;
           }
-          searchState.programCategories = data.categories;
+          searchState.programCategories = data.incompleteCategories
+            ? {
+                sencers: !!(data.categories.sencers || searchState.programCategories?.sencers),
+                moments: !!(data.categories.moments || searchState.programCategories?.moments),
+                videos: !!(data.categories.videos || searchState.programCategories?.videos)
+              }
+            : data.categories;
           updateProgramFilterChips();
         } else if (items.length > 0 && searchState.programFilter) {
           searchState.programCategories = {
@@ -16946,11 +16983,13 @@
         }
         if (token !== searchState.token || !searchState.selectedProgram || String(searchState.selectedProgram.id) !== String(program.id)) return;
         if (reset && nextPage === 1 && data && Array.isArray(data.items) && data.items.length > 0) {
-          const ts = Date.now();
-          programDataCache.set(cacheKey, { ts, data });
-          if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
-          if (data.categories && typeof data.categories === "object") {
-            saveProgramCacheToStorage(program.id, data);
+          if (!data.incompleteCategories) {
+            const ts = Date.now();
+            programDataCache.set(cacheKey, { ts, data });
+            if (data.filter) programDataCache.set(`${program.id}:${data.filter}`, { ts, data });
+            if (data.categories && typeof data.categories === "object") {
+              saveProgramCacheToStorage(program.id, data);
+            }
           }
         }
         applyProgramData(data, hasAnyCache);
