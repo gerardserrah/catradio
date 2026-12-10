@@ -2300,7 +2300,8 @@
       background: rgba(255, 255, 255, 0.18);
     }
 
-    .talls-header.is-program-header .program-header-back {
+    .talls-header.is-program-header .program-header-back,
+    .talls-header.is-continue-header .program-header-back {
       display: inline-flex;
     }
 
@@ -8124,6 +8125,7 @@
       <div class="talls-subhead-row" id="tallsListHeadingRow">
         <h3 class="talls-subhead" id="tallsListHeading">Últims talls</h3>
         <button type="button" class="dl-edit-btn" id="downloadsEditBtn" style="display:none;">Editar</button>
+        <button type="button" class="dl-edit-btn" id="continueClearAllBtn" style="display:none;">Esborra-ho tot</button>
       </div>
       <div class="dl-bulk-bar" id="downloadsBulkBar" style="display:none;">
         <button type="button" class="dl-bulk-select-all" id="downloadsSelectAllBtn">Selecciona-ho tot</button>
@@ -11840,6 +11842,7 @@
     const homeProgramsTrack = document.getElementById("homeProgramsTrack");
     const openAllProgramsBtn = document.getElementById("openAllProgramsBtn");
     const openContinueBtn = document.getElementById("openContinueBtn");
+    const continueClearAllBtn = document.getElementById("continueClearAllBtn");
     const sonsSection = document.getElementById("sonsSection");
     const sonsTrack = document.getElementById("sonsTrack");
     const topAudiosSection = document.getElementById("topAudiosSection");
@@ -12669,6 +12672,9 @@
     function renderContinuePageList() {
       if (!tallsList) return;
       const entries = getContinueListeningEntries(0);
+      if (continueClearAllBtn) {
+        continueClearAllBtn.style.display = (searchState.browseMode === "continue" && entries.length > 0) ? "inline-flex" : "none";
+      }
       if (!entries.length) {
         tallsList.innerHTML = "";
         if (tallsStatus) {
@@ -13306,7 +13312,11 @@
       if (tallsHeader) {
         tallsHeader.classList.toggle("is-searching", open && !showingProgramHero);
         tallsHeader.classList.toggle("is-program-header", showingProgramHero);
+        tallsHeader.classList.toggle("is-continue-header", !open && mode === "continue" && !showingProgramHero);
         tallsHeader.classList.toggle("is-graella-header", !open && mode === "graella" && !showingProgramHero);
+      }
+      if (continueClearAllBtn && (open || mode !== "continue" || showingProgramHero)) {
+        continueClearAllBtn.style.display = "none";
       }
       const isDefaultHome = homeStation === "PUC_CR";
       if (sonsSection) {
@@ -13333,7 +13343,7 @@
       if (tallsPage) tallsPage.classList.toggle("is-program-view", showingProgramHero);
       renderProgramHero();
       if (browseBackBtn) {
-        const showBack = !open && mode !== "home" && mode !== "live" && mode !== "graella" && mode !== "all-programs" && mode !== "downloads" && !showingProgramHero;
+        const showBack = !open && mode !== "home" && mode !== "live" && mode !== "graella" && mode !== "all-programs" && mode !== "downloads" && mode !== "continue" && !showingProgramHero;
         browseBackBtn.style.display = showBack ? "inline-flex" : "none";
         if (browseBackLabel) {
           browseBackLabel.textContent = mode === "program" && searchState.prevBrowseMode === "all-programs"
@@ -15434,6 +15444,28 @@
       openContinueBtn.addEventListener("click", () => openContinueView(false));
     }
 
+    if (continueClearAllBtn) {
+      continueClearAllBtn.addEventListener("click", () => {
+        const entries = getContinueListeningEntries(0);
+        if (!entries.length) return;
+        entries.forEach((p) => {
+          if (p?.item?.id && clipProgressMap[String(p.item.id)]) {
+            clipProgressMap[String(p.item.id)].dismissed = true;
+          }
+        });
+        persistClipProgressMap();
+        const rows = tallsList ? Array.from(tallsList.querySelectorAll(".continue-page-row")) : [];
+        if (rows.length) {
+          rows.forEach((r) => r.classList.add("is-dismissing"));
+          setTimeout(() => {
+            if (searchState.browseMode === "continue") renderContinuePageList();
+          }, 260);
+        } else if (searchState.browseMode === "continue") {
+          renderContinuePageList();
+        }
+      });
+    }
+
     if (browseBackBtn) {
       browseBackBtn.addEventListener("click", () => {
         if (searchState.browseMode === "program") {
@@ -15903,7 +15935,13 @@
     }
 
     if (programHeaderBack) {
-      programHeaderBack.addEventListener("click", () => animateBackFromProgramView());
+      programHeaderBack.addEventListener("click", () => {
+        if (searchState.browseMode === "continue" && !searchState.selectedProgram) {
+          returnToTallsHome();
+        } else {
+          animateBackFromProgramView();
+        }
+      });
     }
 
     // Gest de lliscament lateral dins d'un programa: canviar de pestanya (estil graella) o tornar enrere (estil iOS amb desenfoc i enfosquiment)
