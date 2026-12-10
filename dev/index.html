@@ -3976,10 +3976,10 @@
     }
 
     .tall-item.is-current {
-      padding: 10px;
-      margin: 2px -4px;
-      width: calc(100% + 8px);
-      border-radius: 13px;
+      padding: 8px 14px 8px 16px;
+      margin: 2px 0;
+      width: 100%;
+      border-radius: 999px;
       background: color-mix(in srgb, var(--item-accent, #ffd100) 12%, transparent);
       border: 1px solid color-mix(in srgb, var(--item-accent, #ffd100) 32%, transparent);
     }
@@ -5531,12 +5531,17 @@
     }
 
     .tall-item-row.is-current {
-      padding: 10px;
-      margin: 2px -4px;
-      width: calc(100% + 8px);
-      border-radius: 13px;
+      padding: 8px 14px 8px 16px;
+      margin: 2px 0;
+      width: 100%;
+      border-radius: 999px;
       background: color-mix(in srgb, var(--item-accent, #ffd100) 12%, transparent);
       border: 1px solid color-mix(in srgb, var(--item-accent, #ffd100) 32%, transparent);
+    }
+
+    .tall-queue-swipe-row:has(.is-current),
+    .tall-queue-fg:has(.is-current) {
+      border-radius: 999px;
     }
 
     .tall-item-row.is-current .tall-item {
