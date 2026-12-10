@@ -18851,6 +18851,10 @@
 
     function openClipMoreMenu() {
       if (!clipMoreMenu || !clipMoreBtn) return;
+      const shareClipItem = clipMoreMenu.querySelector('[data-more-action="share-clip"]');
+      if (shareClipItem) {
+        shareClipItem.style.display = location.pathname.startsWith("/dev") ? "flex" : "none";
+      }
       if (clipMoreInfoBtn && currentClip) {
         const hasDesc = !!(clipDescBtn && clipDescBtn.classList.contains("is-available"));
         clipMoreInfoBtn.style.display = hasDesc ? "flex" : "none";
