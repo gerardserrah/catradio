@@ -6582,6 +6582,16 @@
     }
 
     @media (orientation: portrait) and (max-width: 959px) {
+      body:not(.clip-mode) #liveCenterStage {
+        justify-content: center !important;
+        padding-bottom: 24px !important;
+      }
+
+      body:not(.clip-mode) #liveCenterStage .artwork-wrapper {
+        margin-top: clamp(8px, 1.4vh, 14px) !important;
+        margin-bottom: clamp(22px, 3.4vh, 32px) !important;
+      }
+
       body.clip-mode:not(.clip-video-mode):not(.desc-open):not(.transcript-open):not(.summary-open) .clip-stage {
         justify-content: center !important;
         padding-bottom: 24px !important;
@@ -6667,10 +6677,22 @@
     }
 
     @media (orientation: portrait) and (max-width: 959px) {
-      body.clip-mode:not(.clip-video-mode) .app-shell {
+      .app-shell {
         max-width: 425px !important;
         padding-left: max(env(safe-area-inset-left, 0px), 27.5px) !important;
         padding-right: max(env(safe-area-inset-right, 0px), 27.5px) !important;
+      }
+      body:not(.clip-mode) #liveCenterStage .artwork-wrapper {
+        width: min(100%, calc(100cqh - 108px)) !important;
+        max-width: 100% !important;
+        height: auto !important;
+        aspect-ratio: 1 / 1 !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+      }
+      body:not(.clip-mode).is-live-video #liveCenterStage .artwork-wrapper {
+        width: min(100%, calc((100cqh - 108px) * 16 / 9)) !important;
+        aspect-ratio: 16 / 9 !important;
       }
       body.clip-mode:not(.clip-video-mode) .clip-stage .artwork-wrapper {
         width: min(100%, calc((100cqh - 108px) * 16 / 9)) !important;
@@ -20888,13 +20910,15 @@
           const dir = e.deltaX < 0 ? 1 : -1;
           const targetSlot = dir > 0 ? getNextBackwardsProgramSlot() : getNextForwardsProgramSlot();
           if (!targetSlot) return;
-          const stageEl = clipMode ? clipStage : liveStage;
+          const stageEl = clipMode ? clipCenterStage : liveCenterStage;
+          const artEl = clipMode ? clipArtworkWrapper : artworkWrapper;
           ttWheel = {
             dir,
             pull: 0,
             progress: 0,
             targetSlot,
             stageEl,
+            artEl,
             timer: null
           };
           timeTravelHint.classList.toggle("is-forward", dir < 0);
@@ -20902,6 +20926,7 @@
           if (timeTravelKicker) timeTravelKicker.textContent = targetSlot.dayTag || (dir < 0 ? "Programa següent" : "Programa anterior");
           timeTravelHint.classList.remove("is-settling", "is-ready");
           if (stageEl) stageEl.style.transition = "none";
+          if (artEl) artEl.style.transition = "none";
         }
 
         const deltaPull = (ttWheel.dir > 0 ? -e.deltaX : e.deltaX) * 1.15;
@@ -20928,6 +20953,12 @@
           ttWheel.stageEl.style.opacity = stageOpacity.toFixed(3);
           ttWheel.stageEl.style.filter = `blur(${stageBlur.toFixed(2)}px)`;
         }
+        if (ttWheel.artEl) {
+          const artOpacity = 1 - progress * 0.44;
+          const artBlur = progress * 7.5;
+          ttWheel.artEl.style.opacity = artOpacity.toFixed(3);
+          ttWheel.artEl.style.filter = `blur(${artBlur.toFixed(2)}px)`;
+        }
 
         const settleTtWheel = () => {
           if (!ttWheel) return;
@@ -20945,10 +20976,16 @@
             s.stageEl.style.opacity = "";
             s.stageEl.style.filter = "";
           }
+          if (s.artEl) {
+            s.artEl.style.transition = "opacity 0.28s ease, filter 0.32s ease";
+            s.artEl.style.opacity = "";
+            s.artEl.style.filter = "";
+          }
           setTimeout(() => {
             timeTravelHint.classList.remove("is-settling", "is-ready", "is-forward");
             if (timeTravelClockSvg) timeTravelClockSvg.style.transform = "";
             if (s.stageEl) s.stageEl.style.transition = "";
+            if (s.artEl) s.artEl.style.transition = "";
           }, 340);
           if (committed && s.targetSlot) {
             if (s.targetSlot.isLiveReturn) {
@@ -21509,6 +21546,7 @@
         const fwdSlot = clipMode && timeTravelCursor ? getNextForwardsProgramSlot() : null;
         if (!backSlot && !fwdSlot) return;
         const stageEl = clipMode ? clipCenterStage : liveCenterStage;
+        const artEl = clipMode ? clipArtworkWrapper : artworkWrapper;
         const t = e.touches[0];
         ttSwipe = {
           startX: t.clientX,
@@ -21521,7 +21559,8 @@
           backSlot,
           fwdSlot,
           targetSlot: null,
-          stageEl
+          stageEl,
+          artEl
         };
       }, { passive: true });
 
@@ -21551,6 +21590,7 @@
           if (timeTravelKicker) timeTravelKicker.textContent = ttSwipe.targetSlot.dayTag || (ttSwipe.dir < 0 ? "Programa següent" : "Programa anterior");
           timeTravelHint.classList.remove("is-settling", "is-ready");
           if (ttSwipe.stageEl) ttSwipe.stageEl.style.transition = "none";
+          if (ttSwipe.artEl) ttSwipe.artEl.style.transition = "none";
         }
         const pull = ttSwipe.dir > 0 ? Math.max(0, dx - 14) : Math.max(0, -dx - 14);
         const progress = Math.min(1, pull / 125);
@@ -21576,6 +21616,12 @@
           ttSwipe.stageEl.style.opacity = stageOpacity.toFixed(3);
           ttSwipe.stageEl.style.filter = `blur(${stageBlur.toFixed(2)}px)`;
         }
+        if (ttSwipe.artEl) {
+          const artOpacity = 1 - progress * 0.44;
+          const artBlur = progress * 7.5;
+          ttSwipe.artEl.style.opacity = artOpacity.toFixed(3);
+          ttSwipe.artEl.style.filter = `blur(${artBlur.toFixed(2)}px)`;
+        }
       }, { passive: true });
 
       const finishTimeTravelSwipe = () => {
@@ -21594,10 +21640,16 @@
           s.stageEl.style.opacity = "";
           s.stageEl.style.filter = "";
         }
+        if (s.artEl) {
+          s.artEl.style.transition = "opacity 0.28s ease, filter 0.32s ease";
+          s.artEl.style.opacity = "";
+          s.artEl.style.filter = "";
+        }
         setTimeout(() => {
           timeTravelHint.classList.remove("is-settling", "is-ready", "is-forward");
           if (timeTravelClockSvg) timeTravelClockSvg.style.transform = "";
           if (s.stageEl) s.stageEl.style.transition = "";
+          if (s.artEl) s.artEl.style.transition = "";
         }, 340);
         if (committed && s.targetSlot) {
           if (s.targetSlot.isLiveReturn) {
