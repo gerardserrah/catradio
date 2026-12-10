@@ -15371,7 +15371,7 @@
       }
       const noProg = !searchState.selectedProgram;
       const alreadyOnTab =
-        (tab === "home" && !searchState.open && (searchState.browseMode === "home" || searchState.browseMode === "continue") && noProg) ||
+        (tab === "home" && !searchState.open && searchState.browseMode === "home" && noProg) ||
         (tab === "all-programs" && (searchState.open || searchState.browseMode === "all-programs") && noProg && !hasSearchQueryOrProgram()) ||
         (tab === "graella" && !searchState.open && searchState.browseMode === "graella" && noProg) ||
         (tab === "downloads" && !searchState.open && searchState.browseMode === "downloads" && noProg);
