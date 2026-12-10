@@ -6768,7 +6768,7 @@
       }
       body.clip-video-mode .clip-stage .artwork-wrapper,
       body.clip-square-art.clip-video-mode .clip-stage .artwork-wrapper {
-        width: min(100vw, calc((100cqh - 96px) * 16 / 9)) !important;
+        width: min(100vw, calc((100cqh - 156px) * 16 / 9)) !important;
         max-width: 100vw !important;
         height: auto !important;
         aspect-ratio: 16 / 9 !important;
@@ -6798,6 +6798,24 @@
         height: auto !important;
         aspect-ratio: 16 / 9 !important;
       }
+    }
+
+    body.clip-video-mode.video-landscape-fs .player-sheet {
+      transform: none !important;
+      border-radius: 0 !important;
+    }
+
+    body.clip-video-mode.video-landscape-fs .clip-stage {
+      container-type: normal !important;
+      transform: none !important;
+      filter: none !important;
+      z-index: 9999 !important;
+    }
+
+    body.clip-video-mode.video-landscape-fs .stations-grid,
+    body.clip-video-mode.video-landscape-fs .clip-controls,
+    body.clip-video-mode.video-landscape-fs .clip-stage .program-meta-box {
+      display: none !important;
     }
 
     body.clip-video-mode.video-landscape-fs .clip-stage .artwork-wrapper {
