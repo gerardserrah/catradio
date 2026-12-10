@@ -20108,6 +20108,7 @@
       if (artworkWrapper) artworkWrapper.style.opacity = "";
       if (clipArtworkWrapper) clipArtworkWrapper.style.opacity = "";
       if (clipVideoProgThumb) clipVideoProgThumb.style.opacity = "";
+      if (miniArt) miniArt.style.opacity = "";
       playerSheet.classList.remove("is-flip-animating", "is-flip-controls-enter", "is-flip-controls-active");
       playerSheet.style.opacity = "";
     }
@@ -20258,7 +20259,17 @@
           bottomNav.style.pointerEvents = "auto";
         }
 
+        if (miniArt) miniArt.style.opacity = "0";
+        const prevSheetOffset = sheetOffset;
+        if (miniPlayer) miniPlayer.style.transition = "none";
+        setSheetOffset(travel);
+        if (miniPlayer) void miniPlayer.offsetWidth;
         const destMiniRect = miniArt ? miniArt.getBoundingClientRect() : miniRect;
+        setSheetOffset(prevSheetOffset);
+        if (miniPlayer) {
+          void miniPlayer.offsetWidth;
+          miniPlayer.style.transition = "";
+        }
         requestAnimationFrame(() => {
           if (flipGhostEl !== ghost) return;
           setSheetOffset(travel);
