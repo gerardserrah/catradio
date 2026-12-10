@@ -4980,6 +4980,53 @@
       color: var(--clip-accent, var(--accent-color));
     }
 
+    .live-speed-btn {
+      opacity: 0;
+      filter: blur(8px);
+      transform: translateY(-50%) scale(0.84);
+      pointer-events: none;
+      visibility: hidden;
+      transition:
+        opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.16s ease,
+        visibility 0s linear 0.36s;
+      will-change: opacity, filter, transform;
+    }
+
+    .live-speed-btn.is-visible {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(-50%) scale(1);
+      pointer-events: auto;
+      visibility: visible;
+      transition:
+        opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.16s ease,
+        visibility 0s linear 0s;
+    }
+
+    .live-speed-btn.is-visible:active {
+      transform: translateY(-50%) scale(1.06);
+      color: #ffffff;
+    }
+
+    .live-speed-btn.is-active {
+      color: var(--accent-color);
+    }
+
+    .app-shell.is-live-only .live-speed-btn,
+    body.is-live-only .live-speed-btn {
+      opacity: 0 !important;
+      filter: blur(8px) !important;
+      transform: translateY(-50%) scale(0.84) !important;
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+
     .snooze-wrap {
       position: absolute;
       right: 2px;
@@ -8697,6 +8744,7 @@
       </div>
 
       <div class="controls-row">
+        <button type="button" class="clip-speed-btn live-speed-btn" id="liveSpeedBtn" title="Velocitat de reproducció" aria-label="Velocitat de reproducció" aria-hidden="true">1×</button>
         <button class="skip-btn" id="back10Btn" aria-label="Enrere 10 segons">
           <svg width="38" height="34" viewBox="0 0 38 34" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M9 11H24.5C29.2 11 33 14.8 33 19.5C33 24.2 29.2 28 24.5 28H21.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -9571,6 +9619,8 @@
         liveJumpBtn.classList.remove("is-behind");
         lagTag.textContent = "";
         lagTag.classList.remove("is-visible");
+        setLiveSpeedVisibility(false);
+        resetLivePlaybackRate();
       }
     }
 
@@ -10912,8 +10962,16 @@
       lagTag.textContent = formatLagBubbleText(lagSeconds);
       if (lagSeconds > 4) {
         liveJumpBtn.classList.add("is-behind");
+        setLiveSpeedVisibility(true);
+        if (isPlaying && !isScrubbing && audio && audio.playbackRate !== livePlaybackRate) {
+          try { audio.playbackRate = livePlaybackRate; } catch (e) {}
+        }
       } else {
         liveJumpBtn.classList.remove("is-behind");
+        setLiveSpeedVisibility(false);
+        if (!isScrubbing && livePlaybackRate !== 1) {
+          resetLivePlaybackRate();
+        }
       }
     }
 
@@ -11084,6 +11142,8 @@
       setLoading(true);
       if (!hasTimeshiftPending) {
         currentLagSeconds = 0;
+        setLiveSpeedVisibility(false);
+        resetLivePlaybackRate();
         pausedAtEmissionMs = null;
         pausedAudioCurrentTime = null;
         pendingResumeTargetTime = null;
@@ -11436,6 +11496,7 @@
       restorePausedPositionIfNeeded();
       applyInitialLiveCushionIfNeeded();
       executePendingHourJumpIfPossible();
+      applyLivePlaybackRate();
       if (audioStallWatchdogTimer) {
         clearTimeout(audioStallWatchdogTimer);
         audioStallWatchdogTimer = null;
@@ -11691,10 +11752,60 @@
       });
     }
 
+    // Controlador de velocitat del reproductor en directe (només actiu en Timeshift)
+    const LIVE_SPEEDS = [1, 1.25, 1.5, 1.75, 2, 0.75];
+    const liveSpeedBtn = document.getElementById("liveSpeedBtn");
+    let livePlaybackRate = 1;
+    let liveTimeshiftSpeedVisible = false;
+
+    function applyLivePlaybackRate() {
+      if (audio) {
+        try {
+          if (audio.playbackRate !== livePlaybackRate) {
+            audio.playbackRate = livePlaybackRate;
+          }
+        } catch (e) {}
+      }
+      if (liveSpeedBtn) {
+        liveSpeedBtn.textContent = `${livePlaybackRate}×`;
+        liveSpeedBtn.classList.toggle("is-active", livePlaybackRate !== 1);
+      }
+    }
+
+    function resetLivePlaybackRate() {
+      if (livePlaybackRate !== 1) {
+        livePlaybackRate = 1;
+      }
+      applyLivePlaybackRate();
+    }
+
+    function setLiveSpeedVisibility(isBehind) {
+      const shouldShow = Boolean(isBehind && isTimeshiftSupported());
+      if (liveTimeshiftSpeedVisible !== shouldShow) {
+        liveTimeshiftSpeedVisible = shouldShow;
+        if (liveSpeedBtn) {
+          liveSpeedBtn.classList.toggle("is-visible", shouldShow);
+          liveSpeedBtn.setAttribute("aria-hidden", shouldShow ? "false" : "true");
+        }
+      }
+    }
+
+    if (liveSpeedBtn) {
+      liveSpeedBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!liveTimeshiftSpeedVisible || !isTimeshiftSupported()) return;
+        const curIdx = LIVE_SPEEDS.indexOf(livePlaybackRate);
+        livePlaybackRate = LIVE_SPEEDS[(curIdx + 1) % LIVE_SPEEDS.length];
+        applyLivePlaybackRate();
+      });
+    }
+
     // Saltar de nou al directe viu (amb coixí anti-talls)
     liveJumpBtn.addEventListener("click", () => {
       initialLiveCushionApplied = true;
       currentLagSeconds = 0;
+      setLiveSpeedVisibility(false);
+      resetLivePlaybackRate();
       pausedAtEmissionMs = null;
       pausedAudioCurrentTime = null;
       pendingResumeTargetTime = null;
@@ -11750,8 +11861,10 @@
       lagTag.textContent = formatLagBubbleText(lagSeconds);
       if (lagSeconds > 4) {
         liveJumpBtn.classList.add("is-behind");
+        setLiveSpeedVisibility(true);
       } else {
         liveJumpBtn.classList.remove("is-behind");
+        setLiveSpeedVisibility(false);
       }
     };
 
@@ -11856,6 +11969,8 @@
         } catch (e) {}
         setNextPillVisible(false);
         currentLagSeconds = 0;
+        setLiveSpeedVisibility(false);
+        resetLivePlaybackRate();
         pausedAtEmissionMs = null;
         liveChannelData = allChannelsData?.[currentStation] || null;
         lastRenderedProgramKey = "";
