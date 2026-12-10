@@ -9180,7 +9180,7 @@
       </svg>
     </button>
     <button type="button" class="clip-more-item" data-more-action="share-clip" role="menuitem">
-      <span>Comparteix un tall</span>
+      <span>Comparteix els últims minuts</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
         <polyline points="16 6 12 2 8 6"></polyline>
@@ -9194,7 +9194,7 @@
     <div class="share-clip-modal" role="dialog" aria-modal="true" aria-labelledby="shareClipModalTitle">
       <div class="share-clip-head">
         <div class="share-clip-title-wrap">
-          <h3 class="share-clip-title" id="shareClipModalTitle">Comparteix un tall</h3>
+          <h3 class="share-clip-title" id="shareClipModalTitle">Comparteix el que acabes d'escoltar</h3>
           <span class="share-clip-ratio-badge" id="shareClipRatioBadge">9:16</span>
         </div>
         <button type="button" class="share-clip-close" id="shareClipCloseBtn" aria-label="Tanca">×</button>
@@ -9206,21 +9206,17 @@
       <div class="share-clip-trim-box">
         <div class="share-clip-times-row">
           <span>Inici: <strong id="shareClipInLabel">0:00</strong></span>
-          <span class="share-clip-dur-pill" id="shareClipDurLabel">0:30 (màx. 2:00)</span>
+          <span class="share-clip-dur-pill" id="shareClipDurLabel">0:30</span>
           <span>Fi: <strong id="shareClipOutLabel">0:30</strong></span>
         </div>
         <div class="share-clip-sliders">
           <div class="share-clip-slider-row">
             <span class="share-clip-slider-lbl">In</span>
-            <button type="button" class="share-clip-nudge" data-nudge="in:-1">-1s</button>
             <input type="range" class="share-clip-range" id="shareClipInRange" min="0" max="60" value="0" step="1" />
-            <button type="button" class="share-clip-nudge" data-nudge="in:1">+1s</button>
           </div>
           <div class="share-clip-slider-row">
             <span class="share-clip-slider-lbl">Out</span>
-            <button type="button" class="share-clip-nudge" data-nudge="out:-1">-1s</button>
             <input type="range" class="share-clip-range" id="shareClipOutRange" min="0" max="60" value="30" step="1" />
-            <button type="button" class="share-clip-nudge" data-nudge="out:1">+1s</button>
           </div>
         </div>
       </div>
@@ -18808,6 +18804,7 @@
 
     // ---------- Comparteix un tall (9:16 àudio / 16:9 vídeo) ----------
     const shareClipModal = document.getElementById("shareClipModal");
+    const shareClipModalTitle = document.getElementById("shareClipModalTitle");
     const shareClipCloseBtn = document.getElementById("shareClipCloseBtn");
     const shareClipRatioBadge = document.getElementById("shareClipRatioBadge");
     const shareClipCanvas = document.getElementById("shareClipCanvas");
@@ -18830,6 +18827,8 @@
       clip: null,
       isVideo: false,
       duration: 60,
+      windowStart: 0,
+      windowEnd: 60,
       inSec: 0,
       outSec: 30,
       busy: false,
@@ -19029,19 +19028,17 @@
     }
 
     function syncShareClipTrimUI(changed = null) {
-      const durTotal = Math.max(MIN_SHARE_CLIP_SEC, shareClipState.duration);
-      let i = Math.max(0, Math.min(durTotal - MIN_SHARE_CLIP_SEC, Math.round(shareClipState.inSec)));
-      let o = Math.max(MIN_SHARE_CLIP_SEC, Math.min(durTotal, Math.round(shareClipState.outSec)));
+      const wStart = shareClipState.windowStart;
+      const wEnd = Math.max(wStart + MIN_SHARE_CLIP_SEC, shareClipState.windowEnd);
+      let i = Math.max(wStart, Math.min(wEnd - MIN_SHARE_CLIP_SEC, Math.round(shareClipState.inSec)));
+      let o = Math.max(wStart + MIN_SHARE_CLIP_SEC, Math.min(wEnd, Math.round(shareClipState.outSec)));
 
       if (changed === "in") {
-        if (o - i < MIN_SHARE_CLIP_SEC) o = Math.min(durTotal, i + MIN_SHARE_CLIP_SEC);
-        if (o - i > MAX_SHARE_CLIP_SEC) o = Math.min(durTotal, i + MAX_SHARE_CLIP_SEC);
+        if (o - i < MIN_SHARE_CLIP_SEC) o = Math.min(wEnd, i + MIN_SHARE_CLIP_SEC);
       } else if (changed === "out") {
-        if (o - i < MIN_SHARE_CLIP_SEC) i = Math.max(0, o - MIN_SHARE_CLIP_SEC);
-        if (o - i > MAX_SHARE_CLIP_SEC) i = Math.max(0, o - MAX_SHARE_CLIP_SEC);
+        if (o - i < MIN_SHARE_CLIP_SEC) i = Math.max(wStart, o - MIN_SHARE_CLIP_SEC);
       } else {
-        if (o - i < MIN_SHARE_CLIP_SEC) o = Math.min(durTotal, i + MIN_SHARE_CLIP_SEC);
-        if (o - i > MAX_SHARE_CLIP_SEC) i = Math.max(0, o - MAX_SHARE_CLIP_SEC);
+        if (o - i < MIN_SHARE_CLIP_SEC) o = Math.min(wEnd, i + MIN_SHARE_CLIP_SEC);
       }
 
       shareClipState.inSec = i;
@@ -19049,18 +19046,20 @@
       shareClipState.lastBlob = null;
 
       if (shareClipInRange) {
-        shareClipInRange.max = String(durTotal - MIN_SHARE_CLIP_SEC);
+        shareClipInRange.min = String(wStart);
+        shareClipInRange.max = String(wEnd - MIN_SHARE_CLIP_SEC);
         shareClipInRange.value = String(i);
       }
       if (shareClipOutRange) {
-        shareClipOutRange.max = String(durTotal);
+        shareClipOutRange.min = String(wStart + MIN_SHARE_CLIP_SEC);
+        shareClipOutRange.max = String(wEnd);
         shareClipOutRange.value = String(o);
       }
       if (shareClipInLabel) shareClipInLabel.textContent = formatClipTime(i);
       if (shareClipOutLabel) shareClipOutLabel.textContent = formatClipTime(o);
-      if (shareClipDurLabel) shareClipDurLabel.textContent = `${formatClipTime(o - i)} (màx. 2:00)`;
+      if (shareClipDurLabel) shareClipDurLabel.textContent = `${formatClipTime(o - i)}`;
       if (shareClipExportBtn && !shareClipState.busy) {
-        shareClipExportBtn.textContent = "Exporta i comparteix";
+        shareClipExportBtn.textContent = "Exporta";
       }
       if (!shareClipState.isVideo) drawShareCard916(0);
     }
@@ -19076,26 +19075,33 @@
       const rawDur = (Number.isFinite(media?.duration) && media.duration > 0) ? media.duration : Number(clip.durada || 60);
       const duration = Math.max(MIN_SHARE_CLIP_SEC + 1, Math.floor(rawDur));
       const cur = Math.min(duration, Math.max(0, Math.floor(media?.currentTime || 0)));
-      const outSec = cur >= 5 ? cur : Math.min(duration, 30);
-      const inSec = Math.max(0, outSec - 30);
+      const windowEnd = cur >= 5 ? cur : Math.min(duration, MAX_SHARE_CLIP_SEC);
+      const windowStart = Math.max(0, windowEnd - MAX_SHARE_CLIP_SEC);
+      const outSec = windowEnd;
+      const inSec = Math.max(windowStart, windowEnd - 30);
 
       shareClipState.open = true;
       shareClipState.clip = clip;
       shareClipState.isVideo = isVideo;
       shareClipState.duration = duration;
+      shareClipState.windowStart = windowStart;
+      shareClipState.windowEnd = windowEnd;
       shareClipState.inSec = inSec;
       shareClipState.outSec = outSec;
       shareClipState.busy = false;
       shareClipState.lastBlob = null;
       shareClipState.artworkImg = null;
 
+      if (shareClipModalTitle) {
+        shareClipModalTitle.textContent = isVideo ? "Comparteix el que acabes de veure" : "Comparteix el que acabes d'escoltar";
+      }
       const st = clip.station || "catradio";
       const accent = STREAMS[st]?.accent || "#FFD100";
       shareClipModal.style.setProperty("--share-accent", accent);
       if (shareClipExportBtn) {
         shareClipExportBtn.classList.toggle("light-text", LIGHT_ICON_STATIONS.includes(st));
         shareClipExportBtn.disabled = false;
-        shareClipExportBtn.textContent = "Exporta i comparteix";
+        shareClipExportBtn.textContent = "Exporta";
       }
       if (shareClipPreviewPlayBtn) {
         shareClipPreviewPlayBtn.disabled = false;
@@ -19192,11 +19198,47 @@
       return out;
     }
 
+    function encodeAudioBufferSliceToWav(decoded, startSample, totalSamples) {
+      const numChannels = Math.min(2, decoded.numberOfChannels || 1);
+      const sr = decoded.sampleRate;
+      const dataLen = totalSamples * numChannels * 2;
+      const buf = new ArrayBuffer(44 + dataLen);
+      const v = new DataView(buf);
+      const wStr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+      wStr(0, "RIFF");
+      v.setUint32(4, 36 + dataLen, true);
+      wStr(8, "WAVE");
+      wStr(12, "fmt ");
+      v.setUint32(16, 16, true);
+      v.setUint16(20, 1, true);
+      v.setUint16(22, numChannels, true);
+      v.setUint32(24, sr, true);
+      v.setUint32(28, sr * numChannels * 2, true);
+      v.setUint16(32, numChannels * 2, true);
+      v.setUint16(34, 16, true);
+      wStr(36, "data");
+      v.setUint32(40, dataLen, true);
+      const ch0 = decoded.getChannelData(0);
+      const ch1 = numChannels > 1 ? decoded.getChannelData(1) : ch0;
+      let offset = 44;
+      for (let i = 0; i < totalSamples; i++) {
+        const s0 = Math.max(-1, Math.min(1, ch0[startSample + i] || 0));
+        v.setInt16(offset, s0 < 0 ? s0 * 0x8000 : s0 * 0x7fff, true);
+        offset += 2;
+        if (numChannels > 1) {
+          const s1 = Math.max(-1, Math.min(1, ch1[startSample + i] || 0));
+          v.setInt16(offset, s1 < 0 ? s1 * 0x8000 : s1 * 0x7fff, true);
+          offset += 2;
+        }
+      }
+      return new Uint8Array(buf);
+    }
+
     async function exportAudio916Mp4(clip, inSec, outSec) {
       const clipDur = Math.max(MIN_SHARE_CLIP_SEC, outSec - inSec);
       const mp3Url = toMediaProxyUrl(clip.mp3);
       setShareClipProgress(4, "Descarregant àudio…");
-      const mp3Bytes = await fetchWithProgress(mp3Url, (r) => {
+      let mp3Bytes = await fetchWithProgress(mp3Url, (r) => {
         setShareClipProgress(4 + Math.round(r * 28), `Descarregant àudio… ${Math.round(r * 100)}%`);
       });
 
@@ -19204,22 +19246,41 @@
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const audioCtx = new AudioCtx();
       const decoded = await audioCtx.decodeAudioData(mp3Bytes.buffer.slice(0));
+      mp3Bytes = null;
       const sr = decoded.sampleRate;
       const startSample = Math.max(0, Math.floor(inSec * sr));
       const endSample = Math.min(decoded.length, Math.floor(outSec * sr));
       const totalSamples = Math.max(sr, endSample - startSample);
       const numChannels = Math.min(2, decoded.numberOfChannels || 1);
 
-      const canWebCodecs = typeof VideoEncoder === "function" && typeof AudioEncoder === "function" && typeof VideoFrame === "function" && typeof AudioData === "function";
-      if (canWebCodecs) {
+      const canVideoEnc = typeof VideoEncoder === "function" && typeof VideoFrame === "function";
+      let canAudioEnc = typeof AudioEncoder === "function" && typeof AudioData === "function";
+      if (canAudioEnc) {
+        try {
+          const sup = await AudioEncoder.isConfigSupported({
+            codec: "mp4a.40.2",
+            numberOfChannels: 2,
+            sampleRate: sr,
+            bitrate: 128_000
+          });
+          canAudioEnc = !!sup?.supported;
+        } catch {
+          canAudioEnc = false;
+        }
+      }
+
+      if (canVideoEnc) {
         const { Muxer, ArrayBufferTarget } = await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs");
         const target = new ArrayBufferTarget();
-        const muxer = new Muxer({
+        const muxerOpts = {
           target,
           video: { codec: "avc", width: 720, height: 1280 },
-          audio: { codec: "aac", numberOfChannels: 2, sampleRate: sr },
           fastStart: "in-memory"
-        });
+        };
+        if (canAudioEnc) {
+          muxerOpts.audio = { codec: "aac", numberOfChannels: 2, sampleRate: sr };
+        }
+        const muxer = new Muxer(muxerOpts);
 
         let encError = null;
         const videoEncoder = new VideoEncoder({
@@ -19234,41 +19295,44 @@
           framerate: 10
         });
 
-        const audioEncoder = new AudioEncoder({
-          output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
-          error: (e) => { encError = e; }
-        });
-        audioEncoder.configure({
-          codec: "mp4a.40.2",
-          numberOfChannels: 2,
-          sampleRate: sr,
-          bitrate: 128_000
-        });
-
-        setShareClipProgress(40, "Codificant àudio…");
-        const ch0 = decoded.getChannelData(0);
-        const ch1 = numChannels > 1 ? decoded.getChannelData(1) : ch0;
-        const CHUNK_FRAMES = 4096;
-        for (let pos = 0; pos < totalSamples; pos += CHUNK_FRAMES) {
-          if (encError) throw encError;
-          const frames = Math.min(CHUNK_FRAMES, totalSamples - pos);
-          const planar = new Float32Array(frames * 2);
-          planar.set(ch0.subarray(startSample + pos, startSample + pos + frames), 0);
-          planar.set(ch1.subarray(startSample + pos, startSample + pos + frames), frames);
-          const audioData = new AudioData({
-            format: "f32-planar",
-            sampleRate: sr,
-            numberOfFrames: frames,
-            numberOfChannels: 2,
-            timestamp: Math.round((pos / sr) * 1_000_000),
-            data: planar
+        let audioEncoder = null;
+        if (canAudioEnc) {
+          audioEncoder = new AudioEncoder({
+            output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+            error: (e) => { encError = e; }
           });
-          audioEncoder.encode(audioData);
-          audioData.close();
+          audioEncoder.configure({
+            codec: "mp4a.40.2",
+            numberOfChannels: 2,
+            sampleRate: sr,
+            bitrate: 128_000
+          });
+          setShareClipProgress(40, "Codificant àudio…");
+          const ch0 = decoded.getChannelData(0);
+          const ch1 = numChannels > 1 ? decoded.getChannelData(1) : ch0;
+          const CHUNK_FRAMES = 4096;
+          for (let pos = 0; pos < totalSamples; pos += CHUNK_FRAMES) {
+            if (encError) throw encError;
+            const frames = Math.min(CHUNK_FRAMES, totalSamples - pos);
+            const planar = new Float32Array(frames * 2);
+            planar.set(ch0.subarray(startSample + pos, startSample + pos + frames), 0);
+            planar.set(ch1.subarray(startSample + pos, startSample + pos + frames), frames);
+            const audioData = new AudioData({
+              format: "f32-planar",
+              sampleRate: sr,
+              numberOfFrames: frames,
+              numberOfChannels: 2,
+              timestamp: Math.round((pos / sr) * 1_000_000),
+              data: planar
+            });
+            audioEncoder.encode(audioData);
+            audioData.close();
+          }
         }
 
         const fps = 10;
         const totalFrames = Math.ceil(clipDur * fps);
+        const frameWeight = canAudioEnc ? 50 : 35;
         for (let f = 0; f < totalFrames; f++) {
           if (encError) throw encError;
           drawShareCard916(f / Math.max(1, totalFrames - 1));
@@ -19279,20 +19343,46 @@
           videoEncoder.encode(frame, { keyFrame: f % 20 === 0 });
           frame.close();
           if (f % 8 === 0) {
-            setShareClipProgress(45 + Math.round((f / totalFrames) * 50), `Generant vídeo 9:16… ${Math.round((f / totalFrames) * 100)}%`);
+            setShareClipProgress(42 + Math.round((f / totalFrames) * frameWeight), `Generant vídeo 9:16… ${Math.round((f / totalFrames) * 100)}%`);
             await new Promise((r) => setTimeout(r, 0));
           }
         }
 
-        setShareClipProgress(97, "Finalitzant MP4…");
         await videoEncoder.flush();
-        await audioEncoder.flush();
+        if (audioEncoder) await audioEncoder.flush();
         videoEncoder.close();
-        audioEncoder.close();
+        if (audioEncoder) audioEncoder.close();
         if (encError) throw encError;
         muxer.finalize();
+
+        if (canAudioEnc) {
+          try { await audioCtx.close(); } catch {}
+          setShareClipProgress(99, "Finalitzant MP4…");
+          return new Blob([target.buffer], { type: "video/mp4" });
+        }
+
+        // iOS Safari: AudioEncoder no suporta AAC -> afegim l'àudio amb ffmpeg.wasm
+        setShareClipProgress(80, "Afegint àudio AAC…");
+        const wavBytes = encodeAudioBufferSliceToWav(decoded, startSample, totalSamples);
         try { await audioCtx.close(); } catch {}
-        return new Blob([target.buffer], { type: "video/mp4" });
+        const ffmpeg = await getFFmpegInstance();
+        await ffmpeg.writeFile("video.mp4", new Uint8Array(target.buffer));
+        await ffmpeg.writeFile("audio.wav", wavBytes);
+        await ffmpeg.exec([
+          "-i", "video.mp4",
+          "-i", "audio.wav",
+          "-c:v", "copy",
+          "-c:a", "aac",
+          "-b:a", "128k",
+          "-shortest",
+          "-movflags", "+faststart",
+          "output.mp4"
+        ]);
+        try { await ffmpeg.deleteFile("video.mp4"); } catch {}
+        try { await ffmpeg.deleteFile("audio.wav"); } catch {}
+        const outData = await ffmpeg.readFile("output.mp4");
+        try { await ffmpeg.deleteFile("output.mp4"); } catch {}
+        return new Blob([outData], { type: "video/mp4" });
       }
 
       // Fallback MediaRecorder si el navegador no suporta WebCodecs
@@ -19362,7 +19452,7 @@
       if (!vUrl) throw new Error("No s'ha trobat l'URL del vídeo");
 
       setShareClipProgress(8, "Carregant motor de vídeo…");
-      const [ffmpeg, videoBytes] = await Promise.all([
+      let [ffmpeg, videoBytes] = await Promise.all([
         getFFmpegInstance(),
         fetchWithProgress(vUrl, (r) => {
           setShareClipProgress(10 + Math.round(r * 55), `Descarregant vídeo… ${Math.round(r * 100)}%`);
@@ -19371,6 +19461,7 @@
 
       setShareClipProgress(70, "Retallant fragment 16:9…");
       await ffmpeg.writeFile("input.mp4", videoBytes);
+      videoBytes = null;
       await ffmpeg.exec([
         "-ss", String(inSec),
         "-i", "input.mp4",
@@ -19379,11 +19470,11 @@
         "-movflags", "+faststart",
         "output.mp4"
       ]);
+      try { await ffmpeg.deleteFile("input.mp4"); } catch {}
       setShareClipProgress(95, "Finalitzant MP4…");
       const outData = await ffmpeg.readFile("output.mp4");
-      try { await ffmpeg.deleteFile("input.mp4"); } catch {}
       try { await ffmpeg.deleteFile("output.mp4"); } catch {}
-      return new Blob([outData.buffer], { type: "video/mp4" });
+      return new Blob([outData], { type: "video/mp4" });
     }
 
     async function deliverShareBlob(blob, filename, clip) {
@@ -19517,9 +19608,8 @@
           const filename = `${safeTitle}-${isVideo ? "16x9" : "9x16"}.mp4`;
           shareClipState.lastBlob = blob;
           shareClipState.lastFilename = filename;
-          setShareClipProgress(100, "Llest!");
-          shareClipExportBtn.textContent = "Comparteix de nou";
-          await deliverShareBlob(blob, filename, clip);
+          setShareClipProgress(100, "Llest! Prem «Comparteix ara»");
+          shareClipExportBtn.textContent = "Comparteix ara";
         } catch (err) {
           setShareClipProgress(0, `Error: ${err?.message || "No s'ha pogut exportar"}`);
         } finally {
