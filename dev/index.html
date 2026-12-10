@@ -6645,17 +6645,17 @@
         margin-bottom: clamp(22px, 3.4vh, 32px) !important;
       }
 
-      body.clip-mode:not(.clip-video-mode):not(.transcript-open):not(.summary-open) .clip-stage {
+      body.clip-mode:not(.clip-video-mode):not(.summary-open) .clip-stage {
         justify-content: center !important;
         padding-bottom: 24px !important;
       }
 
-      body.clip-mode:not(.clip-video-mode):not(.transcript-open):not(.summary-open) .clip-stage .artwork-wrapper {
+      body.clip-mode:not(.clip-video-mode):not(.summary-open) .clip-stage .artwork-wrapper {
         margin-top: clamp(8px, 1.4vh, 14px) !important;
         margin-bottom: clamp(22px, 3.4vh, 32px) !important;
       }
 
-      body.clip-mode:not(.clip-video-mode):not(.transcript-open):not(.summary-open) .clip-controls {
+      body.clip-mode:not(.clip-video-mode):not(.summary-open) .clip-controls {
         transform: translateY(-4px);
       }
 
@@ -6663,12 +6663,12 @@
         margin-top: 34px;
       }
 
-      body.clip-video-mode:not(.transcript-open):not(.summary-open) .clip-stage {
+      body.clip-video-mode:not(.summary-open) .clip-stage {
         justify-content: center !important;
         padding-bottom: 64px !important;
       }
 
-      body.clip-video-mode:not(.transcript-open):not(.summary-open) .clip-controls {
+      body.clip-video-mode:not(.summary-open) .clip-controls {
         transform: translateY(-45px);
       }
 
@@ -6711,13 +6711,13 @@
       animation: clipMediaSwitchIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
 
-    body.clip-mode:not(.transcript-open):not(.summary-open):not(.queue-open) .clip-stage {
+    body.clip-mode:not(.summary-open):not(.queue-open) .clip-stage {
       padding-top: 0 !important;
       padding-bottom: 0 !important;
       justify-content: center;
     }
 
-    body.clip-mode:not(.transcript-open):not(.summary-open):not(.queue-open) .clip-stage .program-meta-box {
+    body.clip-mode:not(.summary-open):not(.queue-open) .clip-stage .program-meta-box {
       margin-bottom: 0 !important;
     }
 
@@ -7902,9 +7902,9 @@
       display: none;
       flex-direction: column;
       width: 100%;
-      flex: 1 1 auto;
+      flex: 0 0 auto;
       min-height: 0;
-      max-height: 44dvh;
+      box-sizing: border-box;
     }
 
     .transcript-search {
@@ -18440,6 +18440,11 @@
     function setDescOpen(open) {
       const hasDesc = !!(clipDescBtn && clipDescBtn.classList.contains("is-available"));
       const nextOpen = !!open && hasDesc;
+      if (nextOpen) {
+        if (transcriptState.open) setTranscriptOpen(false);
+        if (transcriptState.summaryOpen) setSummaryOpen(false);
+        if (queueOpen) setQueueOpen(false);
+      }
       if (nextOpen && clipDescPanel && clipArtworkWrapper && !transcriptState.descOpen) {
         const artH = clipArtworkWrapper.offsetHeight || clipArtworkWrapper.getBoundingClientRect().height;
         const cs = getComputedStyle(clipArtworkWrapper);
@@ -18451,11 +18456,6 @@
         clipDescPanel.style.marginBottom = cs.marginBottom;
       }
       transcriptState.descOpen = nextOpen;
-      if (transcriptState.descOpen) {
-        if (transcriptState.open) setTranscriptOpen(false);
-        if (transcriptState.summaryOpen) setSummaryOpen(false);
-        if (queueOpen) setQueueOpen(false);
-      }
       document.body.classList.toggle("desc-open", transcriptState.descOpen);
       if (clipDescBtn) {
         clipDescBtn.classList.toggle("is-active", transcriptState.descOpen);
@@ -18464,12 +18464,23 @@
     }
 
     function setTranscriptOpen(open) {
-      transcriptState.open = !!open && transcriptState.items.length > 0;
-      if (transcriptState.open) {
+      const nextOpen = !!open && transcriptState.items.length > 0;
+      if (nextOpen) {
         if (transcriptState.descOpen) setDescOpen(false);
         if (transcriptState.summaryOpen) setSummaryOpen(false);
         if (queueOpen) setQueueOpen(false);
       }
+      if (nextOpen && clipTranscriptWrap && clipArtworkWrapper && !transcriptState.open) {
+        const artH = clipArtworkWrapper.offsetHeight || clipArtworkWrapper.getBoundingClientRect().height;
+        const cs = getComputedStyle(clipArtworkWrapper);
+        if (artH > 0) {
+          clipTranscriptWrap.style.height = `${artH}px`;
+          clipTranscriptWrap.style.maxHeight = `${artH}px`;
+        }
+        clipTranscriptWrap.style.marginTop = cs.marginTop;
+        clipTranscriptWrap.style.marginBottom = cs.marginBottom;
+      }
+      transcriptState.open = nextOpen;
       document.body.classList.toggle("transcript-open", transcriptState.open);
       if (clipTranscriptBtn) {
         clipTranscriptBtn.classList.toggle("is-active", transcriptState.open);
