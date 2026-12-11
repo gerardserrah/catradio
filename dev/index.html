@@ -9503,7 +9503,7 @@
           }));
         } else {
           const wasPlaying = Boolean(userWantedPlaying && !manualPauseRequested);
-          const inTimeshift = (currentLagSeconds > 15 || pausedAtEmissionMs !== null);
+          const inTimeshift = currentLagSeconds > 15;
           const emMs = inTimeshift
             ? (pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000)))
             : null;
@@ -11516,25 +11516,32 @@
       saveSessionRecoverySnapshot();
     });
     audio.addEventListener("pause", () => {
-      if (pausedAtEmissionMs === null) {
-        pausedAtEmissionMs = getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
-      }
-      if (audio.currentTime > 0) {
-        pausedAudioCurrentTime = audio.currentTime;
-      }
-      if (currentLagSeconds > 15 || pausedAtEmissionMs !== null) {
-        const emMs = pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
-        if (emMs) {
-          try {
-            localStorage.setItem("catradio_timeshift_" + currentStation, JSON.stringify({
-              emissionMs: emMs,
-              lagSeconds: currentLagSeconds,
-              timestamp: Date.now()
-            }));
-          } catch (e) {}
+      const hasLiveBootPending = autoplayPending && pendingResumeTargetDateMs === null && currentLagSeconds <= 15;
+      if (!hasLiveBootPending) {
+        if (pausedAtEmissionMs === null) {
+          const liveFallbackMs = getLiveEmissionMs() - (currentLagSeconds * 1000);
+          const measuredMs = getCurrentEmissionDateMs();
+          pausedAtEmissionMs = (measuredMs && !(currentLagSeconds <= 15 && (liveFallbackMs - measuredMs) > 30000))
+            ? measuredMs
+            : liveFallbackMs;
+        }
+        if (audio.currentTime > 0 && !(currentLagSeconds <= 15 && !initialLiveCushionApplied)) {
+          pausedAudioCurrentTime = audio.currentTime;
+        }
+        if (currentLagSeconds > 15 || pausedAtEmissionMs !== null) {
+          const emMs = pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
+          if (emMs) {
+            try {
+              localStorage.setItem("catradio_timeshift_" + currentStation, JSON.stringify({
+                emissionMs: emMs,
+                lagSeconds: currentLagSeconds,
+                timestamp: Date.now()
+              }));
+            } catch (e) {}
+          }
         }
       }
-      if (!manualPauseRequested && userWantedPlaying) {
+      if (!manualPauseRequested && userWantedPlaying && !hasLiveBootPending) {
         // Interrupció externa d'iOS (ex. àudio de WhatsApp o trucada o suspensió): guardem l'emissió exacta
         wasInterruptedExternally = true;
         resumeSavedTime = audio.currentTime;
