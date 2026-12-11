@@ -9477,7 +9477,59 @@
     let isPlaying = false;
     let userWantedPlaying = false;
     let manualPauseRequested = false;
+    let clipUserWantedPlaying = false;
+    let recoveryClipAutoplayPending = false;
     let wasInterruptedExternally = false;
+    const RECOVERY_STORAGE_KEY = "catradio_session_recovery_v1";
+    const RECOVERY_WINDOW_MS = 5 * 60 * 1000;
+
+    function saveSessionRecoverySnapshot() {
+      try {
+        if (typeof clipMode !== "undefined" && clipMode && typeof currentClip !== "undefined" && currentClip) {
+          const media = typeof getActiveClipMedia === "function" ? getActiveClipMedia() : null;
+          const wasPlaying = Boolean(clipUserWantedPlaying && !(media && media.ended));
+          localStorage.setItem(RECOVERY_STORAGE_KEY, JSON.stringify({
+            ts: Date.now(),
+            wasPlaying,
+            mode: "clip",
+            station: currentStation,
+            clip: currentClip,
+            emissora: currentClip.emissora || "PUC_CR",
+            position: (media && Number.isFinite(media.currentTime)) ? media.currentTime : 0,
+            playbackRate: (typeof clipPlaybackRate === "number" && clipPlaybackRate > 0) ? clipPlaybackRate : 1
+          }));
+        } else {
+          const wasPlaying = Boolean(userWantedPlaying && !manualPauseRequested);
+          const inTimeshift = currentLagSeconds > 15;
+          const emMs = inTimeshift
+            ? (pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000)))
+            : null;
+          localStorage.setItem(RECOVERY_STORAGE_KEY, JSON.stringify({
+            ts: Date.now(),
+            wasPlaying,
+            mode: "live",
+            station: currentStation,
+            emissionMs: emMs || null,
+            lagSeconds: currentLagSeconds || 0,
+            playbackRate: (typeof livePlaybackRate === "number" && livePlaybackRate > 0) ? livePlaybackRate : 1
+          }));
+        }
+      } catch (e) {}
+    }
+
+    function readValidSessionRecovery() {
+      try {
+        const raw = localStorage.getItem(RECOVERY_STORAGE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || data.wasPlaying !== true || !Number.isFinite(data.ts)) return null;
+        const ageMs = Date.now() - data.ts;
+        if (ageMs < 0 || ageMs > RECOVERY_WINDOW_MS) return null;
+        return data;
+      } catch (e) {
+        return null;
+      }
+    }
     let resumeSavedTime = null;
     let resumeSavedEmissionMs = null;
     let initialLiveCushionApplied = false;
@@ -11458,33 +11510,42 @@
       if (clipMode) { try { audio.pause(); } catch (e) {} return; }
       autoplayPending = false;
       setPlayingState(true);
+      saveSessionRecoverySnapshot();
     });
     audio.addEventListener("pause", () => {
-      if (pausedAtEmissionMs === null) {
-        pausedAtEmissionMs = getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
-      }
-      if (audio.currentTime > 0) {
-        pausedAudioCurrentTime = audio.currentTime;
-      }
-      if (currentLagSeconds > 15 || pausedAtEmissionMs !== null) {
-        const emMs = pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
-        if (emMs) {
-          try {
-            localStorage.setItem("catradio_timeshift_" + currentStation, JSON.stringify({
-              emissionMs: emMs,
-              lagSeconds: currentLagSeconds,
-              timestamp: Date.now()
-            }));
-          } catch (e) {}
+      const hasLiveBootPending = autoplayPending && pendingResumeTargetDateMs === null && currentLagSeconds <= 15;
+      if (!hasLiveBootPending) {
+        if (pausedAtEmissionMs === null) {
+          const liveFallbackMs = getLiveEmissionMs() - (currentLagSeconds * 1000);
+          const measuredMs = getCurrentEmissionDateMs();
+          pausedAtEmissionMs = (measuredMs && !(currentLagSeconds <= 15 && (liveFallbackMs - measuredMs) > 30000))
+            ? measuredMs
+            : liveFallbackMs;
+        }
+        if (audio.currentTime > 0 && !(currentLagSeconds <= 15 && !initialLiveCushionApplied)) {
+          pausedAudioCurrentTime = audio.currentTime;
+        }
+        if (currentLagSeconds > 15 || pausedAtEmissionMs !== null) {
+          const emMs = pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
+          if (emMs) {
+            try {
+              localStorage.setItem("catradio_timeshift_" + currentStation, JSON.stringify({
+                emissionMs: emMs,
+                lagSeconds: currentLagSeconds,
+                timestamp: Date.now()
+              }));
+            } catch (e) {}
+          }
         }
       }
-      if (!manualPauseRequested && userWantedPlaying) {
+      if (!manualPauseRequested && userWantedPlaying && !hasLiveBootPending) {
         // Interrupció externa d'iOS (ex. àudio de WhatsApp o trucada o suspensió): guardem l'emissió exacta
         wasInterruptedExternally = true;
         resumeSavedTime = audio.currentTime;
         resumeSavedEmissionMs = pausedAtEmissionMs;
       }
       setPlayingState(false);
+      saveSessionRecoverySnapshot();
     });
     audio.addEventListener("playing", () => {
       setLoading(false);
@@ -11535,6 +11596,7 @@
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
+        saveSessionRecoverySnapshot();
         if (currentLagSeconds > 15 || pausedAtEmissionMs !== null) {
           const emMs = pausedAtEmissionMs || getCurrentEmissionDateMs() || (getLiveEmissionMs() - (currentLagSeconds * 1000));
           if (emMs) {
@@ -20435,17 +20497,30 @@
       const media = getActiveClipMedia();
       if (media.paused || media.ended) {
         if (media.ended) { try { media.currentTime = 0; } catch (e) {} }
+        clipUserWantedPlaying = true;
+        recoveryClipAutoplayPending = false;
         media.play().catch(() => {});
       } else {
+        clipUserWantedPlaying = false;
+        recoveryClipAutoplayPending = false;
         media.pause();
       }
+      saveSessionRecoverySnapshot();
     }
 
     function clipMediaAction(action, details) {
       const media = getActiveClipMedia();
-      if (action === "play") media.play().catch(() => {});
-      else if (action === "pause") media.pause();
-      else if (action === "seekbackward") seekClipBy(-(details?.seekOffset || CLIP_SKIP_SECONDS));
+      if (action === "play") {
+        clipUserWantedPlaying = true;
+        recoveryClipAutoplayPending = false;
+        media.play().catch(() => {});
+        saveSessionRecoverySnapshot();
+      } else if (action === "pause") {
+        clipUserWantedPlaying = false;
+        recoveryClipAutoplayPending = false;
+        media.pause();
+        saveSessionRecoverySnapshot();
+      } else if (action === "seekbackward") seekClipBy(-(details?.seekOffset || CLIP_SKIP_SECONDS));
       else if (action === "seekforward") seekClipBy(details?.seekOffset || CLIP_SKIP_SECONDS);
     }
 
@@ -20623,6 +20698,7 @@
 
       clipMode = true;
       clipIsVideo = isVideo;
+      clipUserWantedPlaying = true;
       currentClip = Object.assign({}, item, { emissora, accent, station: info.station, isVideo });
       const isFullProgArt = !isVideo && isFullProgramAudioClip(item);
       document.body.classList.add("clip-mode");
@@ -20722,10 +20798,14 @@
         try { media.load(); } catch (e) {}
         media.play().then(() => {
           try { media.playbackRate = clipPlaybackRate; } catch (e) {}
+          recoveryClipAutoplayPending = false;
           setClipLoading(false);
+          saveSessionRecoverySnapshot();
         }).catch(() => {
+          recoveryClipAutoplayPending = true;
           setClipLoading(false);
           updateClipPlayingUI();
+          saveSessionRecoverySnapshot();
         });
       };
 
@@ -20821,7 +20901,10 @@
       resetClipSwitchMediaBtn();
       clipMode = false;
       clipIsVideo = false;
+      clipUserWantedPlaying = false;
+      recoveryClipAutoplayPending = false;
       currentClip = null;
+      saveSessionRecoverySnapshot();
       updateClipDownloadBtn();
       [clipAudio, clipVideo].forEach((el) => {
         if (!el) return;
@@ -20883,8 +20966,8 @@
 
     [clipAudio, clipVideo].filter(Boolean).forEach((el) => {
       el.addEventListener("playing", () => { if (getActiveClipMedia() !== el) return; applyPendingClipSeek(el); setClipLoading(false); updateClipPlayingUI(); updateClipPositionState(); });
-      el.addEventListener("play", () => { if (getActiveClipMedia() !== el) return; updateClipPlayingUI(); });
-      el.addEventListener("pause", () => { if (getActiveClipMedia() !== el) return; saveClipProgress(true); updateClipPlayingUI(); });
+      el.addEventListener("play", () => { if (getActiveClipMedia() !== el) return; clipUserWantedPlaying = true; recoveryClipAutoplayPending = false; updateClipPlayingUI(); saveSessionRecoverySnapshot(); });
+      el.addEventListener("pause", () => { if (getActiveClipMedia() !== el) return; saveClipProgress(true); updateClipPlayingUI(); saveSessionRecoverySnapshot(); });
       el.addEventListener("ended", () => {
         if (getActiveClipMedia() !== el) return;
         saveClipProgress(true, true);
@@ -20895,6 +20978,9 @@
           const nextItem = playbackQueue.shift();
           savePlaybackQueue();
           if (nextItem) playClip(nextItem, nextItem.emissora || "PUC_CR");
+        } else {
+          clipUserWantedPlaying = false;
+          saveSessionRecoverySnapshot();
         }
       });
       el.addEventListener("waiting", () => { if (getActiveClipMedia() !== el || !clipMode) return; setClipLoading(true); });
@@ -20913,6 +20999,7 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
         saveClipProgress(true);
+        saveSessionRecoverySnapshot();
         if (clipMode && clipIsVideo && clipVideo && !clipVideo.paused && !clipVideo.ended) {
           enterVideoPiP();
         }
@@ -20920,6 +21007,7 @@
     });
     window.addEventListener("pagehide", () => {
       saveClipProgress(true);
+      saveSessionRecoverySnapshot();
       if (clipMode && clipIsVideo && clipVideo && !clipVideo.paused && !clipVideo.ended) {
         enterVideoPiP();
       }
@@ -22430,7 +22518,30 @@
     updateMiniPlayer();
     setTimeout(ensureTallsForCurrentStation, 2500);
 
-    // Inicialització
+    // Inicialització + recuperació automàtica dins la finestra de 5 minuts si iOS ha tallat l'app
+    const sessionRecoveryData = readValidSessionRecovery();
+    const isSessionRecovery = Boolean(sessionRecoveryData);
+    if (isSessionRecovery && sessionRecoveryData.station && STREAMS[sessionRecoveryData.station]) {
+      currentStation = sessionRecoveryData.station;
+      lastCommittedStation = currentStation;
+      document.querySelectorAll(".station-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.id === currentStation);
+      });
+    }
+    if (isSessionRecovery && sessionRecoveryData.mode === "live") {
+      if (Number.isFinite(sessionRecoveryData.emissionMs) && sessionRecoveryData.emissionMs > 0 && (sessionRecoveryData.lagSeconds || 0) > 15) {
+        pendingResumeTargetDateMs = sessionRecoveryData.emissionMs;
+        pausedAtEmissionMs = sessionRecoveryData.emissionMs;
+      }
+      if (Number.isFinite(sessionRecoveryData.playbackRate) && sessionRecoveryData.playbackRate > 0 && sessionRecoveryData.playbackRate !== 1) {
+        livePlaybackRate = sessionRecoveryData.playbackRate;
+        if (liveSpeedBtn) {
+          liveSpeedBtn.textContent = `${livePlaybackRate}×`;
+          liveSpeedBtn.classList.add("is-active");
+        }
+      }
+    }
+
     applyStationThemeAndMetadata(currentStation, false);
     updateStationPillToCurrent(false, false);
     updateTimeshiftVisibility();
@@ -22445,14 +22556,18 @@
     let autoplayPending = true;
     const splashScreen = document.getElementById("splashScreen");
     if (splashScreen) {
-      setTimeout(() => {
-        splashScreen.classList.add("splash-hide");
-        tryPendingAutoplay();
+      if (isSessionRecovery) {
+        splashScreen.remove();
+      } else {
         setTimeout(() => {
-          splashScreen.remove();
+          splashScreen.classList.add("splash-hide");
           tryPendingAutoplay();
-        }, 350);
-      }, 1250);
+          setTimeout(() => {
+            splashScreen.remove();
+            tryPendingAutoplay();
+          }, 350);
+        }, 1250);
+      }
     }
 
     clockTimer = setInterval(() => {
@@ -22461,14 +22576,32 @@
     metadataTimer = setInterval(() => {
       if (!document.hidden) fetchLiveProgramMetadata();
     }, 35000);
+    setInterval(() => {
+      if (userWantedPlaying || clipUserWantedPlaying) {
+        saveSessionRecoverySnapshot();
+      }
+    }, 5000);
 
-    // En obrir l'app de nou, netegem qualsevol estat antic de timeshift perquè el directe arrenqui sempre al punt en directe
-    try {
-      Object.keys(STREAMS).forEach((k) => localStorage.removeItem("catradio_timeshift_" + k));
-    } catch (e) {}
+    // En obrir l'app de nou de manera habitual, netegem qualsevol estat antic de timeshift perquè el directe arrenqui sempre al punt en directe
+    if (!isSessionRecovery) {
+      try {
+        Object.keys(STREAMS).forEach((k) => localStorage.removeItem("catradio_timeshift_" + k));
+      } catch (e) {}
+    }
 
     // Intenta reproduir automàticament en entrar a la webapp (esperem DOMContentLoaded perquè hls.min.js amb defer ja estigui carregat)
     const bootInitialPlayback = () => {
+      if (isSessionRecovery && sessionRecoveryData.mode === "clip" && sessionRecoveryData.clip && sessionRecoveryData.clip.id) {
+        autoplayPending = false;
+        if (Number.isFinite(sessionRecoveryData.playbackRate) && sessionRecoveryData.playbackRate > 0) {
+          clipPlaybackRate = sessionRecoveryData.playbackRate;
+        }
+        const savedPos = (Number.isFinite(sessionRecoveryData.position) && sessionRecoveryData.position >= 2)
+          ? sessionRecoveryData.position
+          : null;
+        playClip(sessionRecoveryData.clip, sessionRecoveryData.emissora || sessionRecoveryData.clip.emissora || "PUC_CR", savedPos);
+        return;
+      }
       if (clipMode) return;
       startPlayback(false).then(() => {
         if (isPlaying) autoplayPending = false;
@@ -22487,6 +22620,16 @@
 
     // Si el navegador bloqueja l'autoplay fins al primer gest, arrenca al primer toc directament al directe (però MAI si l'usuari toca A la carta o un tall)
     const unlockAutoplayOnFirstGesture = (e) => {
+      if (clipMode && recoveryClipAutoplayPending) {
+        if (e?.target?.closest(".clip-stage") && !e?.target?.closest("button, input, a")) {
+          const media = getActiveClipMedia();
+          if (media && media.paused) {
+            recoveryClipAutoplayPending = false;
+            media.play().catch(() => {});
+          }
+        }
+        return;
+      }
       if (clipMode || !autoplayPending || isPlaying) {
         if (isPlaying || clipMode) {
           document.removeEventListener("pointerup", unlockAutoplayOnFirstGesture, true);
