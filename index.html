@@ -7743,6 +7743,67 @@
       background: rgba(255, 255, 255, 0.1);
     }
 
+    .clip-switch-audio-menu {
+      min-width: 224px;
+      max-width: min(296px, calc(100vw - 24px));
+      transform-origin: bottom left;
+    }
+
+    .clip-switch-audio-header {
+      padding: 6px 12px 4px;
+      font-family: var(--font-bold);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #9ca3af;
+    }
+
+    .clip-switch-audio-item {
+      gap: 14px;
+    }
+
+    .clip-switch-audio-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .clip-switch-audio-title {
+      font-family: var(--font-bold);
+      font-size: 14.5px;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    .clip-switch-audio-sub {
+      font-size: 12px;
+      line-height: 1.2;
+      color: #9ca3af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 175px;
+    }
+
+    .clip-switch-audio-meta {
+      font-family: var(--font-bold);
+      font-size: 12px;
+      color: #9ca3af;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .clip-switch-audio-meta.is-suggested {
+      color: var(--clip-accent, var(--accent-color));
+    }
+
+    .clip-switch-media-caret {
+      opacity: 0.72;
+      margin-left: -1px;
+    }
+
     /* Modal Comparteix un tall */
     .share-clip-backdrop {
       position: fixed;
@@ -9269,6 +9330,7 @@
       </svg>
     </button>
   </div>
+  <div class="clip-more-menu clip-switch-audio-menu" id="clipSwitchAudioMenu" role="menu" aria-hidden="true"></div>
 
   <!-- Modal Comparteix un tall (9:16 àudio / 16:9 vídeo) -->
   <div class="share-clip-backdrop" id="shareClipModal" aria-hidden="true">
@@ -13318,6 +13380,20 @@
         .trim();
     }
 
+    function getAltIdsFromCacheEntry(entry) {
+      if (!entry) return [];
+      const ids = new Set();
+      if (entry.id) ids.add(String(entry.id));
+      if (entry.alt?.id) ids.add(String(entry.alt.id));
+      if (Array.isArray(entry.alts)) {
+        entry.alts.forEach((x) => { if (x?.id) ids.add(String(x.id)); });
+      }
+      if (Array.isArray(entry.sourceParts)) {
+        entry.sourceParts.forEach((x) => { if (x?.id) ids.add(String(x.id)); });
+      }
+      return [...ids];
+    }
+
     function areSameEpisodeMediaVariants(a, b) {
       const itemA = a?.item;
       const itemB = b?.item;
@@ -13330,11 +13406,12 @@
       if ((a.altId && String(a.altId) === idB) || (b.altId && String(b.altId) === idA)) {
         return true;
       }
+      if ((Array.isArray(a.altIds) && a.altIds.includes(idB)) || (Array.isArray(b.altIds) && b.altIds.includes(idA))) {
+        return true;
+      }
       if (typeof altMediaCache !== "undefined") {
-        const altA = altMediaCache.get(`${idA}:${itemA.isVideo ? 1 : 0}`);
-        if (altA?.id && String(altA.id) === idB) return true;
-        const altB = altMediaCache.get(`${idB}:${itemB.isVideo ? 1 : 0}`);
-        if (altB?.id && String(altB.id) === idA) return true;
+        if (getAltIdsFromCacheEntry(altMediaCache.get(`${idA}:${itemA.isVideo ? 1 : 0}`)).includes(idB)) return true;
+        if (getAltIdsFromCacheEntry(altMediaCache.get(`${idB}:${itemB.isVideo ? 1 : 0}`)).includes(idA)) return true;
       }
 
       const pidA = itemA.programaId ? String(itemA.programaId) : "";
@@ -13527,6 +13604,13 @@
       const knownAltId = (typeof clipAltMedia !== "undefined" && clipAltMedia?.id && String(clipAltMedia.id) !== idKey)
         ? String(clipAltMedia.id)
         : (prev?.altId || null);
+      const knownAltIds = Array.from(new Set([
+        ...(Array.isArray(prev?.altIds) ? prev.altIds.map(String) : []),
+        ...((typeof clipAltMediaList !== "undefined" && Array.isArray(clipAltMediaList))
+          ? clipAltMediaList.map((x) => String(x?.id || "")).filter((id) => id && id !== idKey)
+          : []),
+        ...(knownAltId ? [knownAltId] : [])
+      ]));
       const itemSnapshot = fullProg ? {
         id: String(currentClip.id),
         titol: currentClip.titol || "",
@@ -13550,6 +13634,7 @@
         dismissed: false,
         u: Date.now(),
         ...(knownAltId ? { altId: knownAltId } : {}),
+        ...(knownAltIds.length > 1 ? { altIds: knownAltIds } : {}),
         ...(itemSnapshot ? { item: itemSnapshot } : {})
       };
       persistClipProgressMap();
@@ -19043,6 +19128,7 @@
 
     function openClipMoreMenu() {
       if (!clipMoreMenu || !clipMoreBtn) return;
+      if (typeof closeClipSwitchAudioMenu === "function") closeClipSwitchAudioMenu();
       const shareClipItem = clipMoreMenu.querySelector('[data-more-action="share-clip"]');
       if (shareClipItem) {
         shareClipItem.style.display = location.pathname.startsWith("/dev") ? "flex" : "none";
@@ -20525,14 +20611,98 @@
     const clipSwitchMediaBtn = document.getElementById("clipSwitchMediaBtn");
     const clipSwitchMediaIcon = document.getElementById("clipSwitchMediaIcon");
     const clipSwitchMediaLabel = document.getElementById("clipSwitchMediaLabel");
+    const clipSwitchAudioMenu = document.getElementById("clipSwitchAudioMenu");
     const altMediaCache = new Map();
     let clipAltMedia = null;
+    let clipAltMediaList = [];
+    let clipAltSourceParts = [];
     let clipAltMediaToken = 0;
+
+    function closeClipSwitchAudioMenu() {
+      if (clipSwitchAudioMenu) {
+        clipSwitchAudioMenu.classList.remove("is-open");
+        clipSwitchAudioMenu.setAttribute("aria-hidden", "true");
+      }
+      if (clipSwitchMediaBtn && clipSwitchMediaBtn.hasAttribute("aria-expanded")) {
+        clipSwitchMediaBtn.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    function extractAudioHourRange(title) {
+      const m = String(title || "").match(/de\s+\d+(?:[.:]\d+)?\s+a\s+\d+(?:[.:]\d+)?\s*h/i);
+      return m ? m[0] : "";
+    }
+
+    function openClipSwitchAudioMenu() {
+      if (!clipSwitchAudioMenu || !clipSwitchMediaBtn || !clipAltMediaList.length) return;
+      closeClipMoreMenu();
+      const media = getActiveClipMedia();
+      const currentPos = media?.currentTime || 0;
+      const videoDur = (isFinite(media?.duration) && media.duration > 0)
+        ? media.duration
+        : (Number(currentClip?.durada) || 0);
+      const totalAudioDur = clipAltMediaList.reduce((sum, p) => sum + (Number(p.durada) || 3600), 0);
+      const mappedTotal = (currentPos >= 2 && videoDur > 0 && totalAudioDur > 0)
+        ? currentPos * (totalAudioDur / videoDur)
+        : null;
+
+      let cumStart = 0;
+      const rowsHtml = clipAltMediaList.map((part, idx) => {
+        const pDur = Number(part.durada) || 3600;
+        const isLast = idx === clipAltMediaList.length - 1;
+        const inWindow = mappedTotal !== null && (
+          isLast
+            ? (mappedTotal >= cumStart && mappedTotal <= cumStart + pDur + 30)
+            : (mappedTotal >= cumStart && mappedTotal < cumStart + pDur)
+        );
+        const suggestedSeek = inWindow
+          ? Math.max(0, Math.min(Math.round(mappedTotal - cumStart), Math.max(0, pDur - 5)))
+          : null;
+        cumStart += pDur;
+
+        const hourTitle = `${idx + 1}a hora`;
+        const hourSub = extractAudioHourRange(part.titol) || part.titol || "";
+        const metaText = suggestedSeek !== null
+          ? `~${formatClipTime(suggestedSeek)}`
+          : formatClipTime(pDur);
+
+        return `<button type="button" class="clip-more-item clip-switch-audio-item" data-switch-audio-idx="${idx}" data-seek-sec="${suggestedSeek !== null ? suggestedSeek : ""}" role="menuitem">
+          <span class="clip-switch-audio-left">
+            <span class="clip-switch-audio-title">${escapeHtml(hourTitle)}</span>
+            ${hourSub ? `<span class="clip-switch-audio-sub">${escapeHtml(hourSub)}</span>` : ""}
+          </span>
+          <span class="clip-switch-audio-meta${suggestedSeek !== null ? " is-suggested" : ""}">${escapeHtml(metaText)}</span>
+        </button>`;
+      }).join("");
+
+      clipSwitchAudioMenu.innerHTML = `<div class="clip-switch-audio-header">Tria l'hora d'àudio</div>${rowsHtml}`;
+      const rect = clipSwitchMediaBtn.getBoundingClientRect();
+      clipSwitchAudioMenu.classList.add("is-open");
+      clipSwitchAudioMenu.setAttribute("aria-hidden", "false");
+      clipSwitchMediaBtn.setAttribute("aria-expanded", "true");
+      const menuW = clipSwitchAudioMenu.offsetWidth || 236;
+      const menuH = clipSwitchAudioMenu.offsetHeight || 160;
+      const left = Math.max(12, Math.min(window.innerWidth - menuW - 12, rect.left));
+      const openAbove = (rect.top - menuH - 8) >= 12;
+      const top = openAbove
+        ? Math.max(12, rect.top - menuH - 8)
+        : Math.min(window.innerHeight - menuH - 12, rect.bottom + 8);
+      clipSwitchAudioMenu.style.transformOrigin = openAbove ? "bottom left" : "top left";
+      clipSwitchAudioMenu.style.left = `${Math.round(left)}px`;
+      clipSwitchAudioMenu.style.top = `${Math.round(top)}px`;
+    }
 
     function resetClipSwitchMediaBtn() {
       clipAltMedia = null;
+      clipAltMediaList = [];
+      clipAltSourceParts = [];
       clipAltMediaToken++;
-      if (clipSwitchMediaBtn) clipSwitchMediaBtn.style.display = "none";
+      closeClipSwitchAudioMenu();
+      if (clipSwitchMediaBtn) {
+        clipSwitchMediaBtn.style.display = "none";
+        clipSwitchMediaBtn.removeAttribute("aria-haspopup");
+        clipSwitchMediaBtn.removeAttribute("aria-expanded");
+      }
     }
 
     async function checkAltMediaForClip(item) {
@@ -20543,8 +20713,8 @@
       if (!eligible) return;
       const token = ++clipAltMediaToken;
       const cacheKey = `${item.id}:${item.isVideo ? 1 : 0}`;
-      let alt = altMediaCache.has(cacheKey) ? altMediaCache.get(cacheKey) : undefined;
-      if (alt === undefined) {
+      let cached = altMediaCache.has(cacheKey) ? altMediaCache.get(cacheKey) : undefined;
+      if (cached === undefined) {
         try {
           const params = new URLSearchParams({
             mode: "matchAltMedia",
@@ -20552,39 +20722,138 @@
             isVideo: item.isVideo ? "1" : "0",
             date: String(item.data || ""),
             title: String(item.titol || ""),
-            emissora: String(item.emissora || "PUC_CR")
+            emissora: String(item.emissora || "PUC_CR"),
+            currentId: String(item.id || "")
           });
           const resp = await fetch(`/api/talls?${params.toString()}`);
           const data = await resp.json();
-          alt = data?.alt || null;
-          altMediaCache.set(cacheKey, alt);
-          if (alt?.id) {
-            altMediaCache.set(`${alt.id}:${alt.isVideo ? 1 : 0}`, item);
+          const alt = data?.alt || null;
+          const alts = Array.isArray(data?.alts) ? data.alts : (alt ? [alt] : []);
+          const sourceParts = Array.isArray(data?.sourceParts) ? data.sourceParts : [];
+          cached = { alt, alts, sourceParts };
+          altMediaCache.set(cacheKey, cached);
+          if (item.isVideo && alts.length >= 2) {
+            alts.forEach((a) => {
+              if (a?.id) {
+                altMediaCache.set(`${a.id}:0`, { alt: item, alts: [item], sourceParts: alts });
+              }
+            });
+          } else if (!item.isVideo && alt?.id && sourceParts.length >= 2) {
+            altMediaCache.set(`${alt.id}:1`, { alt: sourceParts[0], alts: sourceParts, sourceParts: [] });
+            sourceParts.forEach((p) => {
+              if (p?.id && String(p.id) !== String(item.id)) {
+                altMediaCache.set(`${p.id}:0`, { alt, alts: [alt], sourceParts });
+              }
+            });
+          } else if (alt?.id) {
+            altMediaCache.set(`${alt.id}:${alt.isVideo ? 1 : 0}`, { alt: item, alts: [item], sourceParts: [] });
           }
         } catch (e) {
-          alt = null;
+          cached = { alt: null, alts: [], sourceParts: [] };
         }
       }
       if (token !== clipAltMediaToken || !clipMode || !currentClip || String(currentClip.id) !== String(item.id)) return;
+      const alt = cached?.alt || null;
+      const alts = Array.isArray(cached?.alts) ? cached.alts : (alt ? [alt] : []);
+      const sourceParts = Array.isArray(cached?.sourceParts) ? cached.sourceParts : [];
       if (!alt) return;
+
       clipAltMedia = alt;
-      if (clipSwitchMediaLabel) clipSwitchMediaLabel.textContent = item.isVideo ? "Àudio" : "Vídeo";
+      clipAltMediaList = alts;
+      clipAltSourceParts = sourceParts;
+
+      const isMultiAudioSelector = !!item.isVideo && alts.length >= 2;
+      if (clipSwitchMediaLabel) {
+        if (isMultiAudioSelector) {
+          clipSwitchMediaLabel.innerHTML = `Àudio <svg class="clip-switch-media-caret" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
+        } else {
+          clipSwitchMediaLabel.textContent = item.isVideo ? "Àudio" : "Vídeo";
+        }
+      }
       if (clipSwitchMediaIcon) {
         clipSwitchMediaIcon.innerHTML = item.isVideo
           ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`
           : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"></rect><polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor" stroke="none"></polygon></svg>`;
       }
-      clipSwitchMediaBtn.title = item.isVideo ? "Canvia a àudio" : "Canvia a vídeo";
+      if (isMultiAudioSelector) {
+        clipSwitchMediaBtn.setAttribute("aria-haspopup", "menu");
+        clipSwitchMediaBtn.setAttribute("aria-expanded", "false");
+        clipSwitchMediaBtn.title = "Tria l'hora d'àudio";
+      } else {
+        clipSwitchMediaBtn.removeAttribute("aria-haspopup");
+        clipSwitchMediaBtn.removeAttribute("aria-expanded");
+        clipSwitchMediaBtn.title = item.isVideo ? "Canvia a àudio" : "Canvia a vídeo";
+      }
       clipSwitchMediaBtn.style.display = "inline-flex";
     }
 
     if (clipSwitchMediaBtn) {
-      clipSwitchMediaBtn.addEventListener("click", () => {
+      clipSwitchMediaBtn.addEventListener("click", (e) => {
         if (!clipAltMedia || !clipMode) return;
+        if (currentClip?.isVideo && clipAltMediaList.length >= 2) {
+          e.stopPropagation();
+          if (clipSwitchAudioMenu?.classList.contains("is-open")) {
+            closeClipSwitchAudioMenu();
+          } else {
+            openClipSwitchAudioMenu();
+          }
+          return;
+        }
+        closeClipSwitchAudioMenu();
         const targetItem = clipAltMedia;
-        const currentPos = getActiveClipMedia()?.currentTime || 0;
+        const media = getActiveClipMedia();
+        const currentPos = media?.currentTime || 0;
+        let startSec = currentPos >= 2 ? currentPos : null;
+
+        if (!currentClip?.isVideo && clipAltSourceParts.length >= 2 && currentPos >= 2) {
+          const curIdx = clipAltSourceParts.findIndex((p) => String(p.id) === String(currentClip.id));
+          if (curIdx >= 0) {
+            let offsetBefore = 0;
+            let totalAudioDur = 0;
+            clipAltSourceParts.forEach((p, idx) => {
+              const partDur = (idx === curIdx && isFinite(media?.duration) && media.duration > 0)
+                ? media.duration
+                : (Number(p.durada) || 3600);
+              if (idx < curIdx) offsetBefore += partDur;
+              totalAudioDur += partDur;
+            });
+            const videoDur = Number(targetItem.durada) || 0;
+            if (totalAudioDur > 0 && videoDur > 0) {
+              const mapped = Math.round((offsetBefore + currentPos) * (videoDur / totalAudioDur));
+              startSec = Math.min(Math.max(0, mapped), Math.max(0, videoDur - 5));
+            }
+          }
+        }
+
         const em = targetItem.emissora || currentClip?.emissora || "PUC_CR";
-        playClip(targetItem, em, currentPos >= 2 ? currentPos : null);
+        playClip(targetItem, em, startSec !== null && startSec >= 2 ? startSec : null);
+      });
+    }
+
+    if (clipSwitchAudioMenu) {
+      clipSwitchAudioMenu.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-switch-audio-idx]");
+        if (!btn) return;
+        const idx = parseInt(btn.dataset.switchAudioIdx, 10);
+        const chosen = Number.isInteger(idx) ? clipAltMediaList[idx] : null;
+        closeClipSwitchAudioMenu();
+        if (!chosen || !clipMode) return;
+        const rawSeek = btn.dataset.seekSec;
+        const seekSec = rawSeek !== "" && rawSeek !== undefined ? Number(rawSeek) : null;
+        const em = chosen.emissora || currentClip?.emissora || "PUC_CR";
+        playClip(chosen, em, Number.isFinite(seekSec) && seekSec >= 2 ? seekSec : null);
+      });
+      document.addEventListener("click", (e) => {
+        if (!clipSwitchAudioMenu.classList.contains("is-open")) return;
+        if (e.target.closest("#clipSwitchAudioMenu, #clipSwitchMediaBtn")) return;
+        closeClipSwitchAudioMenu();
+        e.stopPropagation();
+        e.preventDefault();
+      }, true);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && clipSwitchAudioMenu.classList.contains("is-open")) {
+          closeClipSwitchAudioMenu();
+        }
       });
     }
 
@@ -21483,6 +21752,10 @@
     }
 
     function animateSheetTo(collapsed, { flip = false } = {}) {
+      if (collapsed) {
+        if (typeof closeClipMoreMenu === "function") closeClipMoreMenu();
+        if (typeof closeClipSwitchAudioMenu === "function") closeClipSwitchAudioMenu();
+      }
       const wasCollapsed = sheetCollapsed;
       sheetCollapsed = collapsed;
       if (sheetAnimTimer) clearTimeout(sheetAnimTimer);

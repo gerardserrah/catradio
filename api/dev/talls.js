@@ -586,6 +586,25 @@ async function handleProgramAudios(req, res) {
     const ms = Date.parse(iso);
     return Number.isFinite(ms) ? ms : 0;
   };
+  const toDay = (rawItem) => {
+    const iso = parseCcmaDate(rawItem?.data_publicacio);
+    return iso ? iso.slice(0, 10) : "";
+  };
+  const isVideoAtLeastAsRecent = (videoItem, otherItem) => {
+    if (!videoItem) return false;
+    if (!otherItem) return true;
+    const vTs = toTs(videoItem);
+    const oTs = toTs(otherItem);
+    if (vTs >= oTs) return true;
+    // Els capítols complets en vídeo (PPD) sovint porten data_publicacio a l'hora d'inici del programa (p. ex. 19:00)
+    // mentre la 2a hora d'àudio o els talls surten amb hora posterior del mateix dia -> comparem per dia natural
+    if (String(videoItem.tipus_contingut || "").toUpperCase() === "PPD") {
+      const vDay = toDay(videoItem);
+      const oDay = toDay(otherItem);
+      if (vDay && oDay && vDay >= oDay) return true;
+    }
+    return false;
+  };
 
   let filter = requestedFilter;
   let mainData = null;
@@ -621,12 +640,12 @@ async function handleProgramAudios(req, res) {
     const hasVideos = ((videosData?.resposta?.paginacio?.total_items || 0) > 0)
       || (Array.isArray(videosData?.resposta?.items?.item) && videosData.resposta.items.item.length > 0);
 
-    const latestSencerTs = toTs(sencersData?.resposta?.items?.item?.[0]);
-    const latestMomentTs = toTs(momentsData?.resposta?.items?.item?.[0]);
-    const latestVideoTs = toTs(videosData?.resposta?.items?.item?.[0]);
+    const latestSencer = sencersData?.resposta?.items?.item?.[0] || null;
+    const latestMoment = momentsData?.resposta?.items?.item?.[0] || null;
+    const latestVideo = videosData?.resposta?.items?.item?.[0] || null;
 
     // Si hi ha vídeos i el vídeo més recent és igual o més recent que l'àudio més recent, prioritzem vídeo
-    if (hasVideos && latestVideoTs >= Math.max(latestSencerTs, latestMomentTs)) {
+    if (hasVideos && isVideoAtLeastAsRecent(latestVideo, latestSencer) && isVideoAtLeastAsRecent(latestVideo, latestMoment)) {
       filter = "videos";
       mainData = videosData;
     } else if (hasSencers) {
@@ -709,11 +728,11 @@ async function handleProgramAudios(req, res) {
       moments: filter === "moments" ? mainTotal > 0 : hasList(mData),
       videos: filter === "videos" ? mainTotal > 0 : hasList(vData)
     };
-    const latestSencerTs = toTs(sData?.resposta?.items?.item?.[0]);
-    const latestMomentTs = toTs(mData?.resposta?.items?.item?.[0]);
-    const latestVideoTs = toTs(vData?.resposta?.items?.item?.[0]);
-    videoFirst = categories.videos && latestVideoTs >= Math.max(latestSencerTs, latestMomentTs);
-    videoBeforeMoments = categories.videos && latestVideoTs >= latestMomentTs;
+    const latestSencer = sData?.resposta?.items?.item?.[0] || null;
+    const latestMoment = mData?.resposta?.items?.item?.[0] || null;
+    const latestVideo = vData?.resposta?.items?.item?.[0] || null;
+    videoFirst = categories.videos && isVideoAtLeastAsRecent(latestVideo, latestSencer) && isVideoAtLeastAsRecent(latestVideo, latestMoment);
+    videoBeforeMoments = categories.videos && isVideoAtLeastAsRecent(latestVideo, latestMoment);
   }
 
   const payload = {

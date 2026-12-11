@@ -8,6 +8,19 @@ const DOMINI_TO_EMISSORA = {
   PUICAT: "PUC_ICAT",
   ICAT: "PUC_ICAT"
 };
+// Programes de ràdio els vídeos dels quals es publiquen sota un programatv_id diferent a 3Cat
+const RADIO_TO_TV_VIDEO_PROGRAM = {
+  "1734": "63616" // Tot costa (ràdio 1734 -> TV/3Cat 63616)
+};
+const TV_VIDEO_TO_RADIO_PROGRAM = Object.fromEntries(
+  Object.entries(RADIO_TO_TV_VIDEO_PROGRAM).map(([radioId, tvId]) => [tvId, radioId])
+);
+function buildVideosProgramParam(programaId) {
+  const tvId = RADIO_TO_TV_VIDEO_PROGRAM[String(programaId)];
+  return tvId
+    ? `programatv_id=${encodeURIComponent(tvId)}`
+    : `programaradio_id=${encodeURIComponent(programaId)}`;
+}
 const AUDIO_BASE = "https://audios.3catvideos.cat/multimedia/";
 const FETCH_HEADERS = { "User-Agent": "Mozilla/5.0", "Referer": "https://www.3cat.cat/" };
 
@@ -376,6 +389,8 @@ async function handleProgramsRanking(res) {
 function mapVideoItem(x, fallbackEmissora = "PUC_CR") {
   const images = Array.isArray(x.imatges) ? x.imatges : (x?.imatges?.imatge || []);
   const prog = x?.programes_radio?.[0] || x?.programes?.programa?.[0] || {};
+  const rawProgId = prog.id ? String(prog.id) : null;
+  const normalizedProgId = rawProgId ? (TV_VIDEO_TO_RADIO_PROGRAM[rawProgId] || rawProgId) : null;
   const emissora = detectItemEmissora(x, fallbackEmissora);
   const imgLarge =
     (images.find((i) => i.mida === "1014x570") ||
@@ -392,7 +407,7 @@ function mapVideoItem(x, fallbackEmissora = "PUC_CR") {
     titol: x.titol || x.permatitle || "",
     entradeta: x.entradeta || "",
     programa: prog.desc || prog.titol || x.programa || "Catalunya Ràdio",
-    programaId: prog.id ? String(prog.id) : null,
+    programaId: normalizedProgId,
     tipus: "VIDEO",
     isVideo: true,
     emissora,
@@ -571,6 +586,25 @@ async function handleProgramAudios(req, res) {
     const ms = Date.parse(iso);
     return Number.isFinite(ms) ? ms : 0;
   };
+  const toDay = (rawItem) => {
+    const iso = parseCcmaDate(rawItem?.data_publicacio);
+    return iso ? iso.slice(0, 10) : "";
+  };
+  const isVideoAtLeastAsRecent = (videoItem, otherItem) => {
+    if (!videoItem) return false;
+    if (!otherItem) return true;
+    const vTs = toTs(videoItem);
+    const oTs = toTs(otherItem);
+    if (vTs >= oTs) return true;
+    // Els capítols complets en vídeo (PPD) sovint porten data_publicacio a l'hora d'inici del programa (p. ex. 19:00)
+    // mentre la 2a hora d'àudio o els talls surten amb hora posterior del mateix dia -> comparem per dia natural
+    if (String(videoItem.tipus_contingut || "").toUpperCase() === "PPD") {
+      const vDay = toDay(videoItem);
+      const oDay = toDay(otherItem);
+      if (vDay && oDay && vDay >= oDay) return true;
+    }
+    return false;
+  };
 
   let filter = requestedFilter;
   let mainData = null;
@@ -588,7 +622,7 @@ async function handleProgramAudios(req, res) {
   if (requestedFilter === "auto" && pagina === 1) {
     const sencersUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTAPROG&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=1&master=yes`;
     const momentsProbeUrl = `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=1&master=yes`;
-    const videosUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=1`;
+    const videosUrl = `https://api.3cat.cat/videos?${buildVideosProgramParam(id)}&ordre=-data_publicacio&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=1`;
 
     [sencersData, momentsData, videosData] = await Promise.all([
       probe(sencersUrl, 4500),
@@ -606,12 +640,12 @@ async function handleProgramAudios(req, res) {
     const hasVideos = ((videosData?.resposta?.paginacio?.total_items || 0) > 0)
       || (Array.isArray(videosData?.resposta?.items?.item) && videosData.resposta.items.item.length > 0);
 
-    const latestSencerTs = toTs(sencersData?.resposta?.items?.item?.[0]);
-    const latestMomentTs = toTs(momentsData?.resposta?.items?.item?.[0]);
-    const latestVideoTs = toTs(videosData?.resposta?.items?.item?.[0]);
+    const latestSencer = sencersData?.resposta?.items?.item?.[0] || null;
+    const latestMoment = momentsData?.resposta?.items?.item?.[0] || null;
+    const latestVideo = videosData?.resposta?.items?.item?.[0] || null;
 
     // Si hi ha vídeos i el vídeo més recent és igual o més recent que l'àudio més recent, prioritzem vídeo
-    if (hasVideos && latestVideoTs >= Math.max(latestSencerTs, latestMomentTs)) {
+    if (hasVideos && isVideoAtLeastAsRecent(latestVideo, latestSencer) && isVideoAtLeastAsRecent(latestVideo, latestMoment)) {
       filter = "videos";
       mainData = videosData;
     } else if (hasSencers) {
@@ -630,7 +664,7 @@ async function handleProgramAudios(req, res) {
   } else {
     let mainUrl;
     if (filter === "videos") {
-      mainUrl = `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=${pagina}`;
+      mainUrl = `https://api.3cat.cat/videos?${buildVideosProgramParam(id)}&ordre=-data_publicacio&items_pagina=${PROGRAM_PAGE_SIZE}&pagina=${pagina}`;
     } else {
       let tipusParam = "";
       if (filter === "sencers") tipusParam = "&tipus_audio=CRTAPROG";
@@ -646,7 +680,7 @@ async function handleProgramAudios(req, res) {
       ? `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(id)}&tipus_audio=CRTATALL,CRTASEC&items_pagina=1&pagina=1&master=yes`
       : null;
     const videosProbeUrl = (needProbes && filter !== "videos")
-      ? `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(id)}&ordre=-data_publicacio&items_pagina=1&pagina=1`
+      ? `https://api.3cat.cat/videos?${buildVideosProgramParam(id)}&ordre=-data_publicacio&items_pagina=1&pagina=1`
       : null;
 
     [mainData, sencersData, momentsData, videosData] = await Promise.all([
@@ -694,11 +728,11 @@ async function handleProgramAudios(req, res) {
       moments: filter === "moments" ? mainTotal > 0 : hasList(mData),
       videos: filter === "videos" ? mainTotal > 0 : hasList(vData)
     };
-    const latestSencerTs = toTs(sData?.resposta?.items?.item?.[0]);
-    const latestMomentTs = toTs(mData?.resposta?.items?.item?.[0]);
-    const latestVideoTs = toTs(vData?.resposta?.items?.item?.[0]);
-    videoFirst = categories.videos && latestVideoTs >= Math.max(latestSencerTs, latestMomentTs);
-    videoBeforeMoments = categories.videos && latestVideoTs >= latestMomentTs;
+    const latestSencer = sData?.resposta?.items?.item?.[0] || null;
+    const latestMoment = mData?.resposta?.items?.item?.[0] || null;
+    const latestVideo = vData?.resposta?.items?.item?.[0] || null;
+    videoFirst = categories.videos && isVideoAtLeastAsRecent(latestVideo, latestSencer) && isVideoAtLeastAsRecent(latestVideo, latestMoment);
+    videoBeforeMoments = categories.videos && isVideoAtLeastAsRecent(latestVideo, latestMoment);
   }
 
   const payload = {
@@ -1374,6 +1408,9 @@ async function handleMatchAltMedia(req, res) {
     return res.status(200).json({ alt: null });
   }
 
+  const radioProgId = TV_VIDEO_TO_RADIO_PROGRAM[programaId] || programaId;
+  const videoProgParam = buildVideosProgramParam(radioProgId);
+
   const targetDay = dateIso.slice(0, 10); // YYYY-MM-DD
   const targetDaySlash = /^\d{4}-\d{2}-\d{2}$/.test(targetDay)
     ? `${targetDay.slice(8, 10)}/${targetDay.slice(5, 7)}/${targetDay.slice(0, 4)}`
@@ -1391,54 +1428,100 @@ async function handleMatchAltMedia(req, res) {
     );
   };
 
+  const fetchDayAudios = async (daySlash) => {
+    const rd = await fetch(
+      `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(radioProgId)}&tipus_audio=CRTAPROG&data_publicacio=${encodeURIComponent(daySlash)}&items_pagina=20&pagina=1`,
+      { headers: FETCH_HEADERS, signal: AbortSignal.timeout(2500) }
+    );
+    const jd = await rd.json();
+    return (jd?.resposta?.items?.item || [])
+      .map((x) => mapAudioItem(x))
+      .filter((i) => i.mp3)
+      .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
+  };
+
   try {
     if (isVideo) {
-      // Estem mirant un vídeo -> busquem l'àudio sencer equivalent (primer per data exacta perquè funcioni amb capítols antics)
+      // Estem mirant un vídeo -> busquem l'àudio sencer equivalent (o les hores del mateix dia)
       let match = null;
+      let alts = null;
       if (targetDaySlash) {
         try {
-          const rd = await fetch(
-            `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(programaId)}&tipus_audio=CRTAPROG&data_publicacio=${encodeURIComponent(targetDaySlash)}&items_pagina=20&pagina=1`,
-            { headers: FETCH_HEADERS, signal: AbortSignal.timeout(2500) }
-          );
-          const jd = await rd.json();
-          const dayList = (jd?.resposta?.items?.item || []).map((x) => mapAudioItem(x)).filter((i) => i.mp3);
-          match = pickBestMatch(dayList);
+          const dayList = await fetchDayAudios(targetDaySlash);
+          const sameDay = targetDay ? dayList.filter((i) => String(i.data || "").startsWith(targetDay)) : dayList;
+          const titleMatch = targetTitleNorm
+            ? sameDay.find((i) => normalizeMatchText(i.titol).includes(targetTitleNorm.slice(0, 18)))
+            : null;
+          if (!titleMatch && sameDay.length >= 2) {
+            match = sameDay[0];
+            alts = sameDay;
+          } else if (sameDay.length === 1) {
+            match = sameDay[0];
+          } else {
+            match = pickBestMatch(dayList);
+          }
         } catch (e) {}
       }
       if (!match) {
         const r = await fetch(
-          `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(programaId)}&tipus_audio=CRTAPROG&items_pagina=50&pagina=1`,
+          `https://api.3cat.cat/audios?programaradio_id=${encodeURIComponent(radioProgId)}&tipus_audio=CRTAPROG&items_pagina=50&pagina=1`,
           { headers: FETCH_HEADERS, signal: AbortSignal.timeout(3000) }
         );
         const j = await r.json();
-        const list = (j?.resposta?.items?.item || []).map((x) => mapAudioItem(x)).filter((i) => i.mp3);
-        match = pickBestMatch(list);
+        const list = (j?.resposta?.items?.item || [])
+          .map((x) => mapAudioItem(x))
+          .filter((i) => i.mp3)
+          .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
+        const sameDay = targetDay ? list.filter((i) => String(i.data || "").startsWith(targetDay)) : [];
+        const titleMatch = targetTitleNorm
+          ? sameDay.find((i) => normalizeMatchText(i.titol).includes(targetTitleNorm.slice(0, 18)))
+          : null;
+        if (!titleMatch && sameDay.length >= 2) {
+          match = sameDay[0];
+          alts = sameDay;
+        } else {
+          match = pickBestMatch(list);
+        }
       }
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=900");
-      return res.status(200).json({ alt: match });
+      return res.status(200).json(alts ? { alt: match, alts } : { alt: match });
     } else {
       // Estem escoltant un àudio -> busquem el vídeo de programa sencer (PPD) equivalent
       const fallbackEm = EMISSORES.has(req.query.emissora) ? req.query.emissora : "PUC_CR";
+      const hasTvMapping = Boolean(RADIO_TO_TV_VIDEO_PROGRAM[radioProgId]);
       let match = null;
-      if (targetDaySlash) {
-        try {
-          const rd = await fetch(
-            `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(programaId)}&tipus_contingut=PPD&data_publicacio=${encodeURIComponent(targetDaySlash)}&items_pagina=20&pagina=1`,
+      let sourceParts = [];
+
+      const fetchDayVideoPromise = targetDaySlash
+        ? fetch(
+            `https://api.3cat.cat/videos?${videoProgParam}&tipus_contingut=PPD&data_publicacio=${encodeURIComponent(targetDaySlash)}&items_pagina=20&pagina=1`,
             { headers: FETCH_HEADERS, signal: AbortSignal.timeout(2500) }
-          );
-          const jd = await rd.json();
-          const rawDay = (jd?.resposta?.items?.item || []).filter(
-            (x) => String(x.tipus_contingut || "").toUpperCase() === "PPD"
-          );
-          const dayList = rawDay.map((x) => mapVideoItem(x, fallbackEm)).filter((i) => i.id && i.titol && (i.durada || 0) >= 600);
-          match = pickBestMatch(dayList);
-        } catch (e) {}
+          )
+            .then((r) => r.json())
+            .then((jd) => {
+              const rawDay = (jd?.resposta?.items?.item || []).filter(
+                (x) => String(x.tipus_contingut || "").toUpperCase() === "PPD"
+              );
+              const dayList = rawDay.map((x) => mapVideoItem(x, fallbackEm)).filter((i) => i.id && i.titol && (i.durada || 0) >= 600);
+              return pickBestMatch(dayList);
+            })
+            .catch(() => null)
+        : Promise.resolve(null);
+
+      const fetchSourcePartsPromise = (targetDaySlash && hasTvMapping)
+        ? fetchDayAudios(targetDaySlash).catch(() => [])
+        : Promise.resolve(null);
+
+      const [dayMatch, parallelParts] = await Promise.all([fetchDayVideoPromise, fetchSourcePartsPromise]);
+      match = dayMatch;
+      if (Array.isArray(parallelParts)) {
+        sourceParts = targetDay ? parallelParts.filter((i) => String(i.data || "").startsWith(targetDay)) : parallelParts;
       }
+
       if (!match) {
         const r = await fetch(
-          `https://api.3cat.cat/videos?programaradio_id=${encodeURIComponent(programaId)}&tipus_contingut=PPD&ordre=-data_publicacio&items_pagina=50&pagina=1`,
+          `https://api.3cat.cat/videos?${videoProgParam}&tipus_contingut=PPD&ordre=-data_publicacio&items_pagina=50&pagina=1`,
           { headers: FETCH_HEADERS, signal: AbortSignal.timeout(3000) }
         );
         const j = await r.json();
@@ -1450,9 +1533,22 @@ async function handleMatchAltMedia(req, res) {
           match = pickBestMatch(list);
         }
       }
+
+      if (match && targetDaySlash && parallelParts === null) {
+        const isTitleMatched = Boolean(
+          targetTitleNorm && normalizeMatchText(match.titol).includes(targetTitleNorm.slice(0, 18))
+        );
+        if (!isTitleMatched) {
+          try {
+            const extraParts = await fetchDayAudios(targetDaySlash);
+            sourceParts = targetDay ? extraParts.filter((i) => String(i.data || "").startsWith(targetDay)) : extraParts;
+          } catch (e) {}
+        }
+      }
+
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Cache-Control", match ? "s-maxage=300, stale-while-revalidate=900" : "s-maxage=600, stale-while-revalidate=1800");
-      return res.status(200).json({ alt: match });
+      return res.status(200).json(sourceParts.length >= 2 ? { alt: match, sourceParts } : { alt: match });
     }
   } catch (e) {
     res.setHeader("Access-Control-Allow-Origin", "*");
