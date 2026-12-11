@@ -6730,13 +6730,11 @@
         margin-bottom: clamp(22px, 3.4vh, 32px) !important;
       }
 
-      body.clip-mode:not(.clip-video-mode):not(.summary-open):not(.desc-open):not(.transcript-open) .clip-controls {
+      body.clip-mode:not(.clip-video-mode):not(.summary-open) .clip-controls {
         transform: translateY(-4px);
       }
 
-      body.clip-mode:not(.clip-video-mode) .clip-controls > .time-actions,
-      body.clip-mode.desc-open .clip-controls > .time-actions,
-      body.clip-mode.transcript-open .clip-controls > .time-actions {
+      body.clip-mode:not(.clip-video-mode) .clip-controls > .time-actions {
         margin-top: 34px;
       }
 
@@ -6750,17 +6748,17 @@
         margin-top: 0;
       }
 
-      body.clip-video-mode:not(.desc-open):not(.transcript-open) .clip-controls > .time-actions {
+      body.clip-video-mode .clip-controls > .time-actions {
         margin-top: 56px;
       }
 
-      body.is-ios-webapp.clip-video-mode:not(.summary-open):not(.desc-open):not(.transcript-open) .clip-controls,
-      body.is-ios-webapp.clip-mode:not(.clip-video-mode):not(.clip-square-art):not(.summary-open):not(.desc-open):not(.transcript-open) .clip-controls {
+      body.is-ios-webapp.clip-video-mode:not(.summary-open) .clip-controls,
+      body.is-ios-webapp.clip-mode:not(.clip-video-mode):not(.clip-square-art):not(.summary-open) .clip-controls {
         transform: translateY(-36px);
       }
 
-      body.is-ios-webapp.clip-video-mode:not(.desc-open):not(.transcript-open) .clip-controls > .time-actions,
-      body.is-ios-webapp.clip-mode:not(.clip-video-mode):not(.clip-square-art):not(.desc-open):not(.transcript-open) .clip-controls > .time-actions {
+      body.is-ios-webapp.clip-video-mode .clip-controls > .time-actions,
+      body.is-ios-webapp.clip-mode:not(.clip-video-mode):not(.clip-square-art) .clip-controls > .time-actions {
         margin-top: 58px;
       }
     }
@@ -7362,17 +7360,12 @@
       animation: tallsViewEnter 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
 
-    body.desc-open .clip-stage,
-    body.transcript-open .clip-stage {
-      justify-content: flex-start !important;
-      padding-top: 10px !important;
-      padding-bottom: 12px !important;
-    }
-
     .clip-desc-panel {
       display: none;
       width: 100%;
-      flex: 1 1 0;
+      flex: 0 0 auto;
+      height: min(44dvh, 360px);
+      max-height: min(44dvh, 360px);
       min-height: 0;
       box-sizing: border-box;
       overflow-y: auto;
@@ -8265,7 +8258,9 @@
       display: none;
       flex-direction: column;
       width: 100%;
-      flex: 1 1 0;
+      flex: 0 0 auto;
+      height: min(44dvh, 360px);
+      max-height: min(44dvh, 360px);
       min-height: 0;
       box-sizing: border-box;
     }
@@ -8422,12 +8417,20 @@
       background: rgba(255, 255, 255, 0.12);
     }
 
+    @media (orientation: portrait) and (max-width: 959px) {
+      .clip-transcript-wrap,
+      .clip-desc-panel {
+        height: max(160px, calc(100cqh - 112px));
+        max-height: max(160px, calc(100cqh - 112px));
+      }
+    }
+
     @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
       .clip-transcript-wrap,
       .clip-desc-panel {
         flex: 0 0 auto;
-        height: min(56dvh, 460px);
-        max-height: 62dvh;
+        height: min(48dvh, 400px);
+        max-height: 56dvh;
       }
       .clip-summary-panel {
         max-height: 62dvh;
