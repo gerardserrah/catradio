@@ -296,9 +296,27 @@ export default async function handler(req, res) {
           return url.replace(/(?:_\d+x\d+)?(\.(?:jpg|jpeg|png|webp))$/i, "_1400x1400$1");
         };
 
+        const squareMidaScore = (mida) => {
+          const m = String(mida || "").trim().toUpperCase();
+          if (m === "MASTER") return 10000;
+          const dm = m.match(/^(\d+)\s*X\s*(\d+)$/);
+          if (dm) {
+            const w = Number(dm[1]);
+            const h = Number(dm[2]);
+            if (w > 0 && Math.abs(w - h) <= 4) return w;
+          }
+          return 500;
+        };
+
         // IMG_PODCAST és la portada 1:1 neta (sense el logo de CatRàdio a la cantonada)
-        const podcastCover = validItems.find((it) => it.rel === "IMG_PODCAST");
-        if (podcastCover) {
+        const podcastCovers = validItems.filter((it) => it.rel === "IMG_PODCAST");
+        if (podcastCovers.length > 0) {
+          podcastCovers.sort((a, b) => {
+            const ds = squareMidaScore(b.mida) - squareMidaScore(a.mida);
+            if (ds !== 0) return ds;
+            return b.ts - a.ts;
+          });
+          const podcastCover = podcastCovers[0];
           return (podcastCover.mida === "1400X1400" || podcastCover.mida === "1500X1500")
             ? podcastCover.url
             : upgradeCcmaSquare(podcastCover.url);

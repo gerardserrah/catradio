@@ -98,11 +98,36 @@ function pickCleanIcatSquare(images) {
   return pickSquareCover(images);
 }
 
+function squareMidaScore(mida) {
+  const m = String(mida || "").trim().toUpperCase();
+  if (m === "MASTER") return 10000;
+  const dm = m.match(/^(\d+)\s*X\s*(\d+)$/);
+  if (dm) {
+    const w = Number(dm[1]);
+    const h = Number(dm[2]);
+    if (w > 0 && Math.abs(w - h) <= 4) return w;
+  }
+  return 500;
+}
+
+function imgUrlTimestamp(url) {
+  const m = String(url || "").match(/\/(\d{10,13})(?:_\d+(?:x\d+)?)?\.(?:jpg|jpeg|png|webp)/i);
+  return m ? Number(m[1]) : 0;
+}
+
 function pickSquareCover(images, highRes = false) {
   const list = Array.isArray(images) ? images : [];
   // IMG_PODCAST és la portada 1:1 neta (sense el logo de CatRàdio a la cantonada)
-  const podcastImg = list.find((i) => String(i.rel_name || "").toLowerCase() === "img_podcast");
-  if (podcastImg?.text) return highRes ? podcastImg.text : resizeCcmaImg(podcastImg.text, "600x600");
+  const podcastImgs = list.filter((i) => i?.text && String(i.rel_name || "").toLowerCase() === "img_podcast");
+  if (podcastImgs.length > 0) {
+    podcastImgs.sort((a, b) => {
+      const ds = squareMidaScore(b.mida) - squareMidaScore(a.mida);
+      if (ds !== 0) return ds;
+      return imgUrlTimestamp(b.text) - imgUrlTimestamp(a.text);
+    });
+    const podcastImg = podcastImgs[0];
+    return highRes ? podcastImg.text : resizeCcmaImg(podcastImg.text, "600x600");
+  }
   const noLogo = (i) => !/logo/i.test(i.titol || "") && !/logo/i.test(i.alt || "") && String(i.rel_name || "").toLowerCase() !== "img_logo";
   const isSq = (i) => /^(\d+)x\1$/.test(i.mida || "");
   const progList = list.filter((i) => !i.tipologia || i.tipologia === "WCR_PROGRAMA");
@@ -480,9 +505,10 @@ async function fetchProgramHero(id, slugHint = null) {
     let slug = slugHint ? String(slugHint).trim() : null;
     let progTitol = "";
     let fallback169 = null;
+    let fallbackPodcast = null;
 
     if (!slug) {
-      const r = await fetch(`https://api.3cat.cat/programesradio?id=${encodeURIComponent(key)}`, {
+      const r = await fetch(`https://api.3cat.cat/programesradio?id=${encodeURIComponent(key)}&master=yes`, {
         headers: FETCH_HEADERS,
         signal: AbortSignal.timeout(2000)
       });
@@ -490,10 +516,8 @@ async function fetchProgramHero(id, slugHint = null) {
       const prog = j?.resposta?.items?.lletra?.[0]?.item?.[0];
       if (!prog) return null;
       const imgs = prog?.imatges?.imatge || [];
-      fallback169 =
-        (imgs.find((i) => i.mida === "1014x570") ||
-          imgs.find((i) => i.mida === "670x378") ||
-          imgs.find((i) => i.mida === "326x184") || {}).text || null;
+      fallback169 = pickImage(imgs, "670x378");
+      fallbackPodcast = pickSquareCover(imgs, true);
       slug = prog.nombonic || null;
       progTitol = prog.titol || "";
     }
@@ -503,6 +527,7 @@ async function fetchProgramHero(id, slugHint = null) {
     let banner = null;
     let poster = null;
     let podcast = null;
+    let podcastScore = -1;
     if (slug) {
       try {
         const html = await fetch(`https://www.3cat.cat/3cat/${encodeURIComponent(slug)}/`, {
@@ -521,8 +546,15 @@ async function fetchProgramHero(id, slugHint = null) {
             else if (rel === "img_169_ct" && !bannerCt) bannerCt = url;
             else if (rel === "imatge_169" && !banner) banner = url;
             else if (rel === "img_poster" && !poster) poster = url;
-            else if (rel === "img_podcast" && !podcast) podcast = url;
-            if (logo && bannerCt && banner && poster && podcast) break;
+            else if (rel === "img_podcast") {
+              const mida = m[0].match(/"mida":"([^"]+)"/)?.[1] || "";
+              const sc = squareMidaScore(mida);
+              if (!podcast || sc > podcastScore) {
+                podcast = url;
+                podcastScore = sc;
+              }
+            }
+            if (logo && bannerCt && banner && poster && podcast && podcastScore >= 10000) break;
           }
         }
       } catch (e) {}
@@ -534,7 +566,7 @@ async function fetchProgramHero(id, slugHint = null) {
       logo: logo || null,
       banner: bannerCt || banner || fallback169 || poster || null,
       poster: poster || null,
-      podcast: podcast || null
+      podcast: podcast || fallbackPodcast || null
     };
     if (data.logo || data.banner || data.poster || data.podcast) {
       PROGRAM_HERO_CACHE.set(key, { ts: Date.now(), data });
@@ -869,7 +901,7 @@ async function getAllProgramsCatalog() {
     return ALL_PROGRAMS_CATALOG_CACHE.programs;
   }
   try {
-    const r = await fetch("https://api.3cat.cat/programesradio?_format=json&items_pagina=2000&pagina=1", {
+    const r = await fetch("https://api.3cat.cat/programesradio?_format=json&items_pagina=2000&pagina=1&master=yes", {
       headers: FETCH_HEADERS,
       signal: AbortSignal.timeout(4500)
     });
@@ -1010,7 +1042,7 @@ async function handleSearch(req, res) {
 
   // WCR_AUDIO_MM inclou tant programes sencers com talls
   const audioSearchUrl = `https://api.3cat.cat/cercador/tot?_format=json&text=${encodeURIComponent(q)}&tipologia=WCR_AUDIO_MM&items_pagina=25&pagina=${pagina}&version=2.0`;
-  const progSearchUrl = `https://api.3cat.cat/cercador/tot?_format=json&text=${encodeURIComponent(q)}&tipologia=WCR_PROGRAMA&items_pagina=12&pagina=1&version=2.0`;
+  const progSearchUrl = `https://api.3cat.cat/cercador/tot?_format=json&text=${encodeURIComponent(q)}&tipologia=WCR_PROGRAMA&items_pagina=12&pagina=1&version=2.0&master=yes`;
 
   const [audioRes, progRes, allCatalog] = await Promise.all([
     fetch(audioSearchUrl, { headers: FETCH_HEADERS }).then((r) => r.json()).catch(() => null),
