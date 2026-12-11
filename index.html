@@ -7361,6 +7361,8 @@
       display: none;
       width: 100%;
       flex: 0 0 auto;
+      height: min(44dvh, 360px);
+      max-height: min(44dvh, 360px);
       min-height: 0;
       box-sizing: border-box;
       overflow-y: auto;
@@ -7369,7 +7371,9 @@
       touch-action: pan-y;
       overscroll-behavior: contain;
       text-align: left;
-      padding: 8px 12px 16px;
+      padding: 22px 12px 28px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 22px, #000 calc(100% - 26px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0px, #000 22px, #000 calc(100% - 26px), transparent 100%);
       scrollbar-width: none;
     }
 
@@ -8252,6 +8256,8 @@
       flex-direction: column;
       width: 100%;
       flex: 0 0 auto;
+      height: min(44dvh, 360px);
+      max-height: min(44dvh, 360px);
       min-height: 0;
       box-sizing: border-box;
     }
@@ -8337,9 +8343,9 @@
       touch-action: pan-y;
       overscroll-behavior: contain;
       text-align: left;
-      padding: 12px 4px 28px;
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 88%, transparent 100%);
-      mask-image: linear-gradient(to bottom, transparent 0%, #000 8%, #000 88%, transparent 100%);
+      padding: 22px 4px 28px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0px, #000 22px, #000 calc(100% - 26px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0px, #000 22px, #000 calc(100% - 26px), transparent 100%);
       scrollbar-width: none;
     }
 
@@ -8408,10 +8414,22 @@
       background: rgba(255, 255, 255, 0.12);
     }
 
+    @media (orientation: portrait) and (max-width: 959px) {
+      .clip-transcript-wrap,
+      .clip-desc-panel {
+        height: max(160px, calc(100cqh - 112px));
+        max-height: max(160px, calc(100cqh - 112px));
+      }
+    }
+
     @media (orientation: landscape), (min-width: 960px) and (min-height: 520px) {
       .clip-transcript-wrap,
-      .clip-summary-panel,
       .clip-desc-panel {
+        flex: 0 0 auto;
+        height: min(48dvh, 400px);
+        max-height: 56dvh;
+      }
+      .clip-summary-panel {
         max-height: 62dvh;
       }
     }
@@ -19918,16 +19936,6 @@
         if (transcriptState.summaryOpen) setSummaryOpen(false);
         if (queueOpen) setQueueOpen(false);
       }
-      if (nextOpen && clipDescPanel && clipArtworkWrapper && !transcriptState.descOpen) {
-        const artH = clipArtworkWrapper.offsetHeight || clipArtworkWrapper.getBoundingClientRect().height;
-        const cs = getComputedStyle(clipArtworkWrapper);
-        if (artH > 0) {
-          clipDescPanel.style.height = `${artH}px`;
-          clipDescPanel.style.maxHeight = `${artH}px`;
-        }
-        clipDescPanel.style.marginTop = cs.marginTop;
-        clipDescPanel.style.marginBottom = cs.marginBottom;
-      }
       transcriptState.descOpen = nextOpen;
       document.body.classList.toggle("desc-open", transcriptState.descOpen);
       if (clipDescBtn) {
@@ -19942,16 +19950,6 @@
         if (transcriptState.descOpen) setDescOpen(false);
         if (transcriptState.summaryOpen) setSummaryOpen(false);
         if (queueOpen) setQueueOpen(false);
-      }
-      if (nextOpen && clipTranscriptWrap && clipArtworkWrapper && !transcriptState.open) {
-        const artH = clipArtworkWrapper.offsetHeight || clipArtworkWrapper.getBoundingClientRect().height;
-        const cs = getComputedStyle(clipArtworkWrapper);
-        if (artH > 0) {
-          clipTranscriptWrap.style.height = `${artH}px`;
-          clipTranscriptWrap.style.maxHeight = `${artH}px`;
-        }
-        clipTranscriptWrap.style.marginTop = cs.marginTop;
-        clipTranscriptWrap.style.marginBottom = cs.marginBottom;
       }
       transcriptState.open = nextOpen;
       document.body.classList.toggle("transcript-open", transcriptState.open);
