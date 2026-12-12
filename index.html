@@ -14319,11 +14319,31 @@
     const activeDownloads = new Map();
     let activeOfflineBlobUrl = null;
 
+    function getDownloadDateTs(it) {
+      const raw = it?.data;
+      if (!raw) return 0;
+      const parsed = Date.parse(String(raw));
+      if (Number.isFinite(parsed)) return parsed;
+      const m = String(raw).match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2})(?::(\d{2}))?)?/);
+      if (m) {
+        const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0));
+        if (Number.isFinite(d.getTime())) return d.getTime();
+      }
+      return 0;
+    }
+
+    function compareDownloadsByProgramDate(a, b) {
+      const ta = getDownloadDateTs(a);
+      const tb = getDownloadDateTs(b);
+      if (tb !== ta) return tb - ta;
+      return (Number(b?.savedAt) || 0) - (Number(a?.savedAt) || 0);
+    }
+
     function loadDownloadsIndex() {
       try {
         const raw = localStorage.getItem(DOWNLOADS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
+        return Array.isArray(parsed) ? parsed.sort(compareDownloadsByProgramDate) : [];
       } catch (e) {
         return [];
       }
@@ -14639,11 +14659,19 @@
       active.userAborted = true;
       try { active.controller.abort(); } catch (e) {}
       activeDownloads.delete(idKey);
+      if (pendingDownloadsMap[idKey]) {
+        delete pendingDownloadsMap[idKey];
+        savePendingDownloads();
+      }
+      if (failedDownloadsMap[idKey]) {
+        delete failedDownloadsMap[idKey];
+        saveFailedDownloads();
+      }
       updateDownloadsHeaderIcon();
       updateClipDownloadBtn();
       syncInlineDownloadBtnUI(idKey);
       if (searchState.browseMode === "downloads") {
-        if (!downloadsList.length && !activeDownloads.size) returnToTallsHome();
+        if (!downloadsList.length && !activeDownloads.size && !Object.keys(failedDownloadsMap || {}).length) returnToTallsHome();
         else updateSearchChrome();
       }
     }
@@ -14712,10 +14740,11 @@
 
     function renderDownloadsList() {
       if (!tallsList) return;
+      downloadsList.sort(compareDownloadsByProgramDate);
       updateDownloadsEditControls();
-      const activeArr = [...activeDownloads.entries()];
+      const activeArr = [...activeDownloads.entries()].sort(([, a], [, b]) => compareDownloadsByProgramDate(a?.item, b?.item));
       const autoRules = Object.values(autoDlProgramsMap).filter((r) => r && r.enabled && r.id);
-      const failedArr = Object.entries(failedDownloadsMap || {});
+      const failedArr = Object.entries(failedDownloadsMap || {}).sort(([, a], [, b]) => compareDownloadsByProgramDate(a?.item, b?.item));
       const retentionLabels = {
         played: "En acabar d'escoltar",
         "24h": "24 hores",
@@ -14904,9 +14933,24 @@
       updateClipDownloadBtn();
       syncInlineDownloadBtnUI(idKey);
       if (searchState.browseMode === "downloads") {
-        if (!downloadsList.length && navigator.onLine) returnToTallsHome();
+        if (!downloadsList.length && !activeDownloads.size && !Object.keys(failedDownloadsMap || {}).length && navigator.onLine) returnToTallsHome();
         else updateSearchChrome();
       }
+    }
+
+    const PENDING_DOWNLOADS_KEY = "catradio_pending_downloads_v1";
+    let pendingDownloadsMap = (() => {
+      try {
+        const raw = localStorage.getItem(PENDING_DOWNLOADS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === "object") ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    })();
+
+    function savePendingDownloads() {
+      try { localStorage.setItem(PENDING_DOWNLOADS_KEY, JSON.stringify(pendingDownloadsMap)); } catch (e) {}
     }
 
     const FAILED_DOWNLOADS_KEY = "catradio_failed_downloads_v1";
@@ -14925,12 +14969,70 @@
       if (typeof updateDownloadsHeaderIcon === "function") updateDownloadsHeaderIcon();
     }
 
-    function retryFailedDownload(idKey) {
+    function reconcileInterruptedPendingDownloads() {
+      const entries = Object.entries(pendingDownloadsMap || {});
+      if (!entries.length) return;
+      let failedChanged = false;
+      entries.forEach(([idKey, entry]) => {
+        if (!entry || !entry.item || !entry.mediaUrl || isClipDownloaded(idKey)) return;
+        if (!failedDownloadsMap[idKey]) {
+          failedDownloadsMap[idKey] = {
+            item: Object.assign({}, entry.item),
+            mediaUrl: entry.mediaUrl,
+            qualityLabel: entry.qualityLabel || (entry.item.isVideo ? "Vídeo" : "Àudio"),
+            reason: "Descàrrega interrompuda",
+            ts: entry.ts || Date.now()
+          };
+          failedChanged = true;
+        }
+      });
+      pendingDownloadsMap = {};
+      savePendingDownloads();
+      if (failedChanged) saveFailedDownloads();
+    }
+
+    function retryFailedDownload(idKey, options = {}) {
       const f = failedDownloadsMap[String(idKey)];
       if (!f || !f.item || !f.mediaUrl) return;
       delete failedDownloadsMap[String(idKey)];
       saveFailedDownloads();
-      downloadClipMedia(f.item, f.mediaUrl, f.qualityLabel || null);
+      downloadClipMedia(f.item, f.mediaUrl, f.qualityLabel || null, options);
+    }
+
+    let lastAppHiddenAt = 0;
+    let resumeStallCheckTimer = null;
+    const autoRetryCooldownMap = new Map();
+
+    function resumeInterruptedDownloads() {
+      if (document.hidden || !navigator.onLine) return;
+      const entries = Object.entries(failedDownloadsMap || {});
+      if (!entries.length) return;
+      entries.sort(([, a], [, b]) => compareDownloadsByProgramDate(a?.item, b?.item));
+      const now = Date.now();
+      let cleaned = false;
+      const toRetry = [];
+      for (const [idKey, f] of entries) {
+        if (!f || !f.item || !f.mediaUrl || isClipDownloaded(idKey)) {
+          delete failedDownloadsMap[idKey];
+          cleaned = true;
+          continue;
+        }
+        if (activeDownloads.has(idKey)) {
+          delete failedDownloadsMap[idKey];
+          cleaned = true;
+          continue;
+        }
+        if (now - (autoRetryCooldownMap.get(idKey) || 0) < 3000) continue;
+        toRetry.push(idKey);
+      }
+      if (cleaned) {
+        saveFailedDownloads();
+        if (searchState.browseMode === "downloads") renderDownloadsList();
+      }
+      toRetry.forEach((idKey) => {
+        autoRetryCooldownMap.set(idKey, now);
+        retryFailedDownload(idKey);
+      });
     }
 
     window.addEventListener("pagehide", () => {
@@ -14951,14 +15053,44 @@
     });
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden || !navigator.onLine) return;
-      const now = Date.now();
-      const recentFailed = Object.entries(failedDownloadsMap)
-        .filter(([, f]) => f && f.ts && (now - f.ts) < 10 * 60 * 1000);
-      recentFailed.forEach(([idKey]) => retryFailedDownload(idKey));
+      if (document.hidden) {
+        lastAppHiddenAt = Date.now();
+        if (resumeStallCheckTimer) {
+          clearTimeout(resumeStallCheckTimer);
+          resumeStallCheckTimer = null;
+        }
+        return;
+      }
+      const resumeAt = Date.now();
+      if (activeDownloads.size > 0) {
+        syncDownloadWakeLock();
+        if (lastAppHiddenAt > 0 && (resumeAt - lastAppHiddenAt) >= 3000) {
+          if (resumeStallCheckTimer) clearTimeout(resumeStallCheckTimer);
+          resumeStallCheckTimer = setTimeout(() => {
+            resumeStallCheckTimer = null;
+            if (document.hidden || !navigator.onLine) return;
+            activeDownloads.forEach((entry) => {
+              if (!entry || entry.userAborted) return;
+              if (entry.startedAt < lastAppHiddenAt && (entry.lastProgressAt || 0) < resumeAt) {
+                entry._stalledRetry = true;
+                try { entry.controller.abort(); } catch (e) {}
+              }
+            });
+          }, 5000);
+        }
+      }
+      resumeInterruptedDownloads();
     });
 
-    async function downloadClipMedia(item, mediaUrl, qualityLabel = null) {
+    window.addEventListener("pageshow", () => {
+      resumeInterruptedDownloads();
+    });
+
+    window.addEventListener("online", () => {
+      resumeInterruptedDownloads();
+    });
+
+    async function downloadClipMedia(item, mediaUrl, qualityLabel = null, options = {}) {
       if (!item?.id || !mediaUrl || !("caches" in window)) return;
       const idKey = String(item.id);
       if (activeDownloads.has(idKey)) return;
@@ -14966,17 +15098,31 @@
         delete failedDownloadsMap[idKey];
         saveFailedDownloads();
       }
-      const controller = new AbortController();
-      activeDownloads.set(idKey, {
+      const resolvedQuality = qualityLabel || (item.isVideo ? "Vídeo" : "Àudio");
+      pendingDownloadsMap[idKey] = {
         item: Object.assign({}, item),
         mediaUrl,
-        quality: qualityLabel || (item.isVideo ? "Vídeo" : "Àudio"),
+        qualityLabel: resolvedQuality,
+        ts: Date.now()
+      };
+      savePendingDownloads();
+      const controller = new AbortController();
+      const nowTs = Date.now();
+      const downloadEntry = {
+        item: Object.assign({}, item),
+        mediaUrl,
+        quality: resolvedQuality,
         pct: 0,
         received: 0,
         total: 0,
+        startedAt: nowTs,
+        lastProgressAt: nowTs,
+        _autoRetriedAfterWake: !!options?.autoRetriedAfterWake,
+        _stalledRetry: false,
         userAborted: false,
         controller
-      });
+      };
+      activeDownloads.set(idKey, downloadEntry);
       updateDownloadsHeaderIcon();
       updateClipDownloadBtn();
       syncInlineDownloadBtnUI(idKey);
@@ -14993,6 +15139,7 @@
               if (entry) {
                 entry.pct = pct;
                 entry.received = received;
+                entry.lastProgressAt = Date.now();
                 if (total > 0) entry.total = total;
               }
               updateClipDownloadBtn();
@@ -15033,6 +15180,7 @@
                   if (entry) {
                     entry.pct = pct;
                     entry.received = received;
+                    entry.lastProgressAt = Date.now();
                   }
                   updateClipDownloadBtn();
                   updateActiveDownloadRowUI(idKey);
@@ -15069,29 +15217,52 @@
             quadrada: getClipProgramArtwork(item) || item.quadrada || null,
             tipus: item.tipus || "",
             isVideo: !!item.isVideo,
-            quality: qualityLabel || (item.isVideo ? "Vídeo" : "Àudio"),
+            quality: resolvedQuality,
             bytes: savedSize,
             savedAt: Date.now(),
             autoDownloaded: !!item._autoDownloaded
           },
           ...downloadsList.filter((x) => String(x.id) !== idKey)
         ];
+        downloadsList.sort(compareDownloadsByProgramDate);
         saveDownloadsIndex();
+        if (pendingDownloadsMap[idKey]) {
+          delete pendingDownloadsMap[idKey];
+          savePendingDownloads();
+        }
+        if (failedDownloadsMap[idKey]) {
+          delete failedDownloadsMap[idKey];
+          saveFailedDownloads();
+        }
         cacheDownloadThumbs(item);
       } catch (e) {
-        const entry = activeDownloads.get(idKey);
-        if (!entry?.userAborted) {
+        if (pendingDownloadsMap[idKey]) {
+          delete pendingDownloadsMap[idKey];
+          savePendingDownloads();
+        }
+        if (!downloadEntry.userAborted) {
           failedDownloadsMap[idKey] = {
             item: Object.assign({}, item),
             mediaUrl,
-            qualityLabel: entry?.quality || qualityLabel || null,
-            reason: "Descàrrega tallada",
+            qualityLabel: downloadEntry.quality || qualityLabel || null,
+            reason: downloadEntry._stalledRetry ? "Descàrrega interrompuda" : "Descàrrega tallada",
             ts: Date.now()
           };
           saveFailedDownloads();
+          if (!document.hidden && navigator.onLine && lastAppHiddenAt > 0 && downloadEntry.startedAt < lastAppHiddenAt && !downloadEntry._autoRetriedAfterWake) {
+            setTimeout(() => {
+              if (!document.hidden && navigator.onLine && failedDownloadsMap[idKey] && !activeDownloads.has(idKey) && !isClipDownloaded(idKey)) {
+                retryFailedDownload(idKey, { autoRetriedAfterWake: true });
+              }
+            }, 450);
+          }
         }
       } finally {
         activeDownloads.delete(idKey);
+        if (pendingDownloadsMap[idKey]) {
+          delete pendingDownloadsMap[idKey];
+          savePendingDownloads();
+        }
         updateDownloadsHeaderIcon();
         updateClipDownloadBtn();
         syncInlineDownloadBtnUI(idKey);
@@ -15191,7 +15362,9 @@
         }
       });
     }
+    reconcileInterruptedPendingDownloads();
     updateDownloadsHeaderIcon();
+    setTimeout(() => { resumeInterruptedDownloads(); }, 600);
 
     function openContinueView(skipAnim = false) {
       searchState.token++;
